@@ -6,9 +6,10 @@
 <title>Olho na Pista · Hoje</title>
 <style>
 :root{--bg:#f4f6f8;--card:#fff;--tx:#1b2430;--mut:#5c6b7a;--bd:#e3e8ee;--line:#edf0f4;--pri:#004a80;--pri-h:#003a66;--pri-tx:#fff;
---bad:#b42318;--bad-bg:#fde7e5;--warn:#4a3600;--warn-bg:#fff4d6;--warn-bd:#e9a820;--ok:#0f6b3a;--ok-bg:#e3f4ea;--chip:#eef2f6}
+--pri-claro:#cfe0ef;--bad:#b42318;--bad-bg:#fde7e5;--warn:#4a3600;--warn-bg:#fff4d6;--warn-bd:#e9a820;--ok:#0f6b3a;--ok-bg:#e3f4ea;--chip:#eef2f6;
+--ease-out:cubic-bezier(.23,1,.32,1)}
 @media (prefers-color-scheme:dark){:root{--bg:#0f1318;--card:#171c23;--tx:#e8ecf1;--mut:#9aa5b4;--bd:#2a313b;--line:#232a33;
---pri:#4b9be8;--pri-h:#6aaef0;--pri-tx:#0b1220;--bad:#ff8a80;--bad-bg:#3a1714;--warn:#f0c065;--warn-bg:#33270c;--warn-bd:#8a6410;
+--pri:#4b9be8;--pri-h:#6aaef0;--pri-tx:#0b1220;--pri-claro:#1d3550;--bad:#ff8a80;--bad-bg:#3a1714;--warn:#f0c065;--warn-bg:#33270c;--warn-bd:#8a6410;
 --ok:#6fd39a;--ok-bg:#12301f;--chip:#222a34}}
 *{box-sizing:border-box}
 body{margin:0;font:14px/1.47 -apple-system,BlinkMacSystemFont,"Segoe UI Variable Text","Segoe UI",system-ui,Roboto,sans-serif;background:var(--bg);color:var(--tx)}
@@ -31,93 +32,77 @@ button{font:inherit;cursor:pointer}
 .telas .marca,.telas .rodape{display:none}.telas a,.telas .off{height:40px}}
 /* ===== fim da barra de telas ===== */
 
-main{flex:1;min-width:0;padding:24px 28px 40px;max-width:1240px}
-header.topo{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 20px;margin-bottom:18px}
+main{flex:1;min-width:0;padding:28px 32px 40px;max-width:1180px}
+header.topo{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;margin-bottom:28px}
 header.topo h1{margin:0;font-size:28px;line-height:1.15;font-weight:650;letter-spacing:-.02em}
-header.topo p{margin:4px 0 0;font-size:15px;color:var(--mut)}
-.selo{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:8px;background:var(--warn-bg);border:1px solid var(--warn-bd);color:var(--warn);font-size:12px;font-weight:700;letter-spacing:.08em}
-.pilula{display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:8px;background:var(--card);border:1px solid var(--bd);font-size:13px;color:var(--mut)}
-.pilula b{color:var(--tx);margin-left:4px}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;box-shadow:0 1px 2px rgba(16,40,70,.05);padding:18px 20px}
-h2{margin:0;font-size:17px;font-weight:650;letter-spacing:-.01em}
-.sub{font-size:12.5px;color:var(--mut)}
-.titulo{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-bottom:6px}
-.pilha{display:flex;flex-direction:column;gap:16px}
+.dia{font-size:15px;color:var(--mut);font-variant-numeric:tabular-nums}
+.selo{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:7px;background:var(--warn-bg);border:1px solid var(--warn-bd);color:var(--warn);font-size:11.5px;font-weight:700;letter-spacing:.08em}
+.acoes{margin-left:auto;display:flex;align-items:center;gap:14px}
+.btn{min-width:262px;justify-content:center;height:46px;padding:0 20px;border-radius:12px;border:0;background:var(--pri);color:var(--pri-tx);font-size:15px;font-weight:600;display:inline-flex;align-items:center;gap:10px;transition:transform 160ms var(--ease-out),background-color .15s ease}
+.btn:hover{background:var(--pri-h)}.btn:active{transform:scale(.97)}
+.btn:disabled{cursor:wait;background:var(--pri-h)}
+.btn .gira{display:none;width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:gira .6s linear infinite}
+.btn:disabled .gira{display:inline-block}.btn:disabled .play{display:none}
+@keyframes gira{to{transform:rotate(1turn)}}
+.link{background:none;border:0;padding:6px 2px;color:var(--mut);font-size:13.5px;text-decoration:underline;text-underline-offset:3px}
+.link:hover{color:var(--tx)}
 
-/* cenário e botões */
-.cenario{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:14px 20px}
-.cenario .rot{font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--mut)}
-.chips{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:12px;background:var(--chip)}
-.chips span{height:36px;padding:0 12px;border-radius:9px;display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--mut)}
-.chips span.on{background:var(--card);color:var(--pri);box-shadow:0 1px 2px rgba(16,40,70,.12)}
-.chips span.off{cursor:default}.chips small{font-size:11.5px;font-weight:600;padding:1px 7px;border-radius:99px;background:var(--card)}
-.botoes{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
-.btn{height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-weight:600;display:inline-flex;align-items:center;gap:8px;text-decoration:none;transition:transform .12s ease,background-color .15s ease}
-.btn:active{transform:scale(.97)}
-.btn.pri{background:var(--pri);border-color:var(--pri);color:var(--pri-tx)}.btn.pri:hover{background:var(--pri-h)}
-.btn:disabled{opacity:.55;cursor:wait}
-.btn.peq{height:38px;padding:0 12px;border-radius:10px;font-size:13.5px;color:var(--pri)}
-#msg{display:none;padding:10px 14px;border-radius:10px;background:var(--chip);font-size:13.5px}
+/* big numbers */
+.grandes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:24px}
+.grande{display:block;text-decoration:none;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:20px 22px;transition:border-color .15s ease,transform 160ms var(--ease-out)}
+@media (hover:hover) and (pointer:fine){.grande:hover{border-color:var(--pri)}}
+.grande:active{transform:scale(.98)}
+.grande .rot{font-size:14px;color:var(--mut);font-weight:500}
+.grande .linha{display:flex;align-items:baseline;gap:10px;margin-top:4px}
+.grande b{font-size:56px;line-height:1;font-weight:650;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.grande b.ruim{color:var(--bad)}.grande b.bom{color:var(--ok)}
+.delta{font-size:13px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--pri-claro);color:var(--pri);font-variant-numeric:tabular-nums;
+  transition:opacity 200ms var(--ease-out),transform 200ms var(--ease-out)}
+.delta[hidden]{display:inline-block;visibility:hidden;opacity:0;transform:translateY(4px)}
+.meta-barra{position:relative;display:block;height:6px;border-radius:3px;background:var(--chip);margin-top:14px;overflow:visible}
+.meta-barra i{position:absolute;inset:0;border-radius:3px;transform-origin:left;transition:transform 700ms var(--ease-out)}
+.meta-barra em{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--tx);border-radius:1px}
+.grande .pe{display:block;margin-top:8px;font-size:12.5px;color:var(--mut)}
+.grande .pe b.mini{font-size:12.5px;line-height:inherit;font-weight:700;letter-spacing:0;color:var(--tx)}
+@media (max-width:900px){.grandes{grid-template-columns:1fr}}
 
-/* precisa de você */
-ol.pend{list-style:none;margin:0;padding:0}
-ol.pend li{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
-ol.pend li:first-child{border-top:0}
-.num{flex:none;width:28px;height:28px;border-radius:50%;background:var(--pri);color:var(--pri-tx);font-weight:700;font-size:13px;display:inline-flex;align-items:center;justify-content:center}
-.tipo{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
-.tipo.ruim{color:var(--bad)}
-.nome{font-size:14.5px;font-weight:600}
-.meta{font-size:13px;color:var(--mut)}
-.motivo{margin-top:4px;font-size:13px;padding:6px 10px;border-left:3px solid var(--pri);background:var(--bg);border-radius:4px}
-.corpo{flex:1;min-width:0}
-.vazio{color:var(--mut);padding:14px;border:1px dashed var(--bd);border-radius:10px;font-size:13.5px}
-
-/* números */
-.numeros{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
-.kpi{all:unset;box-sizing:border-box;cursor:pointer;background:var(--card);border:1px solid var(--bd);border-radius:14px;box-shadow:0 1px 2px rgba(16,40,70,.05);padding:14px 16px;display:flex;flex-direction:column;gap:2px;min-height:112px;transition:border-color .15s ease,transform .12s ease}
-.kpi:hover{border-color:var(--pri)}.kpi:active{transform:scale(.98)}
-.kpi:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
-.kpi[aria-expanded=true]{border-color:var(--pri);box-shadow:0 0 0 1px var(--pri)}
-.kpi.alerta{border-color:var(--warn-bd)}
-.kpi .rot{font-size:13px;color:var(--mut)}
-.kpi b{font-size:30px;line-height:1.15;font-weight:650;font-variant-numeric:tabular-nums}
-.kpi b.ruim{color:var(--bad)}
-.kpi .det{font-size:12.5px;color:var(--mut);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.kpi .ver{margin-top:auto;font-size:12px;font-weight:600;color:var(--pri)}
-.meta-barra{position:relative;display:block;height:8px;border-radius:4px;background:var(--chip);margin:4px 0 2px}
-.meta-barra i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
-.meta-barra em{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--tx)}
-
-/* detalhe aberto pelo número */
-#detalhe[hidden]{display:none}
-table{width:100%;border-collapse:collapse;font-size:13.5px}
-th{text-align:left;font-size:12px;font-weight:600;color:var(--mut);padding:6px 8px;border-bottom:1px solid var(--bd)}
-td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
-td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
-.rolar{overflow-x:auto}
-.tag{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:99px;background:var(--chip);white-space:nowrap}
-.tag.reaberto,.tag.estourado{background:var(--bad-bg);color:var(--bad)}
-.tag.reparado,.tag.pendente{background:var(--warn-bg);color:var(--warn)}
-.tag.fechado,.tag.noprazo{background:var(--ok-bg);color:var(--ok)}
-.org{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.org i{width:10px;height:10px;border-radius:50%;flex:none}
-
-/* duas colunas de baixo */
+/* duas colunas */
 .duas{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}
-.duas>section{flex:1 1 340px;min-width:0}
-.tipos{display:flex;flex-direction:column;gap:11px;margin-top:10px}
-.tipos .lin{display:flex;align-items:baseline;gap:8px;font-size:13.5px}
-.tipos .lin span:first-child{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tipos .novo{font-size:12px;color:var(--pri);font-weight:600}
-.trilho{display:block;height:8px;border-radius:4px;background:var(--chip);margin-top:4px}
-.trilho i{display:block;height:8px;border-radius:4px}
-.legenda{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:12.5px}
-ol.agentes{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:14px}
-ol.agentes li{display:flex;gap:12px}
-ol.agentes .num{width:26px;height:26px;background:var(--tx);color:var(--card)}
-.caixa{margin-top:6px;padding:8px 10px;border-radius:8px;background:var(--bg);font-size:13px}
-code{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:11.5px;padding:1px 6px;border-radius:6px;background:var(--chip)}
-footer{margin-top:28px;font-size:12.5px;color:var(--mut);max-width:90ch}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:20px 22px;flex:1 1 360px;min-width:0}
+.card h2{margin:0 0 16px;font-size:16px;font-weight:650;letter-spacing:-.01em;display:flex;align-items:baseline;gap:10px}
+.card h2 a{margin-left:auto;font-size:13px;font-weight:600;text-decoration:none}
+.legenda{display:flex;gap:14px;font-size:12px;color:var(--mut);margin:-8px 0 14px}
+.legenda span{display:inline-flex;align-items:center;gap:6px}.legenda i{width:10px;height:10px;border-radius:3px}
+
+/* gráfico */
+.barras{display:flex;flex-direction:column;gap:12px;margin:0;padding:0;list-style:none}
+.barras li{display:grid;grid-template-columns:28px 1fr auto;gap:4px 10px;align-items:center}
+.barras li.vazio{display:block}
+.barras .nome{font-size:13.5px;font-weight:600}
+.barras .qt{font-size:14px;font-weight:650;font-variant-numeric:tabular-nums;text-align:right}
+.trilho{grid-column:2/4;position:relative;height:8px;border-radius:4px;background:var(--chip);overflow:hidden}
+.trilho i{position:absolute;top:0;bottom:0;left:0;width:100%;transform-origin:left;transition:transform 600ms var(--ease-out)}
+.trilho .tot{background:var(--pri-claro)}.trilho .nov{background:var(--pri)}
+.ico{width:28px;height:28px;border-radius:8px;background:var(--chip);color:var(--tx);display:inline-flex;align-items:center;justify-content:center;grid-row:span 2}
+.ico svg{width:16px;height:16px;fill:currentColor}
+
+/* lista do que precisa de você */
+.lista{list-style:none;margin:0;padding:0}
+.lista a{display:flex;align-items:center;gap:12px;padding:10px 8px;margin:0 -8px;border-radius:10px;text-decoration:none;color:var(--tx);transition:background-color .15s ease}
+@media (hover:hover) and (pointer:fine){.lista a:hover{background:var(--bg)}}
+.lista .ico{grid-row:auto;flex:none;width:34px;height:34px;border-radius:10px}
+.lista .ico svg{width:18px;height:18px}
+.lista .txt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14.5px}
+.lista .txt b{font-weight:600}.lista .txt span{color:var(--mut)}
+.tag{flex:none;font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--warn-bg);color:var(--warn)}
+.tag.ruim{background:var(--bad-bg);color:var(--bad)}
+.ponto{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block;margin-right:6px;vertical-align:1px}
+.vazio{color:var(--mut);padding:18px 0;font-size:14px}
+.mais{display:block;margin-top:10px;font-size:13px;font-weight:600;text-decoration:none}
+
+#msg{min-height:20px;margin:-16px 0 20px;font-size:13px;color:var(--mut)}
+footer{margin-top:28px;font-size:12px;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){.trilho i,.meta-barra i,.delta,.btn,.grande{transition:none}.btn .gira{animation-duration:1.5s}}
 </style>
 </head>
 <body>
@@ -136,81 +121,89 @@ footer{margin-top:28px;font-size:12.5px;color:var(--mut);max-width:90ch}
 
 <main>
   <header class="topo">
-    <div style="flex:1 1 320px;min-width:0">
-      <h1>Hoje</h1>
-      <p>O que aconteceu e o que precisa de mim?</p>
+    <h1>Hoje</h1>
+    <span class="dia" id="dia">nenhum dia simulado</span>
+    <span class="selo"><svg aria-hidden="true" width="9" height="8" viewBox="0 0 10 9"><path d="M5 0l5 9H0z" fill="currentColor"/></svg>SIMULADO</span>
+    <div class="acoes">
+      <button type="button" class="link" id="btn-reset">Reiniciar</button>
+      <button type="button" class="btn" id="btn-dia"><svg class="play" aria-hidden="true" width="12" height="13" viewBox="0 0 13 14"><path d="M1 1l11 6-11 6z" fill="currentColor"/></svg><span class="gira" aria-hidden="true"></span><span id="btn-txt">Rodar um dia de ônibus</span></button>
     </div>
-    <span class="pilula" id="dia-ref">Nenhum dia simulado ainda</span>
-    <span class="selo"><svg aria-hidden="true" width="10" height="9" viewBox="0 0 10 9"><path d="M5 0l5 9H0z" fill="currentColor"/></svg>SIMULADO</span>
   </header>
+  <div id="msg" role="status" aria-live="polite"></div>
 
-  <div class="pilha">
-    <section class="card cenario" aria-label="Cenário simulado">
-      <span class="rot">Cenário</span>
-      <div class="chips">
-        <span class="on">Padrão da linha 867</span>
-        <span class="off" title="Ainda não existe no backend">Madrugada de chuva forte <small>em construção</small></span>
-      </div>
-      <div class="botoes">
-        <button type="button" class="btn pri" id="btn-dia"><svg aria-hidden="true" width="12" height="13" viewBox="0 0 13 14"><path d="M1 1l11 6-11 6z" fill="currentColor"/></svg>Rodar um dia de ônibus</button>
-        <button type="button" class="btn" id="btn-reset">Reiniciar demo</button>
-      </div>
+  <section class="grandes" aria-label="Números do dia">
+    <a class="grande" href="#achados"><span class="rot">Problemas na rua</span>
+      <span class="linha"><b id="g-rua">–</b><span class="delta" id="d-rua" hidden></span></span>
+      <span class="pe">vistos em <b class="mini" id="g-pass">–</b> passagens de ônibus</span></a>
+    <a class="grande" href="#pendencias"><span class="rot">Precisam de você</span>
+      <span class="linha"><b id="g-voce">–</b></span>
+      <span class="pe" id="p-voce">confirmar, reaberto ou prazo vencido</span></a>
+    <a class="grande" href="/chamados"><span class="rot">Chamados no prazo</span>
+      <span class="linha"><b id="g-prazo">–</b></span>
+      <span class="meta-barra" aria-hidden="true"><i id="b-prazo" style="transform:scaleX(0)"></i><em id="m-prazo"></em></span>
+      <span class="pe" id="p-prazo">meta Seconserva</span></a>
+  </section>
+
+  <div class="duas">
+    <section class="card" id="achados" aria-labelledby="t-ach">
+      <h2 id="t-ach">O que os ônibus acharam</h2>
+      <div class="legenda" aria-hidden="true"><span><i style="background:var(--pri)"></i>novo no último dia</span><span><i style="background:var(--pri-claro)"></i>já conhecido</span></div>
+      <ul class="barras" id="barras"></ul>
     </section>
-    <div id="msg" role="status" aria-live="polite"></div>
-
-    <section class="card" aria-labelledby="t-pend">
-      <div class="titulo"><h2 id="t-pend">Precisa de você</h2><span class="sub" id="pend-sub"></span></div>
-      <ol class="pend" id="pend"></ol>
+    <section class="card" id="pendencias" aria-labelledby="t-pend">
+      <h2 id="t-pend">Precisam de você <a href="/chamados">Ver em Chamados →</a></h2>
+      <ul class="lista" id="lista"></ul>
     </section>
-
-    <section aria-label="Números do dia">
-      <div class="numeros" id="numeros"></div>
-    </section>
-    <section class="card" id="detalhe" hidden aria-live="polite"></section>
-
-    <div class="duas">
-      <section class="card" aria-labelledby="t-tipos">
-        <h2 id="t-tipos">O que os ônibus acharam</h2>
-        <div class="sub" id="tipos-sub"></div>
-        <div class="tipos" id="tipos"></div>
-        <div class="legenda" id="legenda"></div>
-      </section>
-      <section class="card" aria-labelledby="t-ag">
-        <h2 id="t-ag">O que os agentes fizeram</h2>
-        <div class="sub">O modelo propõe, o código decide.</div>
-        <ol class="agentes" id="agentes"></ol>
-      </section>
-    </div>
   </div>
 
-  <footer>Nada aqui é enviado à Prefeitura: chamados, ônibus, câmeras e acelerômetro são simulados sobre o trajeto real
-    da linha 867. As viagens por dia vêm do GTFS real da SMTR. Os dias da simulação não seguem o relógio: "dias
-    simulados" conta os dias que os ônibus rodaram na demo.</footer>
+  <footer>Simulado sobre o trajeto real da linha 867. Nada é enviado à Prefeitura.</footer>
 </main>
 </div>
 
 <script>
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const n = v => Number(v || 0).toLocaleString("pt-BR");
-const dec = v => Number(v).toLocaleString("pt-BR", {minimumFractionDigits:2, maximumFractionDigits:2});
-const dataBR = iso => iso ? new Date(iso.slice(0,10) + "T12:00").toLocaleDateString("pt-BR", {day:"2-digit", month:"2-digit"}) : "";
 const dia = iso => (iso || "").slice(0,10);
-const diasEntre = (a, b) => Math.round((new Date(b + "T12:00") - new Date(a + "T12:00")) / 864e5);
 const hojeISO = new Date().toLocaleDateString("sv");  // yyyy-mm-dd no relógio local, como o prazo da API
-const plural = (k, um, varios) => `${n(k)} ${k === 1 ? um : varios}`;
+const calmo = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-const COR = {"RIO-AGUAS":"#3987e5", "SECONSERVA":"#d95926", "COMLURB":"#199e70", "CET-RIO":"#d55181", "LIGHT":"#c98500"};
-const cor = o => COR[o] || "#8a96a3";
-const org = o => `<span class="org"><i style="background:${cor(o)}"></i>${esc(o)}</span>`;
-const onde = o => [o.logradouro, o.bairro].filter(Boolean).join(", ") || "local sem endereço";
+// Ícones cheios, um por tipo da lista fechada do pré-dado (app/pre_dado/catalogo.py).
+const P = {
+  buraco:'<ellipse cx="12" cy="14" rx="9" ry="5"/><path d="M8 6l2 3-2 1zM15 5l1 4-2-1z"/>',
+  obra:'<path d="M10 3h4l4.5 14h-13zM3 18h18v3H3z"/>',
+  bueiro:'<path fill-rule="evenodd" d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM8 8.5h8V10H8zm-1 2.75h10v1.5H7zM8 14h8v1.5H8z"/>',
+  lixo:'<path d="M9 2h6l1 2h4v2H4V4h4zM5.5 8h13l-1.2 13H6.7z"/>',
+  alerta:'<path fill-rule="evenodd" d="M12 2l10 18H2zm-1 6v6h2V8zm0 8v2h2v-2z"/>',
+  folha:'<path d="M21 3C10 3 4 8 4 15c0 2 .5 3.6 1.3 5C7 14 11 10.5 17 8.5 11.5 12 8.5 16 7.5 21h2.2C12 15 21 14 21 3z"/>',
+  gota:'<path d="M12 2s7 8 7 13a7 7 0 0 1-14 0c0-5 7-13 7-13z"/>',
+  arvore:'<path d="M12 2a6 6 0 0 1 5.7 7.9A5 5 0 0 1 15 19h-2v3h-2v-3H9a5 5 0 0 1-2.7-9.1A6 6 0 0 1 12 2z"/>',
+  luz:'<path d="M12 2a7 7 0 0 1 4 12.7V17H8v-2.3A7 7 0 0 1 12 2zM9 19h6v2.5H9z"/>',
+  raio:'<path d="M13.5 2L4 14h7l-1.5 8L19 10h-7z"/>',
+  semaforo:'<path fill-rule="evenodd" d="M8 2h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3v2h-2v-2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm4 2.3a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 0 0 0-3.8zm0 5a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 0 0 0-3.8zm0 5a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 0 0 0-3.8z"/>',
+  faixa:'<path d="M3 4h4v16H3zM10 4h4v16h-4zM17 4h4v16h-4z"/>',
+  carro:'<path fill-rule="evenodd" d="M6.5 5h11l2.5 6h1v7h-2.5v2h-3v-2h-7v2h-3v-2H3v-7h1zm1.4 2L6.6 10.5h10.8L16.1 7zM6.5 13a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm11 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/>',
+  onibus:'<path fill-rule="evenodd" d="M6 2h12a2 2 0 0 1 2 2v13h-1v3h-3v-3H8v3H5v-3H4V4a2 2 0 0 1 2-2zm0 3v6h12V5zm1.5 8a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm9 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/>',
+};
+const TIPO = {14:["Buraco","buraco"], 16:["Obra mal fechada","obra"], 17:["Bueiro","bueiro"], 2:["Lixo na via","lixo"], 1:["Entulho","lixo"],
+  9:["Animal morto","alerta"], 10:["Mato alto","folha"], 85:["Alagamento","gota"], 31:["Árvore caída","arvore"], 26:["Poste","luz"],
+  27:["Fio caído","raio"], 24:["Luminária apagada","luz"], 40:["Semáforo apagado","semaforo"], 42:["Faixa apagada","faixa"],
+  39:["Carro abandonado","carro"], 47:["Ponto de ônibus","onibus"]};
+const tipo = id => TIPO[id] || ["Outro problema", "alerta"];
+const ico = id => `<span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24">${P[tipo(id)[1]]}</svg></span>`;
 const ATIVA = new Set(["nova", "persistente", "em_verificacao"]);
-const ST_OC = {nova:"nova", persistente:"persistente", em_verificacao:"com chamado", sumiu:"sumiu", descartada:"descartada"};
 
-let D = null;          // dados da última leitura da API
-let aberto = null;     // número cujo detalhe está aberto
+const atual = {};  // último valor mostrado em cada número grande, para animar a mudança
+function contar(el, alvo, sufixo = ""){
+  if (alvo == null){ el.textContent = "–"; atual[el.id] = null; return; }
+  const de = atual[el.id] ?? 0; atual[el.id] = alvo;
+  if (calmo || de === alvo){ el.textContent = alvo + sufixo; return; }
+  const t0 = performance.now(), dur = 700;
+  const passo = t => { const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+    el.textContent = Math.round(de + (alvo - de) * e) + sufixo; if (p < 1) requestAnimationFrame(passo); };
+  requestAnimationFrame(passo);
+}
 
-function aviso(t){ const m = $("#msg"); m.textContent = t; m.style.display = t ? "block" : "none"; }
+function aviso(t){ $("#msg").textContent = t; }
 async function api(path, opts = {}){
   const r = await fetch(path, {headers:{"Content-Type":"application/json"}, ...opts});
   const body = await r.json().catch(() => ({}));
@@ -219,165 +212,70 @@ async function api(path, opts = {}){
 }
 
 async function carregar(){
-  const [painel, fila, chamados, decisoes, ocs] = await Promise.all([
-    api("/api/pos-dado/painel"), api("/api/pos-dado/fila"), api("/api/pos-dado/chamados"),
-    api("/api/pos-dado/decisoes"), api("/api/pre-dado/ocorrencias")]);
+  const [painel, fila, chamados, ocs] = await Promise.all([
+    api("/api/pos-dado/painel"), api("/api/pos-dado/fila"), api("/api/pos-dado/chamados"), api("/api/pre-dado/ocorrencias")]);
   const lista = ocs.ocorrencias, ch = chamados.chamados;
+  const porId = Object.fromEntries(lista.map(o => [o.id, o]));
   const ref = lista.reduce((m, o) => dia(o.ultima_vez_em) > m ? dia(o.ultima_vez_em) : m, "");  // último dia simulado
   const ativas = lista.filter(o => ATIVA.has(o.status));
-  const abertos = ch.filter(c => c.status === "aberto" || c.status === "reaberto");
-  const estourados = abertos.filter(c => c.prazo_em && c.prazo_em < hojeISO);
-  const comPrazo = ch.filter(c => c.prazo_em);
-  const noPrazo = comPrazo.filter(c => (c.fechado_em ? dia(c.fechado_em) : hojeISO) <= c.prazo_em);
-  D = {painel, fila: fila.itens, ch, decisoes: decisoes.decisoes, lista, ref, ativas, abertos, estourados, comPrazo, noPrazo,
-       novos: lista.filter(o => ref && dia(o.primeira_vez_em) === ref),
-       reabertos: ch.filter(c => c.reaberturas > 0),
-       idade: o => diasEntre(dia(o.primeira_vez_em), ref) + 1};
-  desenhar();
-}
+  const novos = ativas.filter(o => dia(o.primeira_vez_em) === ref);
 
-function desenhar(){
-  const {painel, fila, ref, ativas, abertos, estourados, comPrazo, noPrazo, novos, reabertos} = D;
-  $("#dia-ref").innerHTML = ref ? `Último dia simulado:<b>${esc(dataBR(ref))}</b>` : "Nenhum dia simulado ainda";
-
-  // Precisa de você: fila do operador, depois reparos que não duraram, depois prazo estourado.
-  const itens = [];
-  fila.forEach(({decisao:d, ocorrencia:o, impacto:i}) => itens.push({
-    tipo: "Confirmar ou descartar", ruim: false, link: "/chamados", botao: "Decidir em Chamados",
-    nome: `${o?.subtipo ?? "Ocorrência"} · ${o ? onde(o) : d.ocorrencia_id}`,
-    meta: [`score ${dec(d.score)}`, o && plural(o.veiculos_distintos, "ônibus", "ônibus diferentes"),
-           i?.viagens_dia_util && `${n(i.viagens_dia_util)} viagens/dia`, o?.orgao_sugerido].filter(Boolean).join(" · "),
-    motivo: d.motivo}));
-  const vistos = new Set();
-  [...D.ch.filter(c => c.status === "reaberto"), ...estourados].forEach(c => {
-    if (vistos.has(c.id)) return; vistos.add(c.id);
-    const atrasado = estourados.includes(c);
-    itens.push({
-      tipo: c.status === "reaberto" ? "Reparo não durou" : "Prazo estourado", ruim: true, link: "/chamados", botao: "Abrir em Chamados",
-      nome: `${c.servico} · ${c.id}`,
-      meta: [c.status === "reaberto" && "reaberto pelos ônibus", atrasado && `prazo venceu em ${dataBR(c.prazo_em)}`,
-             c.viagens_dia_util && `${n(c.viagens_dia_util)} viagens/dia`, c.orgao].filter(Boolean).join(" · ")});
+  // O que precisa de você: fila do operador, chamados reabertos pelos ônibus, prazo vencido.
+  const itens = fila.itens.map(({decisao:d, ocorrencia:o}) => ({sub: o?.subtipo_id, bairro: o?.bairro || o?.logradouro, tag: "confirmar", ruim: false}));
+  ch.filter(c => c.status === "reaberto" || ((c.status === "aberto") && c.prazo_em && c.prazo_em < hojeISO)).forEach(c => {
+    const o = porId[c.ocorrencia_id];
+    itens.push({sub: o?.subtipo_id, bairro: c.bairro || c.logradouro, tag: c.status === "reaberto" ? "reaberto" : "prazo vencido", ruim: true});
   });
-  $("#pend-sub").textContent = itens.length ? plural(itens.length, "pendência", "pendências") : "";
-  $("#pend").innerHTML = itens.length ? itens.map((it, k) => `
-    <li><span class="num">${k + 1}</span>
-      <div class="corpo"><div class="tipo${it.ruim ? " ruim" : ""}">${esc(it.tipo)}</div><div class="nome">${esc(it.nome)}</div>
-        <div class="meta">${esc(it.meta)}</div>${it.motivo ? `<div class="motivo"><b>Agente:</b> ${esc(it.motivo)}</div>` : ""}</div>
-      <a class="btn peq" href="${it.link}">${esc(it.botao)}</a></li>`).join("")
-    : `<li class="vazio">${ref ? "Nada esperando você. O agente resolveu o que tinha evidência suficiente." : "Ainda não rodou nenhum dia. Clique em Rodar um dia de ônibus."}</li>`;
 
-  // Números: cada um abre a lista exata por trás dele.
-  const st = painel.chamados_por_status || {};
+  // Dia N da simulação: do primeiro dia em que os ônibus viram algo até o último dia rodado.
+  const inicio = lista.reduce((m, o) => !m || dia(o.primeira_vez_em) < m ? dia(o.primeira_vez_em) : m, "");
+  const nDia = ref ? Math.round((new Date(ref + "T12:00") - new Date(inicio + "T12:00")) / 864e5) + 1 : 0;
+  $("#dia").textContent = ref ? `Dia ${nDia} · ` + new Date(ref + "T12:00").toLocaleDateString("pt-BR", {weekday:"short", day:"2-digit", month:"2-digit"}) : "nenhum dia simulado";
+  contar($("#g-rua"), ref ? ativas.length : null);
+  contar($("#g-pass"), ref ? ativas.reduce((s, o) => s + (o.passagens_com_sinal || 0), 0) : null);
+  const d = $("#d-rua"); d.textContent = `+${novos.length} hoje`; d.hidden = !novos.length;
+  contar($("#g-voce"), ref ? itens.length : null);
+  $("#g-voce").classList.toggle("ruim", itens.length > 0);
   const prop = painel.no_prazo_proporcao, meta = painel.meta_seconserva;
-  const maisVelha = [...ativas].sort((a, b) => D.idade(b) - D.idade(a))[0];
-  const porTipo = conta(novos, o => o.subtipo);
-  const K = [
-    {id:"novos", rot:"Problemas novos no último dia", v:n(novos.length),
-     det: porTipo.slice(0, 2).map(([t, k]) => `${k} ${t.toLowerCase()}`).join(" · ") || "nenhum"},
-    {id:"abertos", rot:"Chamados abertos", v:n(abertos.length), det:`${n(st.aberto || 0)} abertos · ${n(st.reaberto || 0)} reabertos`},
-    {id:"fila", rot:"Esperam a sua confirmação", v:n(painel.fila_operador), det:"evidência intermediária", alerta: painel.fila_operador > 0},
-    {id:"reparos", rot:"Reparos que não duraram", v:n(painel.reaberturas), det:"reabertos pelos ônibus", ruim: painel.reaberturas > 0},
-    {id:"prazo", rot:"Prazo estourado", v:n(estourados.length), det:"chamados abertos após o prazo", ruim: estourados.length > 0},
-    {id:"noprazo", rot:"No prazo", v: prop == null ? "–" : Math.round(prop * 100) + "%", ruim: prop != null && prop < meta,
-     barra: prop == null ? "" : `<span class="meta-barra"><i style="width:${prop * 100}%;background:${prop < meta ? "var(--bad)" : "var(--ok)"}"></i><em style="left:${meta * 100}%"></em></span>`,
-     det: prop == null ? `sem chamados com prazo · meta ${Math.round(meta * 100)}%` : `${n(noPrazo.length)} de ${n(comPrazo.length)} · meta Seconserva ${Math.round(meta * 100)}%`},
-    {id:"antigos", rot:"Na rua há mais tempo", v: maisVelha ? n(D.idade(maisVelha)) : "–",
-     det: maisVelha ? `${D.idade(maisVelha) === 1 ? "dia simulado" : "dias simulados"} · ${maisVelha.subtipo}` : "nenhum problema ativo"},
-  ];
-  $("#numeros").innerHTML = K.map(k => `
-    <button type="button" class="kpi${k.alerta ? " alerta" : ""}" data-k="${k.id}" aria-expanded="${aberto === k.id}" aria-controls="detalhe">
-      <span class="rot">${esc(k.rot)}</span><b class="${k.ruim ? "ruim" : ""}">${esc(k.v)}</b>${k.barra || ""}
-      <span class="det" title="${esc(k.det)}">${esc(k.det)}</span><span class="ver">${aberto === k.id ? "Fechar" : "Ver lista"}</span></button>`).join("");
-  desenharDetalhe();
+  contar($("#g-prazo"), prop == null ? null : Math.round(prop * 100), "%");
+  $("#g-prazo").className = prop == null ? "" : prop < meta ? "ruim" : "bom";
+  $("#b-prazo").style.transform = `scaleX(${prop ?? 0})`;
+  $("#b-prazo").style.background = prop != null && prop < meta ? "var(--bad)" : "var(--ok)";
+  $("#m-prazo").style.left = `${meta * 100}%`;
+  $("#p-prazo").textContent = `meta Seconserva ${Math.round(meta * 100)}%`;
 
-  // O que os ônibus acharam: problemas ativos por tipo, cor do órgão.
-  const tipos = conta(ativas, o => o.subtipo), mx = Math.max(1, ...tipos.map(t => t[1]));
-  const orgaoDe = Object.fromEntries(ativas.map(o => [o.subtipo, o.orgao_sugerido]));
-  const novosPorTipo = Object.fromEntries(conta(novos, o => o.subtipo));
-  $("#tipos-sub").textContent = ativas.length ? `${plural(ativas.length, "problema ativo", "problemas ativos")}, por tipo. A cor é o órgão responsável.` : "";
-  $("#tipos").innerHTML = tipos.length ? tipos.map(([t, k]) => `
-    <div><span class="lin"><span title="${esc(t)}">${esc(t)}</span>${novosPorTipo[t] ? `<span class="novo">${plural(novosPorTipo[t], "novo", "novos")}</span>` : ""}<b>${n(k)}</b></span>
-      <span class="trilho"><i style="width:${(100 * k / mx).toFixed(1)}%;background:${cor(orgaoDe[t])}"></i></span></div>`).join("")
-    : `<div class="vazio">Os ônibus ainda não acharam nada.</div>`;
-  const orgaos = [...new Set(ativas.map(o => o.orgao_sugerido))];
-  $("#legenda").innerHTML = orgaos.map(org).join("");
-  $("#legenda").style.display = orgaos.length ? "" : "none";
+  // Gráfico: problemas ativos por tipo, com a parte nova do último dia em destaque.
+  const g = {};
+  ativas.forEach(o => { const k = o.subtipo_id; g[k] ??= {tot:0, nov:0}; g[k].tot++; if (dia(o.primeira_vez_em) === ref) g[k].nov++; });
+  const linhas = Object.entries(g).sort((a, b) => b[1].tot - a[1].tot), mx = Math.max(1, ...linhas.map(l => l[1].tot));
+  const ul = $("#barras");
+  ul.innerHTML = linhas.length ? linhas.map(([id, v]) => `
+    <li title="${esc(v.nov ? `${v.nov} novo(s) no último dia` : "")}">${ico(+id)}<span class="nome">${esc(tipo(+id)[0])}</span><span class="qt">${v.tot}</span>
+      <span class="trilho"><i class="tot" style="transform:scaleX(0)" data-s="${v.tot / mx}"></i><i class="nov" style="transform:scaleX(0)" data-s="${v.nov / mx}"></i></span></li>`).join("")
+    : `<li class="vazio">Rode um dia para os ônibus saírem.</li>`;
+  requestAnimationFrame(() => requestAnimationFrame(() =>
+    ul.querySelectorAll(".trilho i").forEach(i => i.style.transform = `scaleX(${i.dataset.s})`)));
 
-  // O que os agentes fizeram.
-  const a = painel.decisoes_por_acao || {};
-  const decisores = [...new Set(D.decisoes.map(d => d.decisor))];
-  $("#agentes").innerHTML = `
-    <li><span class="num">1</span><div class="corpo"><b>Percepção</b>
-      <div class="meta">Junta câmera, acelerômetro e GPS dos ônibus e grava uma linha por problema.</div>
-      <div class="caixa"><b>${plural(novos.length, "problema novo", "problemas novos")}</b> no último dia e ${plural(ativas.length, "ativo", "ativos")} na rua.</div></div></li>
-    <li><span class="num">2</span><div class="corpo"><b>Julgamento</b>
-      <div class="meta">Para cada ocorrência: vê a evidência, procura chamado perto, confere o órgão e quantos ônibus passam.</div>
-      <div class="caixa"><b>${plural(a.abrir_chamado || 0, "chamado aberto", "chamados abertos")}</b>, ${plural(a.anexar || 0, "anexado", "anexados")} a chamado existente,
-        ${plural(a.revisao_humana || 0, "mandado", "mandados")} para você, ${plural(a.descartar || 0, "descartado", "descartados")}.
-        ${painel.travas_acionadas ? `O código travou ${plural(painel.travas_acionadas, "proposta", "propostas")}.` : "Nenhuma trava do código precisou mudar a proposta."}
-        ${decisores.length ? `<br>Quem decidiu: ${decisores.map(d => `<code>${esc(d)}</code>`).join(" ")}` : ""}</div></div></li>
-    <li><span class="num">3</span><div class="corpo"><b>Verificação pelos ônibus</b>
-      <div class="meta">Depois da baixa da equipe, os ônibus seguintes conferem se o reparo durou.</div>
-      <div class="caixa"><b>${n(st.fechado || 0)} fechados</b>, <b>${n(painel.reaberturas)} reaberturas</b> e ${n(st.reparado || 0)} aguardando os ônibus.</div></div></li>`;
-}
-
-function conta(xs, chave){
-  const m = {}; xs.forEach(x => { const k = chave(x); m[k] = (m[k] || 0) + 1; });
-  return Object.entries(m).sort((a, b) => b[1] - a[1]);
-}
-
-const tabOc = (xs, extra) => `<div class="rolar"><table><thead><tr><th>Problema</th><th>Onde</th><th>Órgão</th><th>Score</th><th>Ônibus</th>${extra ? `<th>${extra.th}</th>` : ""}<th>Estado</th></tr></thead><tbody>${
-  xs.map(o => `<tr><td>${esc(o.subtipo)}</td><td>${esc(onde(o))}</td><td>${org(o.orgao_sugerido)}</td><td class="n">${dec(o.score)}</td>
-    <td class="n">${n(o.veiculos_distintos)}</td>${extra ? `<td class="n">${esc(extra.td(o))}</td>` : ""}<td><span class="tag">${esc(ST_OC[o.status] || o.status)}</span></td></tr>`).join("")}</tbody></table></div>`;
-const tabCh = (xs, colPrazo) => `<div class="rolar"><table><thead><tr><th>Chamado</th><th>Serviço</th><th>Onde</th><th>Órgão</th><th>Prazo</th><th>Viagens/dia</th><th>Estado</th></tr></thead><tbody>${
-  xs.map(c => { const fora = colPrazo && !D.noPrazo.includes(c);
-    return `<tr><td class="n">${esc(c.id)}</td><td>${esc(c.servico)}</td><td>${esc(onde(c))}</td><td>${org(c.orgao)}</td>
-    <td class="n">${c.prazo_em ? esc(dataBR(c.prazo_em)) : "sem prazo"}${colPrazo ? ` <span class="tag ${fora ? "estourado" : "noprazo"}">${fora ? "fora do prazo" : "no prazo"}</span>` : ""}</td>
-    <td class="n">${c.viagens_dia_util ? n(c.viagens_dia_util) : "–"}</td><td><span class="tag ${esc(c.status)}">${esc(c.status)}</span>${c.reaberturas ? ` <span class="meta">${plural(c.reaberturas, "reabertura", "reaberturas")}</span>` : ""}</td></tr>`; }).join("")}</tbody></table></div>`;
-
-function desenharDetalhe(){
-  const box = $("#detalhe");
-  if (!aberto){ box.hidden = true; box.innerHTML = ""; return; }
-  const ir = `<a class="btn peq" href="/chamados">Decidir em Chamados</a>`;
-  const V = {
-    novos: ["Problemas novos no último dia", "O que os ônibus viram pela primeira vez no último dia simulado.", D.novos, tabOc(D.novos), ""],
-    abertos: ["Chamados abertos", "Do 1746 SIMULADO, na ordem de trabalho: reabertos, prazo mais curto, mais viagens no trecho.", D.abertos, tabCh(D.abertos), ir],
-    fila: ["Esperam a sua confirmação", "O agente mandou para você o que tem evidência intermediária.", D.fila,
-      tabOc(D.fila.map(i => i.ocorrencia).filter(Boolean)), ir],
-    reparos: ["Reparos que não duraram", "A equipe deu baixa, mas os ônibus voltaram a sentir o problema.", D.reabertos, tabCh(D.reabertos), ir],
-    prazo: ["Prazo estourado", "Chamados ainda abertos depois do prazo do protocolo.", D.estourados, tabCh(D.estourados), ir],
-    noprazo: ["No prazo", "Todos os chamados com prazo, contra a meta de 90% da Seconserva.", D.comPrazo, tabCh(D.comPrazo, true), ir],
-    antigos: ["Na rua há mais tempo", "Problemas ativos, do mais antigo para o mais novo, em dias simulados.",
-      D.ativas, tabOc([...D.ativas].sort((a, b) => D.idade(b) - D.idade(a)), {th:"Dias simulados", td: o => n(D.idade(o))}), ""],
-  }[aberto];
-  const [titulo, sub, xs, tabela, acao] = V;
-  box.hidden = false;
-  box.innerHTML = `<div class="titulo" style="justify-content:space-between"><div><h2>${esc(titulo)} <span class="sub">(${n(xs.length)})</span></h2>
-    <div class="sub">${esc(sub)}</div></div><div style="display:flex;gap:8px">${xs.length ? acao : ""}<button type="button" class="btn peq" id="fechar">Fechar</button></div></div>
-    ${xs.length ? tabela : `<div class="vazio">Nada aqui por enquanto.</div>`}`;
+  // Lista curta, sem números: ícone, tipo e bairro.
+  $("#lista").innerHTML = itens.length ? itens.slice(0, 7).map(it => `
+    <li><a href="/chamados">${ico(it.sub)}<span class="txt"><b>${esc(tipo(it.sub)[0])}</b> <span>· ${esc(it.bairro || "sem endereço")}</span></span>
+      <span class="tag${it.ruim ? " ruim" : ""}"><span class="ponto"></span>${esc(it.tag)}</span></a></li>`).join("")
+    + (itens.length > 7 ? `<li><a class="mais" href="/chamados">e mais ${itens.length - 7} em Chamados</a></li>` : "")
+    : `<li class="vazio">${ref ? "Nada esperando você." : "Rode um dia para começar."}</li>`;
 }
 
 async function acao(fn){
-  document.querySelectorAll("#btn-dia,#btn-reset").forEach(b => b.disabled = true);
+  const b = $("#btn-dia"); b.disabled = true; $("#btn-reset").disabled = true;
   try { await fn(); await carregar(); } catch (e){ aviso("Não deu: " + e.message); }
-  finally { document.querySelectorAll("#btn-dia,#btn-reset").forEach(b => b.disabled = false); }
+  finally { b.disabled = false; $("#btn-reset").disabled = false; $("#btn-txt").textContent = "Rodar um dia de ônibus"; }
 }
-
 $("#btn-dia").onclick = () => acao(async () => {
-  aviso("Rodando um dia de ônibus e o agente julgando cada ocorrência. Com o modelo, leva de 20 a 40 segundos.");
+  $("#btn-txt").textContent = "Os ônibus estão rodando…"; aviso("");
   const r = await api("/api/pos-dado/dia", {method:"POST", body:"{}"});
-  const p = r.pos_dado, pre = r.pre_dado.resumo;
-  aviso(`Dia ${dataBR(pre.data_referencia)}: ${n(pre.viagens)} viagens simuladas, ${plural(p.decisoes.length, "decisão", "decisões")} do agente, ` +
-    `${n(p.chamados_abertos.length)} chamados abertos, ${n(p.chamados_fechados.length)} fechados e ${n(p.chamados_reabertos.length)} reabertos pelos ônibus.`);
+  aviso(`${r.pre_dado.resumo.viagens} viagens simuladas no dia.`);
 });
 $("#btn-reset").onclick = () => { if (confirm("Apagar tudo e voltar ao início da demo?")) acao(async () => {
-  await api("/api/pos-dado/reiniciar", {method:"POST"}); aberto = null; aviso("Demo reiniciada."); }); };
-document.addEventListener("click", e => {
-  const k = e.target.closest(".kpi");
-  if (k){ aberto = aberto === k.dataset.k ? null : k.dataset.k; desenhar();
-    if (aberto) $("#detalhe").scrollIntoView({behavior:"smooth", block:"nearest"}); return; }
-  if (e.target.closest("#fechar")){ aberto = null; desenhar(); }
-});
+  await api("/api/pos-dado/reiniciar", {method:"POST"}); aviso("Demo reiniciada."); }); };
 carregar().catch(e => aviso("Não deu para carregar: " + e.message));
 </script>
 </body>
