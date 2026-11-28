@@ -21,6 +21,7 @@ from app.api.chat import router as chat_router
 from app.api.pre_dado import iniciar_pre_dado, montar_pre_dado
 from app.api.pre_dado import router as pre_dado_router
 from app.api.pos_dado import router as pos_dado_router
+from app.api.rotas import router as rotas_router
 from app.cost import Prices
 from app.fake_llm import FakeScript
 from app.llm import ModelConfigError, make_llm, parse_cascade, set_llm
@@ -29,6 +30,7 @@ from app.settings import Settings, get_settings
 from app.pos_dado.servico import reaplicar_reparos
 from app.pos_dado.store import MemoryPosDadoStore, PostgresPosDadoStore
 from app.pre_dado.db.store import PreDadoStore
+from app.rotas.agente import EstadoRotas
 from app.store import ChatStore, MemoryStore, make_store
 from app.tools import builtin as _builtin_tools  # noqa: F401  (registers the built-in tools)
 
@@ -85,9 +87,11 @@ def create_app(
     app.state.services = services
     app.state.pre_dado = pre_dado
     app.state.pos_dado = pos_dado
+    app.state.rotas = EstadoRotas()  # last route plan, in memory
     app.include_router(chat_router, prefix="/api")
     app.include_router(pre_dado_router, prefix="/api")
     app.include_router(pos_dado_router, prefix="/api")
+    app.include_router(rotas_router, prefix="/api")
 
     @app.get("/health")
     async def health():
@@ -102,6 +106,14 @@ def create_app(
     async def operador():
         """Operator screen of the pós-dado (plain HTML, same origin as the API)."""
         return FileResponse(Path(__file__).parent / "pos_dado" / "static" / "operador.html")
+
+    @app.get("/rotas", include_in_schema=False)
+    async def rotas():
+        """Routes page of the route agent (plain HTML, same origin as the API)."""
+        pagina = Path(__file__).parent / "rotas" / "static" / "rotas.html"
+        if not pagina.is_file():
+            raise HTTPException(status_code=404, detail="página de rotas ainda não publicada (rotas/static/rotas.html)")
+        return FileResponse(pagina)
 
     mount_front(app, Path(settings.front_dist))
     return app
