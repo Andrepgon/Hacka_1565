@@ -4,7 +4,7 @@
 
 - **Nome do time:** Gente Boa
 - **Integrantes:** André Gonçalves, Daniel Barbosa, Gabriel Ladeira e João Lavall
-- **Trilha:** _(a preencher)_
+- **Trilha:** Aberta (mobilidade urbana para a Prefeitura do Rio)
 
 ## Problema
 

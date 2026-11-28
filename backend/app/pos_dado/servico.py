@@ -83,7 +83,7 @@ async def dar_baixa(pre: PreDadoStore, pos: MemoryPosDadoStore, mundo: Mundo, ro
     oc = await pre.obter_ocorrencia(ch.ocorrencia_id)
     removidos = _consertar_no_mundo(mundo, rota, ch, oc.raio_m if oc else 15.0) if qualidade == "bom" else 0
     agora = datetime.now()
-    ch.status, ch.reparado_em = "reparado", agora
+    ch.status, ch.reparado_em, ch.reparo_qualidade = "reparado", agora, qualidade
     ch.linha_do_tempo.append(Marco(
         quando=agora, evento="baixa_da_equipe", quem=f"equipe:{quem}",
         detalhe=f"Equipe informou o reparo (SIMULADO: reparo {'bem feito' if qualidade == 'bom' else 'malfeito'}). "
@@ -120,3 +120,13 @@ async def sincronizar_verificacao(pre: PreDadoStore, pos: MemoryPosDadoStore) ->
         else:
             aguardando[ch.id] = f"{oc.passagens_sem_sinal_desde_reparo}/5 passagens sem sinal"
     return fechados, reabertos, aguardando
+
+
+def reaplicar_reparos(mundo: Mundo, rota: Rota, pos: MemoryPosDadoStore) -> int:
+    """After a restart the answer key is read again from disk: redo the good repairs already
+    reported, so a redeploy does not bring back a pothole the crew fixed (SIMULATED world)."""
+    removidos = 0
+    for ch in pos.chamados.values():
+        if ch.reparo_qualidade == "bom" and ch.status in ("reparado", "fechado"):
+            removidos += _consertar_no_mundo(mundo, rota, ch, 15.0)
+    return removidos

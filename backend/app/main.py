@@ -26,7 +26,8 @@ from app.fake_llm import FakeScript
 from app.llm import ModelConfigError, make_llm, parse_cascade, set_llm
 from app.services import Services
 from app.settings import Settings, get_settings
-from app.pos_dado.store import MemoryPosDadoStore
+from app.pos_dado.servico import reaplicar_reparos
+from app.pos_dado.store import MemoryPosDadoStore, PostgresPosDadoStore
 from app.pre_dado.db.store import PreDadoStore
 from app.store import ChatStore, MemoryStore, make_store
 from app.tools import builtin as _builtin_tools  # noqa: F401  (registers the built-in tools)
@@ -56,6 +57,7 @@ def create_app(
         graph=build_graph(),
     )
     pre_dado = montar_pre_dado(settings, pre_dado_store)
+    pos_dado = PostgresPosDadoStore(settings.database_url) if settings.database_url else MemoryPosDadoStore()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -67,15 +69,22 @@ def create_app(
             services.store = MemoryStore()
             services.store_fallback = f"{failed} failed at boot; using MemoryStore"
         await iniciar_pre_dado(pre_dado)
+        try:
+            await app.state.pos_dado.init()
+        except Exception as exc:  # the pós-dado must not keep the app down either
+            log.error("pos-dado store failed at boot (%s); using memory", type(exc).__name__)
+            app.state.pos_dado = MemoryPosDadoStore()
+        reaplicar_reparos(pre_dado.mundo, pre_dado.rota, app.state.pos_dado)
         yield
         await services.http.aclose()
         await services.store.close()
         await pre_dado.store.close()
+        await app.state.pos_dado.close()
 
     app = FastAPI(title="Olho na Pista", lifespan=lifespan)
     app.state.services = services
     app.state.pre_dado = pre_dado
-    app.state.pos_dado = MemoryPosDadoStore()
+    app.state.pos_dado = pos_dado
     app.include_router(chat_router, prefix="/api")
     app.include_router(pre_dado_router, prefix="/api")
     app.include_router(pos_dado_router, prefix="/api")

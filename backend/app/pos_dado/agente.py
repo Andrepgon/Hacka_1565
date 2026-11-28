@@ -102,8 +102,12 @@ class JulgadorPosDado:
     # ---------- what is pending ----------
 
     def precisa_julgar(self, oc: Ocorrencia) -> bool:
-        if oc.chamado_id or oc.status not in ("nova", "persistente"):
+        if oc.chamado_id and oc.chamado_id in self.pos.chamados:
             return False
+        if oc.status not in ("nova", "persistente"):
+            return False
+        if oc.chamado_id:  # orphan link (ticket store was wiped): judge again
+            return True
         decisoes = self.pos.decisoes_da_ocorrencia(oc.id)
         if not decisoes:
             return True

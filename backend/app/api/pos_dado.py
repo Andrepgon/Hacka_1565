@@ -62,6 +62,7 @@ async def rodar(request: Request) -> dict:
     pre = request.app.state.pre_dado
     async with pre.lock:
         r = await servico.rodar(pre.store, _pos(request), _usar_llm(request))
+        await _pos(request).sincronizar()
     return _rodada(r)
 
 
@@ -97,6 +98,7 @@ async def _operador(request: Request, id_decisao: str, confirmar: bool, body: Op
     try:
         async with pre.lock:
             d = await servico.decidir_operador(pre.store, _pos(request), id_decisao, confirmar, body.quem, body.nota)
+            await _pos(request).sincronizar()
     except servico.ErroOperacao as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from None
     return {"decisao": d.model_dump(mode="json"), "aviso": AVISO}
@@ -141,6 +143,7 @@ async def baixa(id_chamado: str, request: Request, body: BaixaRequest | None = N
         async with pre.lock:
             ch, removidos = await servico.dar_baixa(pre.store, _pos(request), pre.mundo, pre.rota, id_chamado,
                                                     body.qualidade, body.quem)
+            await _pos(request).sincronizar()
     except servico.ErroOperacao as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from None
     return {"chamado": ch.model_dump(mode="json"), "problemas_removidos_do_gabarito": removidos,
@@ -178,6 +181,6 @@ async def reiniciar(request: Request) -> dict:
     async with pre.lock:
         await pre.store.limpar()
         pre.ultimo_dia, pre.mundo, pre.normal = None, carregar_mundo(), None
-        _pos(request).limpar()
+        await _pos(request).limpar()
     return {"ok": True}
 

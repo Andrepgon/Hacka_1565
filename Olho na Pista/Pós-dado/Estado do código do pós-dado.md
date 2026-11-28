@@ -38,6 +38,6 @@ próximo dia: pré-dado conta passagens → sumiu (fecha o chamado) | sinal volt
 
 ## Falta
 - [x] `impacto_onibus`: viagens/dia útil do trecho pelo **GTFS real da SMTR** (`backend/data/gtfs_impacto.json`, gerado por `backend/scripts/gtfs_impacto.py`). Vai no motivo, no texto do chamado e na ordem dos chamados (reabertos → prazo → viagens/dia)
-- [ ] Chamados e decisões em Postgres (hoje em memória, como o deploy)
+- [x] Chamados e decisões em **Postgres** quando há `DATABASE_URL` (tabelas `pos_dado_chamados` e `pos_dado_decisoes`, JSON). Sobrevivem a redeploy; o reparo "bom" é reaplicado no gabarito no boot; vínculo órfão (`chamado_id` sem chamado) volta a ser julgado
 - [ ] Feriados no cálculo de dias úteis
 - [ ] Telas

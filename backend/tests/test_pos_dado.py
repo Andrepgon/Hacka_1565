@@ -173,3 +173,40 @@ async def test_tela_do_operador_e_servida(make_client):
     client, _ = make_client()
     r = await client.get("/operador")
     assert r.status_code == 200 and "Central do operador" in r.text and "SIMULADO" in r.text
+
+
+async def test_vinculo_orfao_e_julgado_de_novo():
+    """The ticket store was wiped (redeploy) but the pre-dado row still points at a ticket."""
+    pre, pos = MemoryPreDadoStore(), MemoryPosDadoStore()
+    await pre.salvar_ocorrencia(ocorrencia("OC-0001", score=0.86, chamado_id="CH-0042", protocolo_1746="SIM-1746-000042"))
+    decisoes = await JulgadorPosDado(pre, pos, usar_llm=False).julgar_pendentes()
+    assert [d.ocorrencia_id for d in decisoes] == ["OC-0001"]
+
+
+async def test_postgres_guarda_chamados_e_decisoes_entre_reinicios():
+    import os
+
+    import pytest
+
+    from app.pos_dado.agente import abrir_chamado
+    from app.pos_dado.store import PostgresPosDadoStore
+
+    url = os.environ.get("POSTGRES_TEST_URL")
+    if not url:
+        pytest.skip("POSTGRES_TEST_URL não definido")
+    pre = MemoryPreDadoStore()
+    oc = ocorrencia(score=0.6)
+    await pre.salvar_ocorrencia(oc)
+    a = PostgresPosDadoStore(url)
+    await a.init()
+    await a.limpar()
+    await JulgadorPosDado(pre, a, usar_llm=False).julgar(oc)
+    ch = abrir_chamado(a, oc, "texto", quem="teste", motivo="m")
+    await a.sincronizar()
+    await a.close()
+    b = PostgresPosDadoStore(url)
+    await b.init()
+    assert ch.id in b.chamados and b.chamados[ch.id].linha_do_tempo[0].evento == "aberto"
+    assert len(b.decisoes) == 1 and b.proximo_chamado()[0] == "CH-0002"
+    await b.limpar()
+    await b.close()
