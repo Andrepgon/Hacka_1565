@@ -2,6 +2,10 @@
 
 > Builders Day Rio · 28/11/2026 · Trilha Aberta · Time Gente Boa
 
+- **Nome do time:** Gente Boa
+- **Integrantes:** André Gonçalves, Daniel Barbosa, Gabriel Ladeira e João Lavall
+- **Trilha:** Aberta (mobilidade urbana para a Prefeitura do Rio)
+
 **Em uma frase:** a frota de ônibus vira o sensor da cidade. Um agente transforma o que os ônibus sentem em
 chamados para a Conservação, manda o duvidoso para uma pessoa e **usa os próximos ônibus para conferir se o
 reparo durou**, reabrindo o chamado com evidência quando não durou.
@@ -19,9 +23,6 @@ direto https://app-production-58520846.up.railway.app/operador → **▶ Rodar u
 | **Engenharia** | 114 testes sem rede e sem chave (`cd backend && uv run pytest -q`), incluindo o ciclo completo e o laço do LLM roteirizado; Postgres + PostGIS testado de verdade; fallback sem chave; ponto único de LLM (`app/llm.py`); contrato entre as frentes (`Olho na Pista/Arquitetura/Tabela ocorrencias (contrato pré → pós).md`) |
 | **Honestidade** | Ônibus, câmera, acelerômetro e 1746 são SIMULADOS, com selo na tela e `simulado = true` em toda linha. Reais: trajeto e viagens/dia (GTFS SMTR), ruas oficiais, o LLM decidindo, o banco |
 
-- **Nome do time:** Gente Boa
-- **Integrantes:** André Gonçalves, Daniel Barbosa, Gabriel Ladeira e João Lavall
-- **Trilha:** Aberta (mobilidade urbana para a Prefeitura do Rio)
 
 ## Problema
 
