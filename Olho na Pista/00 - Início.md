@@ -35,6 +35,7 @@ Nome provisório. Usuário principal: **a Prefeitura do Rio** (Secretaria Munici
 **Arquitetura**
 - [[Arquitetura técnica]]
 - [[Modelo de dados]]
+- [[Tabela ocorrencias (contrato pré → pós)]]
 - [[Ferramentas dos agentes]]
 - [[Decisões humanas e auditoria]]
 
