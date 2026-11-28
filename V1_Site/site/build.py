@@ -13,7 +13,7 @@ d0=min(date.fromisoformat(r[13]) for r in rows);d1=max(date.fromisoformat(r[14])
 P=[[round(r[0],5),round(r[1],5),si[(r[2],r[3],r[4])],ST.index(r[5]),FO.index(r[6]),int(round(r[7]*100)),bi[r[8]],mi[r[9]],r[10],r[11],r[12],(date.fromisoformat(r[13])-d0).days,min(ND-1,(date.fromisoformat(r[14])-d0).days)] for r in rows]
 D=dict(DIA0=d0.isoformat(),NDIAS=ND,B=[list(b) for b in B],SUB=[list(s) for s in SUB],CAT=CAT,ST=ST,FO=FO,M=M,P=P)
 h=open("template.html",encoding="utf-8").read()
-for k,v in {"/*LEAFLET_CSS*/":open(V+"leaflet.css").read(),"/*LEAFLET_JS*/":open(V+"leaflet.js").read(),"/*HEAT_JS*/":open(V+"leaflet-heat.js").read(),
+for k,v in {"/*LEAFLET_CSS*/":open(V+"leaflet.css").read(),"/*LEAFLET_JS*/":open(V+"leaflet.js").read(),"/*HEAT_JS*/":open(V+"leaflet-heat.js").read(),"/*MAPLIBRE_JS*/":open(V+"maplibre-gl.js").read(),"/*MAPLIBRE_CSS*/":open(V+"maplibre-gl.css").read(),"/*MLLEAF_JS*/":open(V+"leaflet-maplibre-gl.js").read(),
             "/*CHART_JS*/":open(V+"chart.umd.min.js").read(),"/*LOGO*/":open("logo.b64").read(),"/*LAND*/":open("land_dots.json").read(),"/*DATA*/":json.dumps(D,ensure_ascii=False,separators=(",",":"))}.items():
     h=h.replace(k,v)
 open("olho_na_pista.html","w",encoding="utf-8").write(h); print(len(h)//1024,"KB",len(P),"ocorrências")

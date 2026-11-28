@@ -4,8 +4,14 @@
     {
       "name": "nascimento-do-dado",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "8765", "--bind", "127.0.0.1", "--directory", "apresentacao/nascimento-do-dado"],
+      "runtimeArgs": ["-m", "http.server", "8765", "--bind", "127.0.0.1", "--directory", "V1_Site/site/nascimento"],
       "port": 8765
+    },
+    {
+      "name": "site-v1",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8766", "--bind", "127.0.0.1", "--directory", "V1_Site/site"],
+      "port": 8766
     }
   ]
 }

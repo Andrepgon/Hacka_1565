@@ -9,8 +9,10 @@ A chave fica só neste processo, no seu computador. Nunca vai para o navegador.
 """
 import json
 import os
+import re
 import sys
 import threading
+import urllib.error
 import urllib.request
 import webbrowser
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -19,6 +21,9 @@ PORTA = int(os.getenv("PORTA", "8000"))
 PAGINA = "olho_na_pista.html"
 MODELO = os.getenv("MODELO_CLAUDE", "claude-haiku-5-5")
 PASTA = os.path.dirname(os.path.abspath(__file__))
+# Backend do time no Railway (pré-dado). Só leitura: o site busca por aqui porque o Railway não libera CORS.
+RAILWAY = os.getenv("RAILWAY_URL", "https://app-production-58520846.up.railway.app").rstrip("/")
+PERMITIDO = re.compile(r"^/api/ao-vivo/(ocorrencias(/[A-Za-z0-9_-]+)?|mundo|capturas/[A-Za-z0-9_.-]+|eventos/[A-Za-z0-9_.-]+|imagens/[A-Za-z0-9_.-]+)(\?[A-Za-z0-9_=&.-]*)?$")
 
 SISTEMA = (
     "Você é o agente do Olho na Pista, ferramenta da Prefeitura do Rio para servidores acompanharem defeitos na via "
@@ -51,8 +56,33 @@ class Handler(SimpleHTTPRequestHandler):
         super().__init__(*a, directory=PASTA, **k)
 
     def log_message(self, fmt, *args):
-        if "/api/" in (args[0] if args else ""):
+        if args and "/api/" in str(args[0]):
             sys.stderr.write("[chat] " + (fmt % args) + "\n")
+
+    def do_GET(self):
+        if self.path.startswith("/api/ao-vivo/"):
+            return self._ao_vivo()
+        return super().do_GET()
+
+    def _ao_vivo(self):
+        if not PERMITIDO.match(self.path):
+            self.send_error(404)
+            return
+        alvo = RAILWAY + "/api/pre-dado/" + self.path[len("/api/ao-vivo/"):]
+        try:
+            with urllib.request.urlopen(urllib.request.Request(alvo, headers={"User-Agent": "olho-na-pista-site"}), timeout=15) as r:
+                corpo, tipo, cod = r.read(), r.headers.get("Content-Type", "application/json"), r.status
+        except urllib.error.HTTPError as e:
+            corpo, tipo, cod = e.read(), "application/json", e.code
+        except Exception as e:
+            sys.stderr.write(f"[ao-vivo] {type(e).__name__}: {e}\n")
+            self.send_response(502); self.end_headers(); return
+        self.send_response(cod)
+        self.send_header("Content-Type", tipo)
+        self.send_header("Content-Length", str(len(corpo)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(corpo)
 
     def do_POST(self):
         if self.path != "/api/chat":
@@ -83,6 +113,7 @@ if __name__ == "__main__":
     url = f"http://localhost:{PORTA}/{PAGINA}"
     print(f"Site em {url}")
     print("Chat:", f"Claude ({MODELO})" if os.getenv("ANTHROPIC_API_KEY") else "agente local (defina ANTHROPIC_API_KEY para usar o Claude)")
+    print(f"Dados ao vivo: {RAILWAY} (somente leitura)")
     print("Ctrl+C para parar.")
     threading.Timer(0.8, lambda: webbrowser.open(url)).start()
     try:

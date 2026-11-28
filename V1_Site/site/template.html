@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Olho na Pista · Painel de ocorrências (protótipo)</title>
 <style>/*LEAFLET_CSS*/</style>
+<style>/*MAPLIBRE_CSS*/</style>
 <style>
 :root{
   --navy:#004a80; --navy-2:#003a66; --azul:#0f5ca2; --ciano:#00a0dc; --ciano-2:#3ab8e8;
@@ -47,6 +48,7 @@ nav .sp{flex:1}
 nav .user{width:38px;height:38px;border-radius:50%;background:#ffffff22;color:#fff;border:0;font-weight:700}
 main{position:relative;overflow:hidden}
 .view{position:absolute;inset:0}
+#dado iframe{width:100%;height:100%;border:0;display:block;background:#0d0d0d}
 
 /* ---------- CHAT ---------- */
 #chat{display:flex;flex-direction:column;background:radial-gradient(1200px 600px at 50% 40%,#eaf4fb 0%,var(--bg) 70%)}
@@ -170,13 +172,19 @@ main{position:relative;overflow:hidden}
 .th{display:block;width:50px;height:50px;border-radius:9px;background-size:cover}
 .th-padrao{background:linear-gradient(135deg,#eaf2e6 0 40%,#fff 40% 44%,#f2efe9 44% 70%,#f8d27a 70% 74%,#aad3ea 74%)}
 .th-sat{background:radial-gradient(circle at 70% 30%,#6d8a52,#2f4a2b 55%,#1c3d57 56%,#123049)}
-.th-relevo{background:repeating-radial-gradient(circle at 35% 60%,#e8e3d3 0 6px,#d9d1b8 6px 8px),#e8e3d3}
+.th-brilhante{background:linear-gradient(135deg,#f7f3ea 0 38%,#ffd36b 38% 43%,#f7f3ea 43% 66%,#9fd0f0 66%)}
 .th-escuro{background:linear-gradient(135deg,#2a2f36 0 60%,#3c444e 60% 64%,#1d2229 64%)}
 .th-claro{background:linear-gradient(135deg,#f4f4f2 0 45%,#e3e6ea 45% 49%,#f4f4f2 49% 75%,#d5e6f1 75%)}
 .aviso{position:absolute;z-index:900;left:50%;top:64px;transform:translateX(-50%);background:#fff;color:var(--asfalto);border-left:4px solid var(--ciano);
   padding:8px 12px;border-radius:8px;font-size:12px;box-shadow:0 4px 14px #00284a26;display:none;max-width:420px}
 .aviso.on{display:block}
 #map{background:#e8ecef}
+/* ocorrências ao vivo (backend do time) */
+.vivo{display:none;margin-top:8px;padding:6px 8px;border-radius:8px;background:#e6f5fb;font-size:11px;color:var(--navy);align-items:center;gap:6px;cursor:pointer;border:0;width:100%;text-align:left}
+.vivo.on{display:flex}.vivo i{width:8px;height:8px;border-radius:50%;background:var(--ciano);box-shadow:0 0 0 3px #00a0dc33;flex:none}
+.vivo.off{background:var(--calcada);color:var(--mut)}.vivo.off i{background:#b5c0cb;box-shadow:none}
+.ficha .foto{width:100%;border-radius:10px;margin:10px 0 2px;display:block;background:var(--calcada);min-height:60px}
+.ficha .origem{display:inline-block;margin-left:6px;font-size:11px;color:var(--ciano);font-weight:700}
 /* painel compacto e arrastável */
 .painel{top:16px;left:16px;bottom:auto;width:228px;max-height:calc(100% - 32px);border-radius:14px;transition:none}
 .alca{cursor:grab;user-select:none;touch-action:none}.alca:active{cursor:grabbing}
@@ -263,6 +271,7 @@ main{position:relative;overflow:hidden}
     <img src="data:image/png;base64,/*LOGO*/" alt="Brasão">
     <button class="tab on" data-v="chat" data-tip="Agente de IA" onclick="ir('chat')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button>
     <button class="tab" data-v="mapa" data-tip="Mapa e gráficos" onclick="ir('mapa')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3 3 6v15l6-3 6 3 6-3V3l-6 3-6-3z"/><path d="M9 3v15M15 6v15"/></svg></button>
+    <button class="tab" data-v="dado" data-tip="Como nasce o dado" onclick="ir('dado')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l3-8 5 16 3-8h5"/></svg></button>
     <div class="sp"></div>
     <button class="user" id="avatar" title="Sair" onclick="sair()">?</button>
   </nav>
@@ -287,6 +296,9 @@ main{position:relative;overflow:hidden}
         </div></div>
       </div>
     </section>
+
+    <!-- COMO NASCE O DADO: a cena de nascimento/ dentro do site -->
+    <section class="view hide" id="dado"><iframe id="cena" title="Como nasce o dado" data-src="nascimento/index.html" allow="autoplay; fullscreen"></iframe></section>
 
     <!-- MAPA / GRÁFICOS -->
     <section class="view hide" id="mapa">
@@ -345,6 +357,7 @@ main{position:relative;overflow:hidden}
             <div class="f"><p>Score mínimo <small id="vSc">0,00</small></p><input type="range" id="fSc" min="0" max="0.95" step="0.05" value="0"></div>
           </details>
           <div class="legend" id="legend"></div>
+          <button class="vivo" id="vivo" title="Mostrar ou esconder as ocorrências do backend do time"><i></i><span id="vivoTxt"></span></button>
           <button class="limpar" onclick="limpar()">Limpar filtros</button>
         </div>
       </aside>
@@ -355,7 +368,7 @@ main{position:relative;overflow:hidden}
         <div class="cam-lista" id="camLista" role="menu">
           <button data-b="padrao" class="on"><span class="th th-padrao"></span>Padrão</button>
           <button data-b="satelite"><span class="th th-sat"></span>Satélite</button>
-          <button data-b="relevo"><span class="th th-relevo"></span>Relevo</button>
+          <button data-b="brilhante"><span class="th th-brilhante"></span>Detalhado</button>
           <button data-b="escuro"><span class="th th-escuro"></span>Escuro</button>
           <button data-b="claro"><span class="th th-claro"></span>Claro</button>
         </div>
@@ -368,6 +381,8 @@ main{position:relative;overflow:hidden}
 </div>
 
 <script>/*LEAFLET_JS*/</script>
+<script>/*MAPLIBRE_JS*/</script>
+<script>/*MLLEAF_JS*/</script>
 <script>/*HEAT_JS*/</script>
 <script>/*CHART_JS*/</script>
 <script>
@@ -393,7 +408,7 @@ try{const u=sessionStorage.getItem('usuario');if(u)abrir(u)}catch(_){}
 let mapaPronto=false;
 function ir(v,depois){if(document.querySelector('nav .tab.on')?.dataset.v===v){depois&&depois();return}carregar(()=>{trocar(v);depois&&depois()})}
 function trocar(v){document.querySelectorAll('nav .tab').forEach(t=>t.classList.toggle('on',t.dataset.v===v));
-  $('chat').classList.toggle('hide',v!=='chat');$('mapa').classList.toggle('hide',v!=='mapa');
+  $('chat').classList.toggle('hide',v!=='chat');$('mapa').classList.toggle('hide',v!=='mapa');$('dado').classList.toggle('hide',v!=='dado');if(v==='dado'){const f=$('cena');if(!f.getAttribute('src'))f.src=f.dataset.src;f.focus()}
   if(v==='mapa'){if(!mapaPronto){iniciarMapa();mapaPronto=true}else{map.invalidateSize()}}}
 
 /* ================= FILTRO ================= */
@@ -407,25 +422,30 @@ function filtrados(f=filtro()){return D.P.filter(p=>passa(p,f))}
 const COR_ST2={nova:'#00a0dc',persistente:'#004a80',sumiu:'#b5c0cb'};Object.assign(COR_ST,COR_ST2);
 let map,camadaBase,lay,modo='bolhas',vis='map';
 const ESRI='https://server.arcgisonline.com/ArcGIS/rest/services/';
-const OSM='© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
-// Todas abertas e sem chave de API
+const OFM='https://tiles.openfreemap.org/styles/';
+const ATR_OFM='<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+// OpenFreeMap: mapa vetorial aberto, sem chave (mesmo fallback do front React do time). Satélite: Esri, sem chave.
 const BASES={
-  padrao:['https://tile.openstreetmap.org/{z}/{x}/{y}.png',OSM],
-  satelite:[ESRI+'World_Imagery/MapServer/tile/{z}/{y}/{x}','Imagens © Esri',ESRI+'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'],
-  relevo:['https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',OSM+', © OpenTopoMap',null,17],
-  escuro:['https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',OSM+' © CARTO'],
-  claro:['https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',OSM+' © CARTO']};
+  padrao:{gl:OFM+'liberty'},
+  claro:{gl:OFM+'positron'},
+  escuro:{gl:OFM+'dark'},
+  brilhante:{gl:OFM+'bright'},
+  satelite:{raster:ESRI+'World_Imagery/MapServer/tile/{z}/{y}/{x}',ref:ESRI+'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',atr:'Imagens © Esri'}};
 let baseAtual='padrao',refCamada;
 function aviso(t){const a=$('avisoMapa');a.innerHTML=t;a.classList.toggle('on',!!t);clearTimeout(aviso.t);if(t)aviso.t=setTimeout(()=>a.classList.remove('on'),12000)}
+function falhou(k){if(baseAtual!==k)return;aviso('O fundo do mapa não carregou. Verifique a internet'+(location.protocol==='file:'?' ou abra o site com <b>python servir.py</b>':'')+'. As ocorrências continuam no mapa.')}
 function setBase(k){baseAtual=k;[camadaBase,refCamada].forEach(c=>c&&map.removeLayer(c));camadaBase=refCamada=null;
   document.querySelectorAll('#camLista button').forEach(b=>b.classList.toggle('on',b.dataset.b===k));
   $('camAtual').querySelector('.th').className='th th-'+(k==='satelite'?'padrao':'sat');
-  const B=BASES[k];let ok=0,erro=0;
-  camadaBase=L.tileLayer(B[0],{attribution:B[1],maxZoom:B[3]||19,subdomains:'abc'}).on('tileload',()=>ok++).on('tileerror',()=>{
-    if(++erro===6&&!ok&&baseAtual===k){
-      if(location.protocol==='file:')aviso('O fundo do mapa não carregou porque o site foi aberto direto do arquivo. Rode <b>python servir.py</b> na pasta do site para abrir em <b>localhost</b>.');
-      else aviso('O fundo "'+k+'" não respondeu nesta rede. Tente outra camada no canto inferior esquerdo.')}}).addTo(map);
-  if(B[2])refCamada=L.tileLayer(B[2],{maxZoom:19}).addTo(map)}
+  const B=BASES[k];
+  if(B.gl){
+    camadaBase=L.maplibreGL({style:B.gl,attribution:ATR_OFM}).addTo(map);
+    let erros=0,ok=false;const gl=camadaBase.getMaplibreMap();
+    gl.on('load',()=>ok=true);gl.on('error',()=>{if(!ok&&++erros===3)falhou(k)});
+    setTimeout(()=>{if(!ok)falhou(k)},12000);
+  }else{let ok=0,erro=0;
+    camadaBase=L.tileLayer(B.raster,{attribution:B.atr,maxZoom:19}).on('tileload',()=>ok++).on('tileerror',()=>{if(++erro===6&&!ok)falhou(k)}).addTo(map);
+    refCamada=L.tileLayer(B.ref,{maxZoom:19}).addTo(map)}}
 function iniciarMapa(){
   const sel=(id,arr,first)=>$(id).innerHTML='<option value="">'+first+'</option>'+arr.map(x=>'<option>'+x+'</option>').join('');
   sel('fCat',D.CAT,'Todas');sel('fOr',[...new Set(D.SUB.map(s=>s[2]))].sort(),'Todos');
@@ -449,6 +469,7 @@ function iniciarMapa(){
   L.DomEvent.disableClickPropagation($('painel'));L.DomEvent.disableScrollPropagation($('painel'));
   $('btnMin').onclick=()=>{const m=$('painel').classList.toggle('min');$('btnMin').textContent=m?'+':'–';$('btnMin').setAttribute('aria-expanded',!m)};
   arrastavel($('painel'),$('alca'));
+  carregarAoVivo();
   atualizar();
 }
 function arrastavel(el,alca){let sx,sy,ox,oy,ativo=false;
@@ -519,6 +540,33 @@ function perguntarSobre(i){ir('chat',()=>perguntar('Resumo de '+D.B[i][0]))}
 function limpar(){$('fCat').value='';$('fOr').value='';$('fSc').value=0;$('vSc').textContent='0,00';
   FS.st=new Set(['nova','persistente','sumiu']);$('fSt').querySelectorAll('.pill').forEach(b=>b.classList.add('on'));
   FS.ap=0;marcaAp();FS.fo='';setSeg('fFo','');fechaFicha();atualizar()}
+
+/* ================= AO VIVO: ocorrências do backend do time (Railway) via servir.py ================= */
+let vivoLay=null,vivoVis=true,VIVO=[];
+async function carregarAoVivo(){if(!location.protocol.startsWith('http'))return;
+  try{const c=new AbortController();setTimeout(()=>c.abort(),15000);const r=await fetch('/api/ao-vivo/ocorrencias',{signal:c.signal});if(!r.ok)return;
+    const j=await r.json();VIVO=j.ocorrencias||[];}catch(_){return}
+  if(!VIVO.length)return;
+  vivoLay=L.layerGroup();
+  VIVO.forEach(o=>{const cor=COR_ST[o.status]||'#004a80';
+    L.circleMarker([o.lat,o.lon],{radius:11,color:'#00a0dc',weight:3,fillColor:cor,fillOpacity:.95}).bindTooltip('Ao vivo: '+o.subtipo,{direction:'top'})
+     .on('click',e=>{L.DomEvent.stopPropagation(e);fichaVivo(o)}).addTo(vivoLay)});
+  vivoLay.addTo(map);$('vivo').classList.add('on');
+  $('vivoTxt').textContent=VIVO.length+' ocorrências ao vivo do backend (linha 867)';
+  $('vivo').onclick=()=>{vivoVis=!vivoVis;vivoVis?vivoLay.addTo(map):vivoLay.remove();$('vivo').classList.toggle('off',!vivoVis);
+    if(vivoVis)map.fitBounds(L.latLngBounds(VIVO.map(o=>[o.lat,o.lon])).pad(.4))}}
+function fichaVivo(o){const sc=o.score||0,corSc=sc>=.75?'#004a80':sc>=.5?'#00a0dc':'#b5c0cb';
+  const decisao=sc>=.75?'Abre chamado automaticamente':sc>=.5?'Vai para revisão humana':'Abaixo do limite: só monitorar';
+  const st=o.status||'nova',img=o.imagem_principal_url?'/api/ao-vivo/'+o.imagem_principal_url.replace(/^\/api\/pre-dado\//,''):null;
+  if(marca)map.removeLayer(marca);marca=L.circleMarker([o.lat,o.lon],{radius:16,color:'#004a80',weight:3,fill:false}).addTo(map);map.panTo([o.lat,o.lon]);
+  abreFicha('<span class="tag" style="background:'+(COR_ST[st]||'#004a80')+'">'+st[0].toUpperCase()+st.slice(1)+'</span><span class="origem">ao vivo</span><h4>'+esc(o.subtipo)+'</h4><div class="cat">'+esc(o.categoria||'')+'</div>'+
+    (img?'<img class="foto" src="'+img+'" alt="Quadro da câmera do ônibus (simulado)" onerror="this.remove()">':'')+
+    '<div class="met"><p>Confiança <b>'+sc.toFixed(2).replace('.',',')+'</b></p>'+barra(sc*100,corSc)+'<p style="margin-top:5px;color:var(--mut)">'+decisao+'</p></div>'+
+    '<div class="met"><p>Passagens com sinal <b>'+o.passagens_com_sinal+' de '+o.passagens_total+'</b></p>'+barra(100*o.passagens_com_sinal/Math.max(o.passagens_total,1))+'</div>'+
+    '<p class="motivo">'+esc(o.motivo||'')+'</p>'+
+    '<dl class="dl"><dt>Órgão</dt><dd>'+esc(o.orgao_sugerido||'')+'</dd><dt>Endereço</dt><dd>'+esc([o.logradouro,o.bairro].filter(Boolean).join(', ')||'não encontrado')+'</dd>'+
+    '<dt>Veículos</dt><dd>'+o.veiculos_distintos+' ônibus, '+o.linhas_distintas+' linha(s)</dd>'+(o.velocidade_media_kmh!=null?'<dt>Velocidade</dt><dd>'+o.velocidade_media_kmh.toFixed(0)+' km/h</dd>':'')+
+    '<dt>Visto desde</dt><dd>'+new Date(o.primeira_vez_em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})+'</dd><dt>Id</dt><dd>'+esc(o.id)+'</dd></dl>')}
 
 /* ================= GRÁFICOS ================= */
 const CH={};

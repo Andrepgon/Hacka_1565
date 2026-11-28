@@ -1,0 +1,10 @@
+# Só vai para o Vercel o que o navegador usa. Código de geração e arquivos locais ficam de fora.
+*.py
+*.mjs
+*.md
+template.html
+logo.b64
+land_dots.json
+nascimento/abertura.job.json
+nascimento/abertura.err.txt
+nascimento/config.local.js

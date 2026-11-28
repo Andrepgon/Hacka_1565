@@ -6,8 +6,8 @@ Nada é inventado aqui: a cena é um replay do que o código decidiu. Mudou o ga
 (`backend/data/sim/mundo_padrao.json`) ou uma regra do agente, rode de novo e a cena muda.
 
     cd backend
-    uv run python ../apresentacao/nascimento-do-dado/gerar_replay.py
-    uv run python ../apresentacao/nascimento-do-dado/gerar_replay.py --seed 3 --viagens 12
+    uv run python ../V1_Site/site/nascimento/gerar_replay.py
+    uv run python ../V1_Site/site/nascimento/gerar_replay.py --seed 3 --viagens 12
 
 O script não lê o `.env`. O mapa da cena usa um mapa base aberto; para usar o MapTiler, crie à mão
 `config.local.js` (fora do git) com `window.MAPTILER_KEY = "sua-chave";`.
@@ -23,7 +23,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
-RAIZ = AQUI.parents[1]
+RAIZ = AQUI.parents[2]
 sys.path.insert(0, str(RAIZ / "backend"))
 
 from app.pre_dado.agente.percepcao import VERSAO_PIPELINE, AgentePercepcao, Politica  # noqa: E402

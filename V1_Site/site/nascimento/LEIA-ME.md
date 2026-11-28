@@ -6,7 +6,13 @@ A cena só desenha o que o código decidiu.
 
 ## Abrir
 
-Dê dois cliques em `index.html`. Para o mapa base aparecer, precisa de internet.
+- **Dentro do site:** é a terceira aba do site V1 ("Como nasce o dado"). Na pasta `V1_Site/site`, rode `python servir.py`.
+- **Sozinha, para o pitch:** dê dois cliques em `index.html`. Para o mapa base aparecer, precisa de internet.
+
+A aba é instalada por `instalar_aba.py`, que acrescenta quatro trechos em `template.html` e `olho_na_pista.html`.
+Se o site for regerado (`build.py`) ou trocado por um zip novo, rode de novo: `python nascimento/instalar_aba.py`.
+
+O site inteiro (com esta aba) é publicado no Vercel a partir de `V1_Site/site`: `vercel deploy --prod`.
 
 ## Controles
 
@@ -27,7 +33,7 @@ Mudou o gabarito (`backend/data/sim/mundo_padrao.json`) ou uma regra do agente? 
 
 ```
 cd backend
-uv run python ../apresentacao/nascimento-do-dado/gerar_replay.py
+uv run python ../V1_Site/site/nascimento/gerar_replay.py
 ```
 
 Opções: `--seed 3` (outro dia simulado) e `--viagens 12`.
