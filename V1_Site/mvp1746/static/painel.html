@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1746 · Triagem inteligente no WhatsApp</title>
+<link rel="stylesheet" href="/static/vendor/leaflet.css">
+<script src="/static/vendor/leaflet.js"></script>
+<script src="/static/vendor/leaflet-heat.js"></script>
+<script src="/static/vendor/chart.umd.min.js"></script>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#14213d;--mut:#667085;--brand:#0b5fa5;--ok:#1a936f;--warn:#e9a820;--bad:#d1495b;--line:#e4e7ec}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--ink);color:#fff;padding:14px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:650}header small{color:#b8c2d8}
+.tag{background:#ffffff1f;border-radius:999px;padding:3px 10px;font-size:12px}
+.tag.synth{background:var(--warn);color:#2b2100;font-weight:600}
+main{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:16px;padding:16px 24px;max-width:1500px;margin:auto}
+@media(max-width:1000px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card h2{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin:0 0 10px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.kpi b{display:block;font-size:26px;letter-spacing:-.02em}.kpi span{color:var(--mut);font-size:12px}
+.chat{display:flex;flex-direction:column;height:560px}
+.msgs{flex:1;overflow:auto;background:#e8efe9;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.b{max-width:86%;padding:8px 10px;border-radius:10px;white-space:pre-wrap;word-break:break-word;box-shadow:0 1px 1px #0001}
+.b.u{align-self:flex-end;background:#d9fdd3}.b.a{align-self:flex-start;background:#fff}
+.b img{max-width:180px;border-radius:6px;display:block;margin-bottom:4px}
+.row{display:flex;gap:6px;margin-top:8px}.row input[type=text]{flex:1;min-width:0;padding:9px;border:1px solid var(--line);border-radius:8px;font:inherit}
+button{background:var(--brand);color:#fff;border:0;border-radius:8px;padding:8px 12px;cursor:pointer;font:inherit}
+button.g{background:#eef2f7;color:var(--ink)}button:hover{filter:brightness(.95)}
+.ex{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.ex button{font-size:12px;padding:4px 8px}
+select{padding:6px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff}
+#map{height:430px;border-radius:10px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;align-items:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}@media(max-width:1000px){.grid2{grid-template-columns:1fr}}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}th{color:var(--mut);font-weight:600}
+.pill{padding:2px 8px;border-radius:999px;font-size:11px;background:#eef2f7}.u5{background:#fde2e4}.u4{background:#fff1d6}
+.hint{color:var(--mut);font-size:12px;margin-top:6px}
+.cw{position:relative;height:340px}.cw.s{height:260px}
+</style>
+</head>
+<body>
+<header>
+  <h1>1746 · Triagem inteligente no WhatsApp</h1>
+  <span class="tag">Foto + mensagem → tipo, local e órgão responsável</span>
+  <span class="tag synth" id="tagSynth">Base histórica SINTÉTICA (demonstração)</span>
+  <small id="saude"></small>
+</header>
+<main>
+  <section>
+    <div class="card chat">
+      <h2>Simulador de WhatsApp</h2>
+      <div class="msgs" id="msgs"><div class="b a">Olá! Sou o assistente do 1746. Mande uma foto e uma frase do problema (lixo, buraco, poste apagado…) e a localização 📍.</div></div>
+      <div class="ex" id="ex"></div>
+      <div class="row">
+        <input type="text" id="txt" placeholder="Descreva o problema…">
+        <input type="file" id="foto" accept="image/*" style="display:none">
+        <button class="g" title="Foto" onclick="foto.click()">📷</button>
+        <button class="g" title="Enviar localização do mapa (centro)" onclick="enviarPin()">📍</button>
+        <button onclick="enviar()">Enviar</button>
+      </div>
+      <div class="hint" id="hint">📍 envia o centro do mapa ao lado como localização. Sem API key, o agente usa o classificador offline.</div>
+    </div>
+  </section>
+  <section>
+    <div class="kpis">
+      <div class="card kpi"><b id="k1">–</b><span>chamados na base</span></div>
+      <div class="card kpi"><b id="k2">–</b><span>pelo WhatsApp</span></div>
+      <div class="card kpi"><b id="k3">–</b><span>subtipos no catálogo</span></div>
+      <div class="card kpi"><b id="k4">–</b><span>% no prazo (geral)</span></div>
+    </div>
+    <div class="card">
+      <h2>Mapa de chamados</h2>
+      <div class="filters">
+        <select id="fCat"><option value="">Todas as categorias</option></select>
+        <select id="fAp"><option value="">Toda a cidade</option><option value="1">AP1 Centro</option><option value="2">AP2 Zona Sul/Tijuca</option><option value="3">AP3 Zona Norte</option><option value="4">AP4 Barra/Jacarepaguá</option><option value="5">AP5 Zona Oeste</option></select>
+        <select id="fDias"><option value="30">últimos 30 dias</option><option value="90" selected>últimos 90 dias</option><option value="365">último ano</option><option value="">tudo</option></select>
+        <select id="fOri"><option value="">Todas as origens</option><option value="sintetico">Base sintética</option><option value="whatsapp">Ao vivo (WhatsApp)</option></select>
+      </div>
+      <div id="map"></div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h2>Chamados por categoria</h2><div class="cw"><canvas id="cCat"></canvas></div></div>
+      <div class="card"><h2>Desempenho dos órgãos (% no prazo)</h2><div class="cw"><canvas id="cOrg"></canvas></div></div>
+      <div class="card"><h2>Evolução mensal</h2><div class="cw s"><canvas id="cMes"></canvas></div></div>
+      <div class="card"><h2>Top bairros</h2><div class="cw"><canvas id="cBai"></canvas></div></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2>Chamados registrados ao vivo</h2>
+      <table><thead><tr><th>Protocolo</th><th>Problema</th><th>Órgão</th><th>Local</th><th>Urg.</th><th>Obs.</th></tr></thead><tbody id="live"></tbody></table>
+    </div>
+  </section>
+</main>
+<script>
+const $=id=>document.getElementById(id);let TEL='5521'+Math.floor(900000000+Math.random()*99999999);let FOTO=null,FOTOMIME='image/jpeg';
+const EXEMPLOS=['Buraco enorme na rua, já estragou meu pneu. Rua Barão de Mesquita, 120, Tijuca','O poste da minha rua está apagado há uma semana, Campo Grande','Sofá velho e entulho de obra na calçada em Bangu','Árvore caiu e fechou a rua, Botafogo','Estão assaltando uma loja agora!','Som alto de madrugada no bar, Lapa','Esgoto correndo na rua, Santa Cruz'];
+EXEMPLOS.forEach(t=>{const b=document.createElement('button');b.className='g';b.textContent=t.length>34?t.slice(0,34)+'…':t;b.onclick=()=>{$('txt').value=t;enviar()};$('ex').append(b)});
+function bolha(t,c,img){const d=document.createElement('div');d.className='b '+c;if(img){const i=document.createElement('img');i.src=img;d.append(i)}d.append(document.createTextNode(t||''));$('msgs').append(d);$('msgs').scrollTop=1e9}
+foto.onchange=e=>{const f=e.target.files[0];if(!f)return;FOTOMIME=f.type;const r=new FileReader();r.onload=()=>{FOTO=r.result.split(',')[1];$('hint').textContent='📷 foto anexada — envie a mensagem';};r.readAsDataURL(f)};
+async function post(body){const r=await fetch('/api/simular',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({telefone:TEL,...body})});return r.json()}
+async function enviar(pin){const t=$('txt').value.trim();if(!t&&!FOTO&&!pin)return;
+  bolha(t||(pin?'📍 Localização':''),'u',FOTO?'data:'+FOTOMIME+';base64,'+FOTO:null);
+  const body={texto:t,mime:FOTOMIME};if(FOTO)body.imagem_base64=FOTO;if(pin){body.lat=pin.lat;body.lon=pin.lng}
+  $('txt').value='';FOTO=null;$('hint').textContent='';
+  const r=await post(body);bolha(r.resposta,'a');if(r.protocolo){carregarLive();carregar()}}
+function enviarPin(){const c=map.getCenter();enviar({lat:c.lat,lng:c.lng})}
+$('txt').addEventListener('keydown',e=>{if(e.key==='Enter')enviar()});
+
+const map=L.map('map').setView([-22.93,-43.35],10);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
+let heat=null,pts=L.layerGroup().addTo(map);
+const charts={};
+function grafico(id,tipo,labels,data,extra={}){if(charts[id])charts[id].destroy();charts[id]=new Chart($(id),{type:tipo,data:{labels,datasets:[{data,backgroundColor:'#0b5fa5',borderColor:'#0b5fa5',...extra}]},options:{indexAxis:tipo==='bar'&&labels.length>6?'y':'x',maintainAspectRatio:false,plugins:{legend:{display:false}},responsive:true,scales:{y:{ticks:{autoSkip:false,font:{size:11}}}}}})}
+function qs(){const p=new URLSearchParams();[['categoria','fCat'],['ap','fAp'],['dias','fDias'],['origem','fOri']].forEach(([k,i])=>{if($(i).value)p.set(k,$(i).value)});return p.toString()}
+async function carregar(){
+  const [r,m]=await Promise.all([fetch('/api/resumo?'+qs()).then(r=>r.json()),fetch('/api/mapa?'+qs()+'&limite=5000').then(r=>r.json())]);
+  $('k1').textContent=r.total.toLocaleString('pt-BR');$('k2').textContent=r.ao_vivo.toLocaleString('pt-BR');
+  const tot=r.por_orgao.reduce((a,o)=>a+o.n,0);$('k4').textContent=(r.por_orgao.reduce((a,o)=>a+o.n*o.pct_no_prazo,0)/Math.max(tot,1)).toFixed(0)+'%';
+  grafico('cCat','bar',r.por_categoria.map(x=>x.k),r.por_categoria.map(x=>x.n));
+  grafico('cOrg','bar',r.por_orgao.map(x=>x.k),r.por_orgao.map(x=>x.pct_no_prazo),{backgroundColor:'#1a936f'});
+  grafico('cMes','line',r.por_mes.map(x=>x.k),r.por_mes.map(x=>x.n),{fill:true,backgroundColor:'#0b5fa522',tension:.3});
+  grafico('cBai','bar',r.por_bairro.map(x=>x.k),r.por_bairro.map(x=>x.n));
+  if(heat)map.removeLayer(heat);pts.clearLayers();
+  heat=L.heatLayer(m.map(p=>[p[0],p[1],.5]),{radius:14,blur:18,maxZoom:14}).addTo(map);
+  if(map.getZoom()>=14)m.slice(0,800).forEach(p=>L.circleMarker([p[0],p[1]],{radius:4,color:'#d1495b',weight:1}).bindPopup(`<b>${p[2]}</b><br>${p[3]} · ${p[4]}<br>${p[5]}`).addTo(pts));
+}
+async function carregarLive(){const r=await fetch('/api/chamados?origem=whatsapp&limite=15').then(r=>r.json());
+  $('live').innerHTML=r.length?r.map(c=>`<tr><td>${c.protocolo}</td><td>${c.subtipo}</td><td><span class="pill">${c.orgao}</span></td><td>${c.logradouro?c.logradouro+', ':''}${c.bairro}</td><td><span class="pill u${c.urgencia}">${c.urgencia}</span></td><td>${c.duplicado_de?'duplicado de '+c.duplicado_de:(c.precisao==='bairro'?'local aprox.':'')}</td></tr>`).join(''):'<tr><td colspan=6 style="color:#667085">Nenhum ainda — use o simulador à esquerda.</td></tr>'}
+async function init(){
+  const cat=await fetch('/api/catalogo').then(r=>r.json());$('k3').textContent=cat.length;
+  [...new Set(cat.map(c=>c.categoria))].forEach(c=>{const o=document.createElement('option');o.value=o.textContent=c;$('fCat').append(o)});
+  const s=await fetch('/api/saude').then(r=>r.json());$('saude').textContent='Agente: '+(s.llm?('Claude ('+s.modelo+')'):'classificador offline')+' · WhatsApp: '+(s.whatsapp_real?'conectado':'simulado');
+  ['fCat','fAp','fDias','fOri'].forEach(i=>$(i).onchange=carregar);map.on('zoomend',carregar);
+  carregar();carregarLive();setInterval(carregarLive,8000)}
+init();
+</script>
+</body>
+</html>

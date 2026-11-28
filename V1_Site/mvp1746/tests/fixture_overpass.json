@@ -1,0 +1,4 @@
+{"elements":[
+{"type":"way","id":1,"tags":{"name":"Rua Barata Ribeiro","highway":"secondary"},"geometry":[{"lat":-22.9680,"lon":-43.1900},{"lat":-22.9720,"lon":-43.1860},{"lat":-22.9760,"lon":-43.1830}]},
+{"type":"way","id":2,"tags":{"name":"Rua Hilário de Gouveia","highway":"residential"},"geometry":[{"lat":-22.9700,"lon":-43.1880},{"lat":-22.9712,"lon":-43.1840}]}
+]}

@@ -1,0 +1,42 @@
+<!DOCTYPE html><html lang=pt-BR><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Mapa interativo 1746</title>
+<style>/*CSS*/
+html,body{height:100%;margin:0;font:13px system-ui,sans-serif}#m{position:absolute;inset:0 0 0 300px}
+#p{position:absolute;top:0;bottom:0;left:0;width:300px;padding:12px;box-sizing:border-box;overflow:auto;background:#fff;border-right:1px solid #ddd}
+h1{font-size:15px;margin:0 0 2px}label{display:block;margin:10px 0 3px;color:#667085;font-size:11px;text-transform:uppercase}select{width:100%;padding:6px;border:1px solid #ccc;border-radius:6px}
+.k{font-size:24px;font-weight:700;margin-top:12px}.t div{display:flex;justify-content:space-between;padding:2px 0;cursor:pointer}.t div:hover{background:#eef2f7}
+.s{background:#e9a820;border-radius:6px;padding:4px 6px;font-size:11px;margin:6px 0}button{margin-top:10px;padding:6px 10px;border:0;border-radius:6px;background:#0b5fa5;color:#fff;cursor:pointer}
+#z{position:absolute;z-index:1000;left:310px;bottom:24px;background:#fff;padding:5px 9px;border-radius:6px;box-shadow:0 1px 4px #0004}
+@media(max-width:700px){#m{inset:260px 0 0 0}#p{width:100%;height:260px;border:0}#z{left:10px}}</style>
+<div id=p><h1>Chamados do 1746</h1><div class=s>/*AVISO*/</div>
+<label>Categoria</label><select id=c></select><label>Subtipo</label><select id=s></select><label>Órgão</label><select id=o></select>
+<label>Área de planejamento</label><select id=a><option value="">Toda a cidade</option><option value=1>AP1 Centro</option><option value=2>AP2 Zona Sul/Tijuca</option><option value=3>AP3 Zona Norte</option><option value=4>AP4 Barra/Jacarepaguá</option><option value=5>AP5 Zona Oeste</option></select>
+<label>Período</label><select id=d><option value=0>Tudo</option><option value=12>Últimos 12 meses</option><option value=3>Últimos 3 meses</option><option value=1>Último mês</option></select>
+<button onclick=reset()>Limpar filtros</button><div class=k id=tot></div><div style="color:#667085">chamados no filtro</div><label>Top bairros (clique p/ focar)</label><div class=t id=top></div></div><div id=m></div><div id=z></div>
+<script>/*JS*/</script><script>
+const D=/*DATA*/;
+const col={1:'#7b2cbf',2:'#0b5fa5',3:'#d1495b',4:'#1a936f',5:'#e9a820'},PAL=['#e6194b','#3cb44b','#4363d8','#f58231','#911eb4','#008080','#9a6324','#800000','#808000','#000075','#f032e6','#469990','#bfa800','#555','#e6194b'];
+const cats=[...new Set(D.S.map(s=>s[1]))],orgs=[...new Set(D.S.map(s=>s[3]))].sort(),$=i=>document.getElementById(i);
+const m=L.map('m',{preferCanvas:true}).setView([-22.93,-43.38],10);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:19}).addTo(m);
+const layer=L.layerGroup().addTo(m),pts=L.layerGroup().addTo(m),ZP=15;
+function fill(sel,items,first){sel.innerHTML='<option value="">'+first+'</option>'+items.map(x=>'<option>'+x+'</option>').join('')}
+fill($('c'),cats,'Todas');fill($('o'),orgs,'Todos');
+function subs(){const c=$('c').value,o=$('o').value;$('s').innerHTML='<option value="">Todos</option>'+D.S.map((s,i)=>(!c||s[1]==c)&&(!o||s[3]==o)?'<option value='+i+'>'+s[2]+'</option>':'').join('')}subs();
+function F(){const c=$('c').value,o=$('o').value,s=$('s').value,a=+$('a').value,d=+$('d').value;return{c,o,s,a,mmin:d?D.M.length-d:0}}
+function ok(f,si,mi,b){const S=D.S[si];return !(f.c&&S[1]!=f.c||f.o&&S[3]!=f.o||f.s!==''&&si!=+f.s||f.a&&D.B[b][1]!=f.a||mi<f.mmin)}
+function bubbles(){const f=F(),n=new Array(D.B.length).fill(0);for(const [b,si,mi,k] of D.R)if(ok(f,si,mi,b))n[b]+=k;
+ layer.clearLayers();const mx=Math.max(1,...n);let tot=0;const zoomado=m.getZoom()>=ZP;
+ n.forEach((v,i)=>{tot+=v;if(!v||zoomado)return;const B=D.B[i];L.circleMarker([B[2],B[3]],{radius:4+22*Math.sqrt(v/mx),color:col[B[1]],fillOpacity:.5,weight:1}).bindPopup('<b>'+B[0]+'</b> (AP'+B[1]+')<br>'+v.toLocaleString('pt-BR')+' chamados<br><i>dê zoom para ver cada ocorrência</i>').addTo(layer)});
+ $('tot').textContent=tot.toLocaleString('pt-BR');
+ $('top').innerHTML=n.map((v,i)=>[v,i]).sort((x,y)=>y[0]-x[0]).slice(0,10).filter(x=>x[0]).map(([v,i])=>'<div onclick="m.setView(['+D.B[i][2]+','+D.B[i][3]+'],15)"><span>'+D.B[i][0]+'</span><b>'+v.toLocaleString('pt-BR')+'</b></div>').join('')}
+function lb(arr,v){let lo=0,hi=arr.length;while(lo<hi){const mid=(lo+hi)>>1;arr[mid][0]<v?lo=mid+1:hi=mid}return lo}
+function points(){pts.clearLayers();if(m.getZoom()<ZP){$('z').textContent='Dê zoom (≥15) para ver cada ocorrência';return}
+ const bd=m.getBounds(),f=F(),P=D.P;let i=lb(P,bd.getSouth()),n=0,mais=false;
+ for(;i<P.length&&P[i][0]<=bd.getNorth();i++){const p=P[i];if(p[1]<bd.getWest()||p[1]>bd.getEast()||!ok(f,p[2],p[3],p[4]))continue;
+  if(n>=4000){mais=true;break}n++;const S=D.S[p[2]];
+  L.circleMarker([p[0],p[1]],{radius:5,color:'#fff',weight:1,fillColor:PAL[cats.indexOf(S[1])%PAL.length],fillOpacity:.95})
+   .bindPopup(()=>'<b>'+S[2]+'</b><br>'+S[1]+'<br>Órgão: '+S[3]+'<br>'+(D.RUAS[p[5]]||'(rua não informada)')+' — '+D.B[p[4]][0]+'<br>'+D.M[p[3]]+'<br>'+p[0]+', '+p[1]).addTo(pts)}
+ $('z').textContent=n.toLocaleString('pt-BR')+' ocorrências na tela'+(mais?' (mostrando as primeiras 4.000 — aproxime ou filtre)':'')}
+function draw(){bubbles();points()}
+function reset(){['c','o','s','a'].forEach(i=>$(i).value='');$('d').value=0;subs();draw();m.setView([-22.93,-43.38],10)}
+$('c').onchange=$('o').onchange=()=>{subs();draw()};['s','a','d'].forEach(i=>$(i).onchange=draw);m.on('moveend',points);m.on('zoomend',bubbles);draw();
+</script></html>
