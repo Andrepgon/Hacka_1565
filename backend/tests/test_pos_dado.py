@@ -172,7 +172,7 @@ def test_impacto_usa_gtfs_real_do_trecho():
 async def test_tela_do_operador_e_servida(make_client):
     client, _ = make_client()
     r = await client.get("/operador")
-    assert r.status_code == 200 and "Central do operador" in r.text and "SIMULADO" in r.text
+    assert r.status_code == 200 and "Chamados" in r.text and "SIMULADO" in r.text
 
 
 async def test_vinculo_orfao_e_julgado_de_novo():
@@ -215,7 +215,7 @@ async def test_postgres_guarda_chamados_e_decisoes_entre_reinicios():
 async def test_raiz_leva_para_o_operador(make_client):
     client, _ = make_client()
     r = await client.get("/", follow_redirects=False)
-    assert r.status_code == 307 and r.headers["location"] == "/operador"
+    assert r.status_code == 307 and r.headers["location"] == "/chamados"
 
 
 # ---------- connection test used by the Chamados page ----------

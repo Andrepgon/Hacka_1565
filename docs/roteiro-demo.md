@@ -1,10 +1,10 @@
 # Roteiro da demo: Olho na Pista
 
-Tela principal: **`<URL do deploy>/operador`**. Tudo que aparece com o selo **SIMULADO** é simulado: ônibus, câmera,
+Tela principal: **`<URL do deploy>/chamados`**. Tudo que aparece com o selo **SIMULADO** é simulado: ônibus, câmera,
 acelerômetro e chamados do 1746. São reais o trajeto da linha 867 e as viagens/dia (GTFS da SMTR) e as ruas
 (camada oficial de logradouros, quando a Prefeitura responde).
 
-Antes de subir no palco: abrir `/operador`, clicar em **Reiniciar demo**, deixar a aba aberta e ter este roteiro no
+Antes de subir no palco: abrir `/chamados`, clicar em **Reiniciar demo**, deixar a aba aberta e ter este roteiro no
 celular.
 
 ## Passos (cerca de 3 minutos de tela)
@@ -24,7 +24,7 @@ celular.
   ferramentas, mesmas travas) e cada decisão mostra "Decidido por regras-v1". Foi o que rodamos nos testes do
   roteiro. Dizer ao júri: "sem chave, as regras decidem e dizem isso".
 - **Deploy fora do ar:** rodar local com `cd backend && LLM_FAKE=1 uv run uvicorn app.main:app --port 8000` e abrir
-  `localhost:8000/operador`. Avisar o júri (o deploy continua sendo o que vale para a avaliação).
+  `localhost:8000/chamados`. Avisar o júri (o deploy continua sendo o que vale para a avaliação).
 - **Estado bagunçado:** botão **Reiniciar demo** (zera pré-dado, pós-dado e o gabarito).
 - **A Prefeitura não responder o endereço:** as ocorrências mostram coordenadas em vez de rua. Não quebra nada.
 - **Vídeo de 60 s** gravado antes, só para emergência.

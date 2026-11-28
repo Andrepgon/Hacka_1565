@@ -66,7 +66,7 @@ footer{margin-top:24px;font-size:12.5px;color:var(--mut)}
       <div class="sub">Quem vai onde hoje. Cada problema vai para a equipe do órgão que resolve aquilo, pelo protocolo oficial da Prefeitura.</div>
     </div>
     <div class="acts" style="margin:0">
-      <a href="/operador" class="sub">Chamados (Central do operador)</a>
+      <a href="/chamados" class="sub">Chamados</a>
     </div>
   </header>
 
@@ -194,7 +194,7 @@ function render(){
           <textarea id="txt-${esc(r.orgao)}" placeholder="Ex.: a equipe só sai depois das 10h; começar pelo semáforo."></textarea>
           <div class="acts"><button class="pri" data-refazer="${esc(r.orgao)}">Refazer esta rota</button></div></div>` : ""}
     </article>`).join("") : `<div class="vazio">Sem rotas. Clique em <b>Montar rotas de hoje</b>. Se não houver chamados abertos, rode um dia na
-      <a href="/operador">Central do operador</a> primeiro.</div>`;
+      <a href="/chamados">Chamados</a> primeiro.</div>`;
 
   const ad = plano?.adiadas || [], fo = plano?.fora_da_prefeitura || [];
   $("#adiadas").innerHTML = ad.length ? ad.map(a => `<li><b>${esc(a.chamado_id)}</b> · ${esc(a.orgao)}<div class="meta">${esc(a.motivo)}</div></li>`).join("")
