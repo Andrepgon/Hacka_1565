@@ -1,0 +1,64 @@
+# Contrato: agente de rotas ↔ página Rotas
+
+Combinado em 28/11, ~16h. O backend devolve exatamente isto; a página lê exatamente isto. Mudou um campo: mude aqui
+primeiro. Exemplo completo e válido em `docs/contrato-rotas.exemplo.json` (a página pode ser feita em cima dele).
+
+## Rotas
+
+| Método e rota | Faz |
+|---|---|
+| `POST /api/rotas/propor` | O agente monta as rotas de hoje a partir dos chamados abertos e reabertos do pós-dado. Corpo opcional `{"max_paradas_por_equipe": 4}`. Devolve o **Plano** |
+| `GET /api/rotas` | O último Plano (ou `{"plano": null}`) |
+| `POST /api/rotas/{orgao}/aprovar` | Marca a rota da equipe daquele órgão como aprovada. Corpo `{"quem": "..."}`. Devolve o Plano |
+| `POST /api/rotas/{orgao}/refazer` | Pede outra rota para aquele órgão. Corpo `{"motivo": "texto livre do gestor"}`. Devolve o Plano |
+| `GET /rotas` | A página |
+
+## Plano (JSON)
+
+```
+{
+  "dia": "2026-11-28",
+  "gerado_em": "2026-11-28T16:05:00",
+  "decisor": "llm:gpt-5.5" | "regras-v1" | "regras-v1 (modelo falhou: ...)",
+  "simulado": true,
+  "base": {"nome": "Terminal Campo Grande", "lat": -22.90155, "lon": -43.55537},
+  "resumo": "3 rotas, 6 paradas, 23,2 km; 1 chamado com prazo estourado",
+  "rotas": [
+    {
+      "orgao": "SECONSERVA",                       // sempre a sigla de app.protocolos
+      "orgao_nome": "Secretaria Municipal de Conservação e Serviços Públicos",
+      "equipe": "Equipe Seconserva",
+      "cor": "#1f6feb",                            // cor fixa por órgão, para o mapa
+      "status": "proposta" | "aprovada" | "refeita",
+      "km": 4.6,
+      "paradas": [
+        {
+          "ordem": 1,
+          "chamado_id": "CH-0002",
+          "protocolo_1746": "SIM-1746-000002",
+          "servico": "Reparo de buraco, deformação ou afundamento na pista",
+          "logradouro": "Estrada do Monteiro", "bairro": "Campo Grande",
+          "lat": -22.90, "lon": -43.56,
+          "prazo_em": "2026-12-07",                // pode ser null (ex.: árvore caída, COR)
+          "prazo_texto": "6 dias úteis",
+          "prazo_estourado": false,
+          "reaberto": false,
+          "viagens_dia": 1481,                     // GTFS real; pode ser null
+          "motivo": "Primeiro porque ... e passam 1.481 viagens de ônibus por dia."
+        }
+      ],
+      "travas": ["..."],                           // o que o código corrigiu na proposta do agente
+      "aprovada_por": null
+    }
+  ],
+  "adiadas": [ {"chamado_id": "CH-0004", "orgao": "SECONSERVA", "motivo": "passou do limite de 4 paradas; prazo ainda dentro"} ],
+  "fora_da_prefeitura": [ {"chamado_id": "CH-0011", "responsavel": "Light", "motivo": "fio da rede de energia"} ]
+}
+```
+
+## Regras (código, nunca o LLM)
+- Cada chamado vai para a equipe do **órgão do protocolo** (`app.protocolos.protocolo(subtipo)`); o LLM não muda órgão.
+- Prazo estourado e reabertos vêm antes dos outros na mesma rota.
+- No máximo `max_paradas_por_equipe` por equipe por dia; o resto vai para `adiadas`, com motivo.
+- Distância: linha reta × 1,3 a partir da base e entre paradas (sem serviço externo de rotas).
+- Tudo é SIMULADO (equipes, base, chamados).
