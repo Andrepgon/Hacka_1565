@@ -1,0 +1,118 @@
+id,nome,ap,regiao,lat,lon,pop_mil
+1,Centro,1,Centro,-22.9068,-43.18,41.0
+2,Lapa,1,Centro,-22.913,-43.18,10.0
+3,Santo Cristo,1,Centro,-22.898,-43.195,12.0
+4,Gamboa,1,Centro,-22.897,-43.19,10.0
+5,Saúde,1,Centro,-22.897,-43.184,10.0
+6,Cidade Nova,1,Centro,-22.91,-43.206,5.0
+7,Estácio,1,Centro,-22.914,-43.212,19.0
+8,Catumbi,1,Centro,-22.915,-43.202,11.0
+9,Rio Comprido,1,Centro,-22.922,-43.212,43.0
+10,Santa Teresa,1,Centro,-22.922,-43.189,41.0
+11,São Cristóvão,1,Centro,-22.898,-43.223,26.0
+12,Paquetá,1,Centro,-22.76,-43.107,3.0
+13,Copacabana,2,Zona Sul,-22.9711,-43.1863,147.0
+14,Ipanema,2,Zona Sul,-22.9838,-43.2096,42.0
+15,Leblon,2,Zona Sul,-22.9847,-43.224,46.0
+16,Botafogo,2,Zona Sul,-22.9511,-43.1816,82.0
+17,Flamengo,2,Zona Sul,-22.933,-43.176,50.0
+18,Laranjeiras,2,Zona Sul,-22.937,-43.189,45.0
+19,Catete,2,Zona Sul,-22.927,-43.179,25.0
+20,Glória,2,Zona Sul,-22.92,-43.175,10.0
+21,Humaitá,2,Zona Sul,-22.956,-43.2,13.0
+22,Urca,2,Zona Sul,-22.956,-43.163,7.0
+23,Leme,2,Zona Sul,-22.963,-43.171,14.0
+24,Lagoa,2,Zona Sul,-22.971,-43.21,20.0
+25,Jardim Botânico,2,Zona Sul,-22.966,-43.223,17.0
+26,Gávea,2,Zona Sul,-22.978,-43.233,19.0
+27,São Conrado,2,Zona Sul,-22.999,-43.27,14.0
+28,Vidigal,2,Zona Sul,-22.993,-43.237,13.0
+29,Rocinha,2,Zona Sul,-22.989,-43.248,70.0
+30,Cosme Velho,2,Zona Sul,-22.94,-43.198,9.0
+31,Tijuca,2,Grande Tijuca,-22.932,-43.24,163.0
+32,Vila Isabel,2,Grande Tijuca,-22.916,-43.247,87.0
+33,Grajaú,2,Grande Tijuca,-22.926,-43.26,40.0
+34,Andaraí,2,Grande Tijuca,-22.93,-43.25,40.0
+35,Maracanã,2,Grande Tijuca,-22.912,-43.23,26.0
+36,Praça da Bandeira,2,Grande Tijuca,-22.912,-43.216,10.0
+37,Alto da Boa Vista,2,Grande Tijuca,-22.96,-43.278,10.0
+38,Mangueira,2,Grande Tijuca,-22.905,-43.238,18.0
+39,Benfica,3,Zona Norte,-22.889,-43.231,24.0
+40,Engenho Novo,3,Zona Norte,-22.905,-43.267,46.0
+41,Méier,3,Zona Norte,-22.903,-43.278,51.0
+42,Todos os Santos,3,Zona Norte,-22.897,-43.282,9.0
+43,Cachambi,3,Zona Norte,-22.893,-43.276,27.0
+44,Engenho de Dentro,3,Zona Norte,-22.892,-43.297,46.0
+45,Piedade,3,Zona Norte,-22.888,-43.31,41.0
+46,Abolição,3,Zona Norte,-22.887,-43.295,11.0
+47,Pilares,3,Zona Norte,-22.876,-43.305,22.0
+48,Lins de Vasconcelos,3,Zona Norte,-22.9,-43.285,17.0
+49,Sampaio,3,Zona Norte,-22.9,-43.269,14.0
+50,Inhaúma,3,Zona Norte,-22.875,-43.268,24.0
+51,Del Castilho,3,Zona Norte,-22.876,-43.271,14.0
+52,Jacaré,3,Zona Norte,-22.887,-43.26,8.0
+53,Manguinhos,3,Zona Norte,-22.878,-43.242,36.0
+54,Bonsucesso,3,Zona Norte,-22.866,-43.256,19.0
+55,Maré,3,Zona Norte,-22.86,-43.24,129.0
+56,Ramos,3,Zona Norte,-22.847,-43.256,40.0
+57,Olaria,3,Zona Norte,-22.847,-43.265,60.0
+58,Penha,3,Zona Norte,-22.842,-43.28,78.0
+59,Brás de Pina,3,Zona Norte,-22.84,-43.29,60.0
+60,Vila da Penha,3,Zona Norte,-22.845,-43.317,52.0
+61,Vicente de Carvalho,3,Zona Norte,-22.855,-43.31,17.0
+62,Irajá,3,Zona Norte,-22.827,-43.333,96.0
+63,Colégio,3,Zona Norte,-22.842,-43.33,25.0
+64,Vigário Geral,3,Zona Norte,-22.81,-43.315,36.0
+65,Jardim América,3,Zona Norte,-22.819,-43.325,24.0
+66,Pavuna,3,Zona Norte,-22.807,-43.359,98.0
+67,Anchieta,3,Zona Norte,-22.825,-43.407,57.0
+68,Guadalupe,3,Zona Norte,-22.842,-43.383,47.0
+69,Deodoro,3,Zona Norte,-22.853,-43.383,12.0
+70,Marechal Hermes,3,Zona Norte,-22.865,-43.37,20.0
+71,Madureira,3,Zona Norte,-22.873,-43.338,52.0
+72,Cascadura,3,Zona Norte,-22.886,-43.338,14.0
+73,Oswaldo Cruz,3,Zona Norte,-22.872,-43.346,40.0
+74,Campinho,3,Zona Norte,-22.88,-43.345,13.0
+75,Quintino Bocaiúva,3,Zona Norte,-22.89,-43.317,24.0
+76,Vila Valqueire,3,Zona Norte,-22.887,-43.36,25.0
+77,Rocha Miranda,3,Zona Norte,-22.862,-43.352,30.0
+78,Costa Barros,3,Zona Norte,-22.825,-43.37,28.0
+79,Ilha do Governador (Ribeira),3,Ilha do Governador,-22.819,-43.177,20.0
+80,Ilha do Governador (Jardim Guanabara),3,Ilha do Governador,-22.813,-43.2,35.0
+81,Ilha do Governador (Cocotá),3,Ilha do Governador,-22.805,-43.187,25.0
+82,Ilha do Governador (Tauá),3,Ilha do Governador,-22.79,-43.201,25.0
+83,Ilha do Governador (Galeão),3,Ilha do Governador,-22.81,-43.248,20.0
+84,Barra da Tijuca,4,Barra e Jacarepaguá,-23.0,-43.365,135.0
+85,Itanhangá,4,Barra e Jacarepaguá,-22.993,-43.305,38.0
+86,Recreio dos Bandeirantes,4,Barra e Jacarepaguá,-23.018,-43.464,91.0
+87,Vargem Grande,4,Barra e Jacarepaguá,-23.015,-43.489,17.0
+88,Vargem Pequena,4,Barra e Jacarepaguá,-22.995,-43.45,21.0
+89,Camorim,4,Barra e Jacarepaguá,-22.978,-43.4,6.0
+90,Jacarepaguá,4,Barra e Jacarepaguá,-22.934,-43.364,160.0
+91,Taquara,4,Barra e Jacarepaguá,-22.923,-43.379,54.0
+92,Freguesia (Jacarepaguá),4,Barra e Jacarepaguá,-22.933,-43.341,55.0
+93,Pechincha,4,Barra e Jacarepaguá,-22.93,-43.35,30.0
+94,Tanque,4,Barra e Jacarepaguá,-22.915,-43.363,20.0
+95,Curicica,4,Barra e Jacarepaguá,-22.956,-43.383,35.0
+96,Cidade de Deus,4,Barra e Jacarepaguá,-22.945,-43.363,38.0
+97,Praça Seca,4,Barra e Jacarepaguá,-22.893,-43.349,60.0
+98,Anil,4,Barra e Jacarepaguá,-22.936,-43.33,23.0
+99,Gardênia Azul,4,Barra e Jacarepaguá,-22.95,-43.348,18.0
+100,Bangu,5,Zona Oeste,-22.878,-43.466,243.0
+101,Realengo,5,Zona Oeste,-22.878,-43.429,180.0
+102,Campo dos Afonsos,5,Zona Oeste,-22.875,-43.394,8.0
+103,Magalhães Bastos,5,Zona Oeste,-22.865,-43.42,25.0
+104,Senador Camará,5,Zona Oeste,-22.88,-43.49,105.0
+105,Santíssimo,5,Zona Oeste,-22.895,-43.53,45.0
+106,Campo Grande,5,Zona Oeste,-22.9,-43.561,328.0
+107,Cosmos,5,Zona Oeste,-22.91,-43.6,70.0
+108,Inhoaíba,5,Zona Oeste,-22.918,-43.59,60.0
+109,Santa Cruz,5,Zona Oeste,-22.919,-43.684,217.0
+110,Paciência,5,Zona Oeste,-22.919,-43.635,90.0
+111,Sepetiba,5,Zona Oeste,-22.968,-43.711,20.0
+112,Guaratiba,5,Zona Oeste,-23.068,-43.59,128.0
+113,Pedra de Guaratiba,5,Zona Oeste,-23.007,-43.633,15.0
+114,Barra de Guaratiba,5,Zona Oeste,-23.067,-43.564,5.0
+115,Vila Militar,5,Zona Oeste,-22.857,-43.415,5.0
+116,Gericinó,5,Zona Oeste,-22.857,-43.48,2.0
+117,Jardim Sulacap,5,Zona Oeste,-22.883,-43.39,10.0
