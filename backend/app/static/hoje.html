@@ -102,10 +102,12 @@ header.topo h1{margin:0;font-size:28px;line-height:1.15;font-weight:650;letter-s
 
 #msg{min-height:20px;margin:-16px 0 20px;font-size:13px;color:var(--mut)}
 footer{margin-top:28px;font-size:12px;color:var(--mut)}
+.embed .telas{display:none}.embed main{max-width:none}
 @media (prefers-reduced-motion:reduce){.trilho i,.meta-barra i,.delta,.btn,.grande{transition:none}.btn .gira{animation-duration:1.5s}}
 </style>
 </head>
 <body>
+<script>if(new URLSearchParams(location.search).has("embed"))document.documentElement.classList.add("embed")</script>
 <div class="app">
 
 <!-- BARRA DE TELAS: igual em todas as telas. Marque a tela atual com aria-current="page". -->
@@ -278,6 +280,13 @@ $("#btn-dia").onclick = () => acao(async () => {
 });
 $("#btn-reset").onclick = () => { if (confirm("Apagar tudo e voltar ao início da demo?")) acao(async () => {
   await api("/api/pos-dado/reiniciar", {method:"POST"}); aviso("Demo reiniciada."); }); };
+// Dentro do site (Vercel, ?embed=1): Chamados e Rotas trocam a aba do site em vez de abrir uma página dentro da outra.
+document.addEventListener("click", e => {
+  const a = e.target.closest('a[href^="/chamados"],a[href^="/rotas"]');
+  if (!a || !document.documentElement.classList.contains("embed")) return;
+  try { const ir = window.parent.ir;
+    if (typeof ir === "function"){ e.preventDefault(); ir(a.getAttribute("href").startsWith("/rotas") ? "rotas" : "chamados"); } } catch {}
+});
 carregar().catch(e => aviso("Não deu para carregar: " + e.message));
 </script>
 </body>
