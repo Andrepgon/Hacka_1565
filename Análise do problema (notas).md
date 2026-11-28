@@ -16,5 +16,7 @@ No primeiro commit, não pode vir de outro repositório.
 Avaliação do Juri:
 
 30 - Quem vive o problema usaria a solução hoje?
-20 - O agente usa ferramentas e toma decisão?
+20 - O agente usa ferramentas e toma decisão? O quão agêntico é?
 15 - O quão bem acabada está a ideia? 
+
+Faltam alguns
