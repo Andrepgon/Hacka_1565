@@ -64,6 +64,10 @@
     {
       "source": "/hoje",
       "destination": "https://app-production-58520846.up.railway.app/hoje"
+    },
+    {
+      "source": "/boas-vindas",
+      "destination": "https://app-production-58520846.up.railway.app/boas-vindas"
     }
   ]
 }
