@@ -55,6 +55,8 @@ class Settings(BaseSettings):
 
     # --- serving ---
     front_dist: Path = DEFAULT_FRONT_DIST
+    # One private demo per browser (app/salas.py). SALAS_POR_VISITANTE=0: everyone shares one state.
+    salas_por_visitante: bool = True
 
     @property
     def turn_budget_micros(self) -> int:

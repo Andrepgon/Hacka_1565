@@ -30,6 +30,7 @@ from app.pos_dado.agente import ROLE
 from app.pos_dado.ferramentas import viagens_no_ponto
 from app.pos_dado.models import QualidadeReparo
 from app.pos_dado.store import MemoryPosDadoStore
+from app.salas import pos_dado_de, pre_dado_de
 from app.pre_dado.sim.mundo import carregar_mundo
 
 router = APIRouter(prefix="/pos-dado", tags=["pos-dado"])
@@ -37,7 +38,7 @@ AVISO = "Chamados do 1746 SIMULADOS: nada é enviado à Prefeitura."
 
 
 def _pos(request: Request) -> MemoryPosDadoStore:
-    return request.app.state.pos_dado
+    return pos_dado_de(request)  # the visitor's own sala, or the shared state
 
 
 def _usar_llm(request: Request) -> bool:
@@ -66,7 +67,7 @@ class BaixaRequest(BaseModel):
 
 @router.post("/rodar")
 async def rodar(request: Request) -> dict:
-    pre = request.app.state.pre_dado
+    pre = pre_dado_de(request)
     async with pre.lock:
         r = await servico.rodar(pre.store, _pos(request), _usar_llm(request))
         await _pos(request).sincronizar()
@@ -83,7 +84,7 @@ async def dia(request: Request, body: DiaRequest | None = None) -> dict:
 
 @router.get("/fila")
 async def fila(request: Request) -> dict:
-    pre = request.app.state.pre_dado
+    pre = pre_dado_de(request)
     itens = []
     for d in _pos(request).decisoes.values():
         if d.resultado == "pendente":
@@ -101,7 +102,7 @@ async def decisoes(request: Request, ocorrencia: str | None = None) -> dict:
 
 
 async def _operador(request: Request, id_decisao: str, confirmar: bool, body: OperadorRequest) -> dict:
-    pre = request.app.state.pre_dado
+    pre = pre_dado_de(request)
     try:
         async with pre.lock:
             d = await servico.decidir_operador(pre.store, _pos(request), id_decisao, confirmar, body.quem, body.nota)
@@ -136,7 +137,7 @@ async def chamado(id_chamado: str, request: Request) -> dict:
     ch = _pos(request).chamados.get(id_chamado)
     if ch is None:
         raise HTTPException(status_code=404, detail="chamado não encontrado")
-    oc = await request.app.state.pre_dado.store.obter_ocorrencia(ch.ocorrencia_id)
+    oc = await pre_dado_de(request).store.obter_ocorrencia(ch.ocorrencia_id)
     return {"chamado": ch.model_dump(mode="json"), "ocorrencia": oc.model_dump(mode="json") if oc else None,
             "decisoes": [d.model_dump(mode="json") for d in _pos(request).decisoes_da_ocorrencia(ch.ocorrencia_id)],
             "aviso": AVISO}
@@ -145,7 +146,7 @@ async def chamado(id_chamado: str, request: Request) -> dict:
 @router.post("/chamados/{id_chamado}/baixa")
 async def baixa(id_chamado: str, request: Request, body: BaixaRequest | None = None) -> dict:
     body = body or BaixaRequest()
-    pre = request.app.state.pre_dado
+    pre = pre_dado_de(request)
     try:
         async with pre.lock:
             ch, removidos = await servico.dar_baixa(pre.store, _pos(request), pre.mundo, pre.rota, id_chamado,
@@ -184,7 +185,7 @@ async def painel(request: Request) -> dict:
 
 @router.post("/reiniciar")
 async def reiniciar(request: Request) -> dict:
-    pre = request.app.state.pre_dado
+    pre = pre_dado_de(request)
     async with pre.lock:
         await pre.store.limpar()
         pre.ultimo_dia, pre.mundo, pre.normal = None, carregar_mundo(), None

@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 
 from app.rotas import agente
 from app.rotas.agente import EstadoRotas
+from app.salas import pos_dado_de, pre_dado_de, rotas_de
 
 router = APIRouter(prefix="/rotas", tags=["rotas"])
 
@@ -28,7 +29,7 @@ class RefazerRequest(BaseModel):
 
 
 def _estado(request: Request) -> EstadoRotas:
-    return request.app.state.rotas
+    return rotas_de(request)  # the visitor's own sala, or the shared state
 
 
 def _usar_llm(request: Request) -> bool:
@@ -46,9 +47,9 @@ def _rota(request: Request, orgao: str) -> dict:
 @router.post("/propor")
 async def propor(request: Request, body: ProporRequest | None = None) -> dict:
     body = body or ProporRequest()
-    pre, estado = request.app.state.pre_dado, _estado(request)
+    pre, estado = pre_dado_de(request), _estado(request)
     async with estado.lock:
-        return await agente.propor(pre.store, request.app.state.pos_dado, estado, _usar_llm(request),
+        return await agente.propor(pre.store, pos_dado_de(request), estado, _usar_llm(request),
                                    body.max_paradas_por_equipe)
 
 

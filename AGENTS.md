@@ -21,6 +21,9 @@ alagamento, lixo, árvore caída, semáforo apagado) e o sistema entrega isso à
   sozinhos. Cada push vai para produção: rode os testes antes.
 - **Agentes implementados:** percepção (pré-dado) e julgamento + verificação pelos ônibus (pós-dado). Planejador e
   Roteirizador do cofre **não existem no código**.
+- **Cada navegador tem a sua demonstração** (`backend/app/salas.py`, cookie `olho_sala`): o que um visitante faz
+  não aparece para outro. A sala fica em memória e um redeploy apaga. `curl` e scripts sem o cookie usam o
+  estado compartilhado (Postgres). `SALAS_POR_VISITANTE=0` no Railway desliga e todos voltam ao estado único.
 - **Site:** um dono só (André). Fonte única `V1_Site/site/`; não regenere a partir dos zips.
 - **Registro do que foi feito e por quê:** `Olho na Pista/Hackathon/Registro do João (pós-dado, pesquisa e repo).md`.
 - **Para quem avalia:** o topo do `README.md` liga cada critério à evidência.

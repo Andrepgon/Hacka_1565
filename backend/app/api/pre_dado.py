@@ -33,6 +33,7 @@ from app.pre_dado.sinal.detector import NormalDoTrecho, detectar_eventos
 from app.pre_dado.sim.mundo import ROTA_PADRAO, BancoImagens, Mundo, carregar_banco, carregar_mundo
 from app.pre_dado.sim.viagem import simular_viagem
 from app.pre_dado.visao.detector import DetectorModelo, DetectorSimulado, DetectorVisao
+from app.salas import pre_dado_de
 from app.settings import Settings
 
 log = logging.getLogger(__name__)
@@ -80,7 +81,7 @@ async def iniciar_pre_dado(pre: PreDado) -> None:
 
 
 def _pre(request: Request) -> PreDado:
-    return request.app.state.pre_dado
+    return pre_dado_de(request)  # the visitor's own sala, or the shared state
 
 
 class DiaRequest(BaseModel):

@@ -13,12 +13,12 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import httpx
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, RedirectResponse
 
 from app.agent.graph import build_graph
 from app.api.chat import router as chat_router
-from app.api.pre_dado import iniciar_pre_dado, montar_pre_dado
+from app.api.pre_dado import PreDado, iniciar_pre_dado, montar_pre_dado
 from app.api.pre_dado import router as pre_dado_router
 from app.api.pos_dado import router as pos_dado_router
 from app.api.rotas import router as rotas_router
@@ -29,8 +29,11 @@ from app.services import Services
 from app.settings import Settings, get_settings
 from app.pos_dado.servico import reaplicar_reparos
 from app.pos_dado.store import MemoryPosDadoStore, PostgresPosDadoStore
-from app.pre_dado.db.store import PreDadoStore
+from app.pre_dado.db.store import MemoryPreDadoStore, PreDadoStore
+from app.pre_dado.pipeline import normal_do_mundo
+from app.pre_dado.sim.mundo import carregar_mundo
 from app.rotas.agente import EstadoRotas
+from app.salas import COOKIE, TTL_S, Sala, Salas, identificar
 from app.store import ChatStore, MemoryStore, make_store
 from app.tools import builtin as _builtin_tools  # noqa: F401  (registers the built-in tools)
 
@@ -88,6 +91,29 @@ def create_app(
     app.state.pre_dado = pre_dado
     app.state.pos_dado = pos_dado
     app.state.rotas = EstadoRotas()  # last route plan, in memory
+
+    normal_padrao: list = []  # the normal of the default world, learned once and shared (read-only)
+
+    def nova_sala() -> Sala:
+        """A fresh private demo: default world, nothing found yet. Route, image bank and detector are shared."""
+        mundo = carregar_mundo()
+        if not normal_padrao:
+            normal_padrao.append(normal_do_mundo(mundo, pre_dado.rota, pre_dado.banco))
+        pre = PreDado(mundo=mundo, rota=pre_dado.rota, banco=pre_dado.banco, detector=pre_dado.detector,
+                      store=MemoryPreDadoStore(), normal=normal_padrao[0])
+        return Sala(pre_dado=pre, pos_dado=MemoryPosDadoStore(), rotas=EstadoRotas())
+
+    app.state.salas = Salas(nova_sala) if settings.salas_por_visitante else None
+
+    @app.middleware("http")
+    async def sala_do_visitante(request: Request, call_next):
+        """Each browser gets its own sala (cookie). curl and scripts without the cookie share app.state."""
+        sala_id, marcar = identificar(request) if app.state.salas is not None else (None, False)
+        request.state.sala_id = sala_id
+        response = await call_next(request)
+        if marcar:
+            response.set_cookie(COOKIE, sala_id, max_age=TTL_S, path="/", samesite="lax", httponly=True)
+        return response
     app.include_router(chat_router, prefix="/api")
     app.include_router(pre_dado_router, prefix="/api")
     app.include_router(pos_dado_router, prefix="/api")
