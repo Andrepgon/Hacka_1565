@@ -128,6 +128,19 @@ tbody tr.sel{background:var(--brand-bg)}
 .st::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
 .st-aberto{color:#0b4f8a}.st-reaberto{color:var(--bad)}.st-reparado{color:#7a4f00}.st-fechado{color:var(--ok)}
 td small{display:block;color:var(--mut);font-size:12px}
+.sec-cab label{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--mut);font-size:13px}
+.sec-cab select{max-width:220px;font-size:13px}
+tbody tr.base{cursor:default}
+td .oc{white-space:nowrap}
+.st-base{color:var(--mut)}
+.paginas{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-top:12px}
+.paginas[hidden]{display:none}
+.paginas p{margin:0;font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
+.paginas div{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.pg{min-width:40px;min-height:40px;padding:0 10px;border:1px solid var(--rule2);border-radius:var(--r);background:var(--sheet);font-weight:600;font-variant-numeric:tabular-nums}
+.pg[aria-current=page]{background:var(--brand);border-color:var(--brand);color:#fff}
+.pg[aria-disabled=true]{opacity:.45;cursor:default}
+.obs-agente .rec{margin-top:8px;font-weight:600}
 @media(max-width:760px){
   thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   tr{display:block;padding:8px 0;border-bottom:1px solid var(--rule)}
@@ -188,7 +201,8 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
       </section>
 
       <section id="sec24" aria-labelledby="t-24">
-        <div class="sec-cab"><h2 id="t-24">Chamados nas últimas 24 horas</h2><span id="n24" class="n"></span></div>
+        <div class="sec-cab"><h2 id="t-24">Chamados nas últimas 24 horas</h2><span id="n24" class="n"></span>
+          <label>Bairro <select id="selBairro24"></select></label></div>
         <div class="tab-wrap">
           <table>
             <caption class="sr">Chamados do 1746 simulado abertos nas últimas 24 horas.</caption>
@@ -200,15 +214,18 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
       </section>
 
       <section id="sec-tab" aria-labelledby="t-tab">
-        <div class="sec-cab"><h2 id="t-tab">Todos os chamados</h2><span id="nTab" class="n"></span></div>
+        <div class="sec-cab"><h2 id="t-tab">Todos os chamados</h2><span id="nTab" class="n"></span>
+          <label>Bairro <select id="selBairroTab"></select></label></div>
+        <p id="avisoBase" class="resumo" style="margin:0 0 8px" hidden></p>
         <div class="tab-wrap">
           <table>
-            <caption class="sr">Todos os chamados do 1746 simulado.</caption>
+            <caption class="sr">Chamados do 1746 simulado e ocorrências da base sintética, 30 por página.</caption>
             <thead><tr><th scope="col">Chamado</th><th scope="col">Problema</th><th scope="col">Onde</th><th scope="col">Órgão</th><th scope="col">Prazo</th><th scope="col">Situação</th></tr></thead>
             <tbody id="linhas"></tbody>
           </table>
         </div>
         <p id="tabVazia" class="vazio" hidden></p>
+        <nav id="paginas" class="paginas" aria-label="Páginas da tabela de todos os chamados" hidden></nav>
       </section>
 
       <section aria-labelledby="t-dec">
@@ -234,12 +251,29 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
   var FDH = new Intl.DateTimeFormat("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
   var RT = new Intl.RelativeTimeFormat("pt-BR",{numeric:"auto"});
   var REDUZ = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var S = {painel:null, fila:[], chamados:[], decisoes:[], ocorr:{}, filtro:"tudo", orgao:"", sel:null, ocupado:false, ordem:"", abertos:{}};
+  var S = {painel:null, fila:[], chamados:[], decisoes:[], ocorr:{}, filtro:"tudo", orgao:"", sel:null, ocupado:false, ordem:"", abertos:{}, base:[], pag:1, bairro24:"", bairroTab:""};
   // a fila começa em branco e só aparece depois de uma simulação nesta aba do navegador
   var CHAVE = "olhonapista.simulou";
   try { S.simulou = sessionStorage.getItem(CHAVE) === "1"; } catch (_) { S.simulou = false; }
   function marcarSimulou(sim){S.simulou=sim; try{sim?sessionStorage.setItem(CHAVE,"1"):sessionStorage.removeItem(CHAVE);}catch(_){}}
   var FONTE = {camera:"Câmera", acelerometro:"Acelerômetro", ambos:"Câmera e acelerômetro"};
+  // Órgão e prazo oficiais por subtipo (cópia de backend/data/protocolos_prefeitura.csv). Órgão é regra, não é o modelo que escolhe.
+  var PROTO = {"1":["COMLURB","10 dias úteis"],"2":["COMLURB","24 horas"],"9":["COMLURB","24 horas"],"10":["COMLURB","20 dias corridos"],
+    "14":["SECONSERVA","6 dias úteis"],"16":["SECONSERVA","15 dias úteis"],"17":["SECONSERVA","15 dias úteis"],"24":["RIOLUZ","3 dias corridos"],
+    "26":["RIOLUZ","10 dias corridos"],"27":["RIOLUZ","4 dias corridos"],"31":["COR",""],"39":["SEOP","15 dias corridos"],"40":["CET-RIO","24 horas"],
+    "42":["CET-RIO","14 dias corridos"],"47":["SMDE","15 dias úteis"],"85":["SECONSERVA","7 dias úteis"]};
+  var ORGAO_NOME = {"AGUAS-DO-RIO":"Águas do Rio, concessionária de água e esgoto","BOMBEIROS-193":"Corpo de Bombeiros","CET-RIO":"Companhia de Engenharia de Tráfego do Rio de Janeiro",
+    "COMLURB":"Companhia Municipal de Limpeza Urbana","COR":"Centro de Operações Rio","DEFESA-CIVIL":"Subsecretaria de Proteção e Defesa Civil",
+    "FPJ":"Fundação Parques e Jardins","GEO-RIO":"Fundação Geo-Rio, encostas","GM-RIO":"Guarda Municipal","IVISA-RIO":"Vigilância Sanitária e Zoonoses",
+    "RIO-AGUAS":"Fundação Rio-Águas, drenagem","RIOLUZ":"Companhia Municipal de Energia e Iluminação","SECONSERVA":"Secretaria Municipal de Conservação e Serviços Públicos",
+    "SEOP":"Secretaria Municipal de Ordem Pública","SMAC":"Secretaria Municipal de Meio Ambiente e Clima","SMDE":"Secretaria Municipal de Desenvolvimento Econômico",
+    "SMEL":"Secretaria Municipal de Esportes e Lazer","SMTR":"Secretaria Municipal de Transportes","SMU":"Secretaria Municipal de Urbanismo"};
+  function orgaoDe(o){var p=PROTO[o.subtipo_id]; return p?p[0]:(o.orgao_sugerido||"");}
+  function recomendacao(o){
+    var sigla=orgaoDe(o);
+    return sigla?"Agência recomendada: "+sigla+(ORGAO_NOME[sigla]?" ("+ORGAO_NOME[sigla]+")":"")+".":"Agência recomendada: não identificada para este problema.";
+  }
+  var POR_PAGINA = 30;
 
   // Fotos ilustrativas (Wikimedia Commons, redimensionadas). A licença exige o crédito na tela.
   var FOTOS = {
@@ -310,6 +344,55 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
     return r.json().catch(function(){return {};}).then(function(j){
       if(!r.ok) throw new Error(j.detail || (url.replace(API,"")+" respondeu "+r.status)); return j;});});}
 
+  // ---------- sorteio de casos novos ----------
+  // Cada navegador tem o próprio mundo simulado no backend: antes do dia, a tela acrescenta problemas sorteados
+  // a ele. Sem isso o simulador repete os mesmos 8 e quase nada novo chega ao agente. "Reiniciar" volta ao padrão.
+  var CASOS = ["buraco","tampao_bueiro","obra_concessionaria_mal_fechada","lixo_na_via","entulho","alagamento","arvore_caida","fio_caido"];
+  var MAX_SORTEADOS = 40;
+  function inteiro(a,b){return a+Math.floor(Math.random()*(b-a+1));}
+  function put(url,body){return fetch(url,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(r){
+    if(!r.ok) throw new Error(url.replace(API,"")+" respondeu "+r.status);});}
+  function sortearMundo(){
+    return get(PRE+"/mundo").then(function(m){
+      var g=m.gabarito, ext=m.rota.extensao_m, apagados={};
+      var todos=g.problemas.map(function(p){return {id:p.id,rotulo:p.rotulo,posicao_m:p.posicao_m,extensao_m:p.extensao_m,severidade:p.severidade};});
+      var originais=todos.filter(function(p){return p.id.charAt(0)!=="S";}), sorteados=todos.filter(function(p){return p.id.charAt(0)==="S";});
+      // o primeiro dia já julga os 8 do padrão; sorteia menos para a resposta não demorar demais
+      var novos=sorteados.length?inteiro(4,7):inteiro(2,4), postos=0;
+      for(var t=0;t<80&&postos<novos;t++){
+        var pos=inteiro(100,Math.floor(ext)-100);
+        if(originais.concat(sorteados).some(function(p){return Math.abs(p.posicao_m-pos)<70;})) continue;
+        var rotulo=CASOS[inteiro(0,CASOS.length-1)];
+        sorteados.push({id:"S"+Date.now().toString(36)+postos,rotulo:rotulo,posicao_m:pos,extensao_m:rotulo==="alagamento"?inteiro(40,140):0,severidade:inteiro(35,95)/100});
+        postos++;
+      }
+      g.semaforos_apagados.forEach(function(s){apagados[s.posicao_m]=true;});
+      var semaforos=m.semaforos.map(function(s){return {posicao_m:s.posicao_m,apagado:!!apagados[s.posicao_m]};});
+      if(semaforos.length&&Math.random()<0.35) semaforos[inteiro(0,semaforos.length-1)].apagado=true;
+      var lombada=function(conhecida){return function(x){return {posicao_m:x.posicao_m,conhecida:conhecida};};};
+      return put(PRE+"/mundo",{extensao_m:ext,problemas:originais.concat(sorteados.slice(-MAX_SORTEADOS)),semaforos:semaforos,
+        lombadas:m.lombadas_conhecidas.map(lombada(true)).concat(g.lombadas_nao_cadastradas.map(lombada(false)))});
+    }).catch(function(e){ console.warn("Sem sorteio de casos novos, o dia roda com o mundo atual:",e.message); });
+  }
+  function simularDia(){
+    return sortearMundo().then(function(){return post(POS+"/dia",{seed:inteiro(0,9999),viagens:inteiro(8,16)});});
+  }
+
+  // ---------- base sintética (ocorrências ainda na via) ----------
+  function carregarBase(){
+    return get("/chamados/base.json").then(function(j){
+      S.base=j.linhas.map(function(r){var s=j.sub[r[1]];
+        return {base:true,id:r[0],subtipo:s[0],orgao:s[1],prazo_texto:s[2],bairro:j.bairros[r[2]],logradouro:r[3],status:r[4]?"persistente":"nova"};});
+      desenhar();
+    }).catch(function(e){ $("avisoBase").hidden=false; $("avisoBase").textContent="Não foi possível carregar a base de ocorrências ("+e.message+")."; });
+  }
+  // a base não repete o que já virou chamado ou está na fila
+  function baseLivre(){
+    var usados={}; S.chamados.forEach(function(c){usados[c.ocorrencia_id]=true;});
+    S.fila.forEach(function(i){if(i.ocorrencia) usados[i.ocorrencia.id]=true;});
+    return S.base.filter(function(o){return !usados[o.id];});
+  }
+
   // ---------- estado na URL (#f=aberto&o=SECONSERVA&c=CH-0002) ----------
   function lerHash(){
     var h = new URLSearchParams(location.hash.slice(1));
@@ -342,11 +425,12 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
   // ---------- desenho ----------
   function filtros(){
     var c=S.chamados, cnt=function(s){return c.filter(function(x){return x.status===s;}).length;};
-    var def=[["tudo","Tudo",c.length+S.fila.length],["fila","Esperam você",S.fila.length],["aberto","Abertos",cnt("aberto")],
+    var livres=baseLivre();
+    var def=[["tudo","Tudo",c.length+S.fila.length+livres.length],["fila","Esperam você",S.fila.length],["aberto","Abertos",cnt("aberto")],
       ["reaberto","Reabertos",cnt("reaberto")],["reparado","Reparados",cnt("reparado")],["fechado","Fechados",cnt("fechado")]];
-    var orgs={}; c.forEach(function(x){orgs[x.orgao]=1;});
+    var orgs={}; c.forEach(function(x){orgs[x.orgao]=1;}); livres.forEach(function(x){orgs[x.orgao]=1;});
     $("filtros").innerHTML=def.map(function(d){
-      return '<button type="button" class="aba'+(d[0]==="fila"?" espera":"")+'" data-f="'+d[0]+'" aria-pressed="'+(S.filtro===d[0])+'">'+esc(d[1])+'<span class="n">'+d[2]+"</span></button>";
+      return '<button type="button" class="aba'+(d[0]==="fila"?" espera":"")+'" data-f="'+d[0]+'" aria-pressed="'+(S.filtro===d[0])+'">'+esc(d[1])+'<span class="n">'+n(d[2])+"</span></button>";
     }).join("")+'<label>Órgão <select id="selOrg"><option value="">Todos</option>'+
       Object.keys(orgs).sort().map(function(o){return '<option'+(S.orgao===o?" selected":"")+'>'+esc(o)+'</option>';}).join("")+"</select></label>";
     var p=S.painel||{}, prazo=p.no_prazo_proporcao==null?null:Math.round(p.no_prazo_proporcao*100);
@@ -359,20 +443,20 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
         fonte=cam&&acc?FONTE.ambos:cam?FONTE.camera:acc?FONTE.acelerometro:FONTE[o.fontes];
     var quando=function(iso){return iso?FDH.format(new Date(iso)):"";};
     return '<div class="detalhes" id="det-'+id+'"'+(S.abertos[id]?"":" hidden")+'><figure class="foto">'+foto(o)+'</figure><dl>'+
-      par("Problema",o.subtipo)+par("Categoria",o.categoria)+par("Órgão",o.orgao_sugerido)+
+      par("Problema",o.subtipo)+par("Categoria",o.categoria)+par("Órgão",orgaoDe(o))+
       par("Endereço",[o.logradouro,o.bairro].filter(Boolean).join(", "))+
       par("Coordenadas",o.lat!=null?o.lat.toFixed(5)+", "+o.lon.toFixed(5):"")+
       par("Detectado por",fonte)+par("Linhas de ônibus",o.linhas_distintas)+
       par("Visto pela primeira vez",quando(o.primeira_vez_em))+par("Visto pela última vez",quando(o.ultima_vez_em))+
-      '</dl><div class="obs-agente" aria-live="polite"><h4>Observação</h4><p>'+(foto(o).indexOf("<img")===0?"":"Sem imagem para o agente analisar.")+'</p><small></small></div></div>';
+      '</dl><div class="obs-agente" aria-live="polite"><h4>Observação</h4><p>'+(foto(o).indexOf("<img")===0?"":"Sem imagem para o agente analisar.")+'</p><small></small><p class="rec">'+esc(recomendacao(o))+'</p></div></div>';
   }
   function fila(){
     $("filaN").textContent=S.fila.length;
     var visivel=S.filtro==="tudo"||S.filtro==="fila"; $("fila-sec").hidden=!visivel;
-    var itens=S.fila.filter(function(i){return !S.orgao||(i.ocorrencia&&i.ocorrencia.orgao_sugerido===S.orgao);});
+    var itens=S.fila.filter(function(i){return !S.orgao||(i.ocorrencia&&orgaoDe(i.ocorrencia)===S.orgao);});
     $("fila").innerHTML=itens.length?itens.map(function(it){
       var d=it.decisao,o=it.ocorrencia||{},im=it.impacto||{}, id=esc(d.id);
-      return '<li class="item"><div><div class="org"><span class="dot" style="background:'+cor(o.orgao_sugerido)+'" aria-hidden="true"></span><span>'+esc(o.orgao_sugerido)+'</span><span class="id mono" translate="no">'+esc(o.id)+'</span></div>'+
+      return '<li class="item"><div><div class="org"><span class="dot" style="background:'+cor(orgaoDe(o))+'" aria-hidden="true"></span><span>'+esc(orgaoDe(o))+'</span><span class="id mono" translate="no">'+esc(o.id)+'</span></div>'+
         '<h3>'+esc(o.subtipo)+'</h3><p class="mut">'+esc(o.lat!=null?onde(o):"")+'</p>'+
         '</div>'+
         '<div><dl class="evid">'+(PRIO[d.faixa]?dd("Prioridade",'<span class="prio prio-'+d.faixa+'">'+PRIO[d.faixa]+'</span>'):"")+
@@ -406,20 +490,54 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
       '<td data-l="Prazo">'+(c.prazo_em?dia(c.prazo_em)+'<small>'+esc(prazoTxt(c.prazo_em))+'</small>':esc(c.prazo_texto||"–"))+'</td>'+
       '<td data-l="Situação"><span class="st st-'+esc(c.status)+'">'+esc(SIT[c.status]||c.status)+'</span>'+(sub?'<small>'+esc(sub)+'</small>':"")+'</td></tr>';
   }
-  function pintar(ids,lista,vazio){
-    $(ids.corpo).innerHTML=lista.map(linha).join("");
-    $(ids.n).textContent=lista.length;
-    $(ids.corpo).closest(".tab-wrap").hidden=!lista.length;
-    var vz=$(ids.vazio); vz.hidden=!!lista.length; vz.textContent=vazio;
+  function linhaBase(o){
+    return '<tr class="base"><td data-l="Chamado"><span class="oc mono" translate="no">'+esc(o.id)+'</span><small>sem chamado</small></td>'+
+      '<td data-l="Problema"><b>'+esc(o.subtipo)+'</b></td>'+
+      '<td data-l="Onde">'+esc([o.logradouro,o.bairro].filter(Boolean).join(", "))+'</td>'+
+      '<td data-l="Órgão"><span class="org"><span class="dot" style="background:'+cor(o.orgao)+'" aria-hidden="true"></span>'+esc(o.orgao)+'</span></td>'+
+      '<td data-l="Prazo">'+esc(o.prazo_texto||"–")+'</td>'+
+      '<td data-l="Situação"><span class="st st-base">'+(o.status==="persistente"?"Persistente":"Nova")+'</span><small>base simulada</small></td></tr>';
+  }
+  function pintar(ids,lista,total,vazio){
+    $(ids.corpo).innerHTML=lista.map(function(x){return x.base?linhaBase(x):linha(x);}).join("");
+    $(ids.n).textContent=n(total);
+    $(ids.corpo).closest(".tab-wrap").hidden=!total;
+    var vz=$(ids.vazio); vz.hidden=!!total; vz.textContent=vazio;
+  }
+  function opcoesBairro(id,lista,atual){
+    var nomes={}; lista.forEach(function(x){if(x.bairro) nomes[x.bairro]=1;}); if(atual) nomes[atual]=1;
+    $(id).innerHTML='<option value="">Todos</option>'+Object.keys(nomes).sort(function(a,b){return a.localeCompare(b,"pt-BR");})
+      .map(function(b){return '<option'+(b===atual?" selected":"")+'>'+esc(b)+'</option>';}).join("");
+  }
+  function paginas(total){
+    var el=$("paginas"), ultima=Math.max(1,Math.ceil(total/POR_PAGINA)), p=S.pag;
+    el.hidden=!total; if(!total) return;
+    var nums=[1,p-2,p-1,p,p+1,p+2,ultima].filter(function(x,i,a){return x>=1&&x<=ultima&&a.indexOf(x)===i;}).sort(function(a,b){return a-b;});
+    var bot=function(alvo,rotulo,extra){return '<button type="button" class="pg" data-pag="'+alvo+'"'+(extra||"")+'>'+rotulo+'</button>';};
+    var html=bot(p-1,"Anterior",p===1?' aria-disabled="true"':""), antes=0;
+    nums.forEach(function(x){ if(x-antes>1) html+='<span class="mut">…</span>'; html+=bot(x,n(x),x===p?' aria-current="page"':""); antes=x; });
+    html+=bot(p+1,"Próxima",p===ultima?' aria-disabled="true"':"");
+    el.innerHTML='<p>Página '+n(p)+' de '+n(ultima)+', mostrando '+n((p-1)*POR_PAGINA+1)+' a '+n(Math.min(p*POR_PAGINA,total))+' de '+n(total)+'</p><div>'+html+'</div>';
   }
   function tabelas(){
     var v=visiveis(), corte=Date.now()-864e5, soFila=S.filtro==="fila";
     $("sec24").hidden=soFila; $("sec-tab").hidden=soFila;
+    var noBairro=function(b){return function(x){return !b||x.bairro===b;};};
     var recentes=v.filter(function(c){return Date.parse(c.aberto_em)>=corte;})
       .sort(function(a,b){return Date.parse(b.aberto_em)-Date.parse(a.aberto_em);});
+    opcoesBairro("selBairro24",recentes,S.bairro24);
+    recentes=recentes.filter(noBairro(S.bairro24));
+    // a base só entra em "Tudo": ela não tem situação de chamado (aberto, reparado, fechado)
+    var livres=S.filtro==="tudo"?baseLivre().filter(function(o){return !S.orgao||o.orgao===S.orgao;}):[];
+    var todos=v.concat(livres);
+    opcoesBairro("selBairroTab",todos,S.bairroTab);
+    todos=todos.filter(noBairro(S.bairroTab));
+    S.pag=Math.min(Math.max(1,S.pag),Math.max(1,Math.ceil(todos.length/POR_PAGINA)));
     var semNada=!S.chamados.length?"Ainda não há chamados. Use “Simular um dia de ônibus” para os ônibus gerarem ocorrências.":"";
-    pintar({corpo:"linhas24",n:"n24",vazio:"tab24Vazia"},recentes,semNada||"Nenhum chamado aberto nas últimas 24 horas neste filtro.");
-    pintar({corpo:"linhas",n:"nTab",vazio:"tabVazia"},v,semNada||"Nenhum chamado neste filtro. Escolha outro filtro ou outro órgão.");
+    pintar({corpo:"linhas24",n:"n24",vazio:"tab24Vazia"},recentes,recentes.length,semNada||"Nenhum chamado aberto nas últimas 24 horas neste filtro.");
+    pintar({corpo:"linhas",n:"nTab",vazio:"tabVazia"},todos.slice((S.pag-1)*POR_PAGINA,S.pag*POR_PAGINA),todos.length,"Nenhum chamado neste filtro. Escolha outro filtro, órgão ou bairro.");
+    paginas(todos.length);
+    if(S.base.length){ $("avisoBase").hidden=false; $("avisoBase").textContent="Os chamados abertos pelo agente vêm primeiro; depois, as ocorrências ainda na via da base sintética (SIMULADO), sem chamado."; }
   }
   function decItem(d){
     var o=S.ocorr[d.ocorrencia_id]||{};
@@ -467,8 +585,8 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
       .then(function(){ocupar(false);});
   }
   $("btnDia").onclick=function(){
-    msg("Simulando um dia de ônibus e chamando o agente de julgamento… com o modelo ligado, pode levar alguns segundos.");
-    agir(post(POS+"/dia"),function(r){
+    msg("Sorteando casos novos, simulando um dia de ônibus e chamando o agente de julgamento… com o modelo ligado, pode levar cerca de um minuto.");
+    agir(simularDia(),function(r){
       marcarSimulou(true);
       var p=r.pos_dado||{}; return"Dia simulado: "+(p.decisoes||[]).length+" decisões do agente, "+(p.chamados_abertos||[]).length+" chamados abertos, "+
         (p.chamados_fechados||[]).length+" fechados e "+(p.chamados_reabertos||[]).length+" reabertos pelos ônibus.";});
@@ -481,7 +599,8 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
   document.addEventListener("click",function(e){
     if(S.ocupado) return;
     var t=e.target.closest("button,tr[data-ch]"); if(!t) return;
-    if(t.dataset.f){S.filtro=t.dataset.f;gravarHash();desenhar();return;}
+    if(t.dataset.f){S.filtro=t.dataset.f;S.pag=1;gravarHash();desenhar();return;}
+    if(t.dataset.pag){ if(t.getAttribute("aria-disabled")!=="true"){S.pag=Number(t.dataset.pag);tabelas();$("sec-tab").scrollIntoView({block:"start"});} return;}
     if(t.dataset.det){var painelDet=$("det-"+t.dataset.det), abrir=painelDet.hidden;
       painelDet.hidden=!abrir; t.setAttribute("aria-expanded",abrir); S.abertos[t.dataset.det]=abrir;
       var jaCarregada=painelDet.querySelector(".foto img"); if(abrir&&jaCarregada&&jaCarregada.complete&&jaCarregada.naturalWidth) observar(jaCarregada);
@@ -500,7 +619,11 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
         "Reparo registrado (simulado). Simule outro dia de ônibus para verificar.");
     }
   });
-  document.addEventListener("change",function(e){if(e.target.id==="selOrg"){S.orgao=e.target.value;gravarHash();desenhar();}});
+  document.addEventListener("change",function(e){
+    if(e.target.id==="selOrg"){S.orgao=e.target.value;S.pag=1;gravarHash();desenhar();}
+    if(e.target.id==="selBairro24"){S.bairro24=e.target.value;tabelas();}
+    if(e.target.id==="selBairroTab"){S.bairroTab=e.target.value;S.pag=1;tabelas();}
+  });
   addEventListener("hashchange",function(){lerHash();desenhar();});
   // load e error de imagem não borbulham: escuta na captura
   document.addEventListener("load",function(e){ if(e.target.tagName==="IMG") observar(e.target); },true);
@@ -511,7 +634,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
     if(det&&!figura.querySelector("img")) det.querySelector(".obs-agente p").textContent="Sem imagem para o agente analisar.";
   },true);
 
-  lerHash(); carregar();
+  lerHash(); carregar(); carregarBase();
 })();
 </script>
 </body>
