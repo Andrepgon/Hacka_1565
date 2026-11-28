@@ -99,8 +99,8 @@ def create_app(
 
     @app.get("/", include_in_schema=False)
     async def raiz():
-        """The product's screen on this deploy is the operator's (the template chat stays reachable at /chat)."""
-        return RedirectResponse("/chamados", status_code=307)
+        """The deploy opens on the welcome illustration; its last button leads into the app (/hoje, /chamados)."""
+        return RedirectResponse("/boas-vindas", status_code=307)
 
     @app.get("/chamados", include_in_schema=False)
     @app.get("/operador", include_in_schema=False)

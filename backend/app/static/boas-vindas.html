@@ -503,7 +503,7 @@ body{margin:0}
 <h2 class="a d1">O ônibus já passa por lá. Agora ele avisa.</h2>
 <p class="sub a d2">Veja um dia inteiro da operação, do solavanco ao chamado fechado.</p>
 </div>
-<a class="cta cta-g a d3" data-cta href="/operador">Ver o dia de hoje<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4 9h10M10 5l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
+<a class="cta cta-g a d3" data-cta href="/hoje">Ver o dia de hoje<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4 9h10M10 5l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
 </section>
 
 </main>
@@ -524,7 +524,7 @@ body{margin:0}
 </button>
 <button type="button" class="ctl so-tocando" data-act="pular"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l7 5-7 5zM13 3v10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>Pular</button>
 <button type="button" class="ctl" data-act="denovo"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.5v3h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>Ver de novo</button>
-<a class="cta" data-cta href="/operador">Ver o dia de hoje</a>
+<a class="cta" data-cta href="/hoje">Ver o dia de hoje</a>
 </div>
 </div>
 
@@ -534,11 +534,11 @@ body{margin:0}
 <script>
 // ---- Troque aqui -----------------------------------------------------------
 // Para onde vai o botão "Ver o dia de hoje".
-const DESTINO_APP = "/operador";
+const DESTINO_APP = "/hoje";
 // A batida 5 (agente de rotas): "normal" | "em_construcao" | "fora".
 //   "em_construcao" mostra o rótulo "Em construção" na batida;
 //   "fora" tira a batida e o indicador passa a ter cinco.
-const BATIDA_ROTAS = "em_construcao";
+const BATIDA_ROTAS = "normal";
 // Quanto dura cada batida, em milissegundos (o CSS do indicador usa o mesmo valor).
 const DURACAO_MS = 6600;
 // ---------------------------------------------------------------------------

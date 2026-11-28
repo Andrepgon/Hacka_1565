@@ -19,7 +19,7 @@ def test_boas_vindas_e_um_arquivo_so():
     html = PAGINA.read_text(encoding="utf-8")
     assert "<script src" not in html and "<link" not in html  # no library, no font, no build
     assert "{{" not in html  # nothing left over from the design canvas
-    assert 'const DESTINO_APP = "/operador"' in html
+    assert 'const DESTINO_APP = "/hoje"' in html
     for valor in ('"normal"', '"em_construcao"', '"fora"'):
         assert valor in html  # the three states of the routes beat
     for n in range(1, 7):

@@ -212,10 +212,10 @@ async def test_postgres_guarda_chamados_e_decisoes_entre_reinicios():
     await b.close()
 
 
-async def test_raiz_leva_para_o_operador(make_client):
+async def test_raiz_leva_para_a_boas_vindas(make_client):
     client, _ = make_client()
     r = await client.get("/", follow_redirects=False)
-    assert r.status_code == 307 and r.headers["location"] == "/chamados"
+    assert r.status_code == 307 and r.headers["location"] == "/boas-vindas"
 
 
 # ---------- connection test used by the Chamados page ----------
