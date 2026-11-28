@@ -307,7 +307,6 @@ main{position:relative;overflow:hidden}
     <button class="tab" data-v="mapa" data-tip="Mapa" onclick="ir('mapa')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3 3 6v15l6-3 6 3 6-3V3l-6 3-6-3z"/><path d="M9 3v15M15 6v15"/></svg><span class="lbl">Mapa</span></button>
     <button class="tab" data-v="dado" data-tip="Como nasce o dado" onclick="ir('dado')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l3-8 5 16 3-8h5"/></svg><span class="lbl">Como nasce o dado</span></button>
     <div class="navhist" id="navHist">
-      <button class="novo" id="btnNova"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Nova conversa</button>
       <h3>Conversas</h3>
       <div class="lista" id="listaConv"></div>
     </div>
@@ -762,7 +761,6 @@ function apagarConv(id){HIST=HIST.filter(c=>c.id!==id);salvar();if(CV&&CV.id===i
 function registrar(c,h,t,titulo){if(!CV){CV={id:String(Date.now()),titulo:(titulo||'Conversa').slice(0,48),msgs:[],ts:Date.now()};HIST.unshift(CV)}
   CV.msgs.push({c,h,t});CV.ult=ULT;CV.ts=Date.now();HIST=[CV,...HIST.filter(x=>x!==CV)];salvar();listarConv()}
 $('btnNovaTopo').onclick=novaConversa;
-$('btnNova').onclick=()=>ir('chat',novaConversa);
 /* barra lateral expansível (lembra a escolha neste navegador) */
 function navAberta(x){$('nav').classList.toggle('aberta',x);$('app').classList.toggle('nav-aberta',x);try{localStorage.setItem('onp_nav',x?'1':'0')}catch(_){}setTimeout(()=>{try{map&&map.invalidateSize()}catch(_){}},260)}
 $('btnNav').onclick=()=>navAberta(false);$('navAbrir').onclick=()=>navAberta(true);
