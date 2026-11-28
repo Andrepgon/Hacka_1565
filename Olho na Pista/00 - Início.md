@@ -1,18 +1,21 @@
 ---
 tags: [olho-na-pista, moc]
-status: ideia em definição
+status: em construção (ver Registro do João)
 data: 2026-11-28
 evento: Builders Day Rio (1565 + Taicor)
 ---
 
 # Olho na Pista
 
-> [!abstract] Em uma frase
-> O ônibus sente o buraco, um agente abre o chamado, outro decide em que dia a Prefeitura conserta (respeitando o prazo) e um terceiro monta a rota da equipe. A Prefeitura aprova cada passo.
+> [!abstract] Em uma frase (o que existe no código)
+> O ônibus sente o problema, o **agente de percepção** grava uma ocorrência, o **agente de julgamento** decide (abre chamado, manda para o operador ou descarta) e os **próximos ônibus conferem se o reparo durou**, fechando ou reabrindo o chamado.
+
+> [!warning] Estado em 28/11, 14h
+> Implementados: percepção (pré-dado) e julgamento + verificação (pós-dado). **Planejador e Roteirizador são só desenho**, não estão no código. Registro completo: [[Registro do João (pós-dado, pesquisa e repo)]].
 
 Nome provisório. Usuário principal: **a Prefeitura do Rio** (Secretaria Municipal de Conservação, a Seconserva). O cidadão e a frota de ônibus são as fontes dos chamados.
 
-## Os três agentes
+## Os três agentes (desenho original; ver o aviso acima)
 
 | Agente | Pergunta que responde | Quem aprova |
 |---|---|---|
@@ -35,6 +38,7 @@ Nome provisório. Usuário principal: **a Prefeitura do Rio** (Secretaria Munici
 
 **Pós-dado**
 - [[Estado do código do pós-dado]]
+- [[Registro do João (pós-dado, pesquisa e repo)]]
 
 **Produto**
 - [[01 - Problema e usuário]]

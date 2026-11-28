@@ -15,6 +15,16 @@ alagamento, lixo, árvore caída, semáforo apagado) e o sistema entrega isso à
   Evidências: `Olho na Pista/Pré-dado/Tabelas de evidência (capturas e eventos_sinal).md`.
 - Glossário: `Olho na Pista/CONTEXT.md`. Esquemática: `Olho na Pista/Pré-dado/00 - Nascimento do dado.md`.
 
+## Estado em 28/11, 14h (leia antes de mexer)
+
+- **Deploys:** Railway (backend + `/operador`) e Vercel (site, pasta `V1_Site/site/`) publicam a partir da `main`
+  sozinhos. Cada push vai para produção: rode os testes antes.
+- **Agentes implementados:** percepção (pré-dado) e julgamento + verificação pelos ônibus (pós-dado). Planejador e
+  Roteirizador do cofre **não existem no código**.
+- **Site:** um dono só (André). Fonte única `V1_Site/site/`; não regenere a partir dos zips.
+- **Registro do que foi feito e por quê:** `Olho na Pista/Hackathon/Registro do João (pós-dado, pesquisa e repo).md`.
+- **Para quem avalia:** o topo do `README.md` liga cada critério à evidência.
+
 ## Regras
 
 1. `docs/CONTRATO.md` manda (stack, eventos SSE, contrato de ferramenta).
@@ -30,7 +40,7 @@ alagamento, lixo, árvore caída, semáforo apagado) e o sistema entrega isso à
 ```bash
 cd backend && uv sync && uv run pytest -q && uv run ruff check .
 uv run python -m app.pre_dado.cli --dias 3          # simula 3 dias no terminal
-LLM_FAKE=1 uv run uvicorn app.main:app --port 8000  # API em /api/pre-dado/*
+LLM_FAKE=1 uv run uvicorn app.main:app --port 8000  # API em /api/pre-dado/* e /api/pos-dado/*; tela em /operador
 ```
 
 Padrões e receitas: base `hackathon-base` (abra o Claude Code com `--add-dir` nela).
