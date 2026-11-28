@@ -12,6 +12,12 @@
       "runtimeExecutable": "python",
       "runtimeArgs": ["-m", "http.server", "8766", "--bind", "127.0.0.1", "--directory", "V1_Site/site"],
       "port": 8766
+    },
+    {
+      "name": "desenhos",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8767", "--bind", "127.0.0.1", "--directory", "design/claude-design"],
+      "port": 8767
     }
   ]
 }

@@ -1,14 +1,18 @@
 # Desenhos do Claude Design
 
-Fonte dos canvases de desenho das telas novas. Decisões e links em
+Desenhos das telas novas. Decisões e contexto em
 `Olho na Pista/Hackathon/Decisões de produto (telas e agentes).md`.
 
-- Cada pasta é um canvas: `canvas.json` (as pranchas e suas posições) e um `.dc.html` por prancha.
-- Os `.dc.html` são a fonte do canvas, não páginas prontas: não abrem sozinhos no navegador, e as imagens
-  (`/_blob/...`) só existem dentro do artefato. Para ver o desenho renderizado, abra o link do artefato.
-- Servem de referência para construir a tela: medidas, cores, textos e a ordem dos blocos estão no HTML.
-- São **desenho**, não código de produção. Os números são exemplos coerentes com o que o backend produz.
+**Para ver:** dê dois cliques no `.html` da tela. É um arquivo único, com as imagens embutidas, e mostra todas as
+pranchas do canvas uma abaixo da outra. São **desenho**, não a tela funcionando: os números são exemplos
+coerentes com o que o backend produz.
 
-| Pasta | Tela | Artefato |
+| Arquivo | Tela | Pranchas |
 |---|---|---|
-| `na-rua/` | Na rua: `Main` (replay às 09:05), `Descarte` (o agente descarta um sinal), `FimDoDia` (placar) | https://claude.ai/artifact/FBXb9YkqeFfPohwkGgv7FG |
+| `na-rua.html` | Na rua | replay às 09:05 (estado principal), o agente descarta um sinal, placar do fim do dia |
+
+As pastas com o mesmo nome (`na-rua/`) guardam a fonte do canvas (`canvas.json` e um `.dc.html` por prancha).
+Servem para regerar o HTML ou republicar o canvas; não abrem sozinhas no navegador.
+
+Para servir a pasta localmente: `python -m http.server 8767 --directory design/claude-design` (configuração
+`desenhos` em `.claude/launch.json`).

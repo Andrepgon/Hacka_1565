@@ -42,26 +42,25 @@ desenho antigo de [[Tickets do time]] e [[Escopo do MVP e cortes]] no que confli
 | Frente | O que entra | Dono |
 |---|---|---|
 | 1 | Página de Boas-vindas e tela Hoje | a definir |
-| 2 | Rotas: o agente que calcula as rotas (e a página, junto com a frente 3) | a definir |
-| 3 | Página Rotas | a definir |
+| 2 | Rotas: o agente que calcula as rotas, junto com a página | a definir |
+| 3 | Página Rotas (confirmado: são duas pessoas em Rotas, uma no agente e uma na página) | a definir |
 | 4 | Tela Chamados, com o agente do pós-dado escancarado para o júri | a definir |
 
-> [!warning] A confirmar pelo time
-> Na divisão falada, "Rotas" apareceu em duas frentes (2 e 3) e a tela **Na rua ficou sem dono**. Confirmar se a
-> frente 3 é mesmo a página Rotas ou se era a Na rua. Preencher os nomes na coluna Dono.
+> [!warning] Sem dono
+> A tela **Na rua** não entrou em nenhuma frente. Até alguém assumir, ela continua sendo a cena
+> `V1_Site/site/nascimento/`. Preencher os nomes na coluna Dono.
 
 ## Desenhos (Claude Design)
 
-Os links são privados: quem criou precisa compartilhar pelo menu Share da página para o resto do time abrir.
-Os arquivos-fonte ficam em `design/claude-design/`, para qualquer pessoa (ou o Claude de cada um) ler o desenho
-direto do repositório. Eles não abrem sozinhos no navegador: são a fonte do canvas, e as imagens apontam para o
-artefato.
+Cada desenho está no repositório como **um HTML único que abre com dois cliques** (imagens embutidas, sem
+servidor), em `design/claude-design/`. É desenho para construir em cima, não a tela funcionando. O link do canvas
+original é privado: só abre para o resto do time se quem criou compartilhar pelo menu Share.
 
-| Tela | Link | Fonte no repositório |
+| Tela | HTML no repositório | Canvas original |
 |---|---|---|
-| Na rua (estado principal, descarte de um sinal, placar do fim do dia) | https://claude.ai/artifact/FBXb9YkqeFfPohwkGgv7FG | `design/claude-design/na-rua/` |
-| Hoje, Chamados e Rotas | em produção; o link entra aqui quando ficar pronto | `design/claude-design/gestao/` |
-| Mapa do que existe hoje (fluxo, agentes, telas, duplicações) | https://claude.ai/artifact/F3hEAWgazBWHebPySgM9pe | — |
+| Na rua (estado principal, descarte de um sinal, placar do fim do dia) | `design/claude-design/na-rua.html` | https://claude.ai/artifact/FBXb9YkqeFfPohwkGgv7FG |
+| Hoje, Chamados e Rotas | em produção; entra aqui quando ficar pronto | — |
+| Mapa do que existe hoje (fluxo, agentes, telas, duplicações) | — | https://claude.ai/artifact/F3hEAWgazBWHebPySgM9pe |
 
 ## Recomendações ainda não confirmadas pelo time
 
