@@ -124,8 +124,9 @@ descontam feriados.
 ## Deploy
 
 - **Site (mapa e chat):** https://olho-na-pista.vercel.app/
+- **Boas-vindas (o produto em seis batidas, ilustração):** https://app-production-58520846.up.railway.app/boas-vindas
+  (a raiz do Railway leva para ela; o botão final abre a tela Hoje)
 - **Chamados (agente do pós-dado):** https://app-production-58520846.up.railway.app/chamados
-  (a raiz do Railway leva para ela)
 
 Estado de produção: LLM real (`gpt-5.5`) decide no pós-dado e os dados ficam em Postgres. Ônibus, câmera,
 acelerômetro e chamados do 1746 são **SIMULADOS** (selo na tela).
