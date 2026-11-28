@@ -525,7 +525,7 @@ function desenhar(){lay.clearLayers();const z=map.getZoom();
     const n=new Array(D.B.length).fill(0),at=new Array(D.B.length).fill(0);
     atual.forEach(p=>{n[p[6]]++;if(D.ST[p[3]]!=='sumiu')at[p[6]]++});const mx=Math.max(1,...n);
     n.forEach((v,i)=>{if(!v)return;const B=D.B[i];
-      L.circleMarker([B[2],B[3]],{radius:5+26*Math.sqrt(v/mx),color:'#fff',weight:1.5,fillColor:corAP[B[1]],fillOpacity:.72})
+      L.circleMarker([B[2],B[3]],{radius:2.5+9*Math.sqrt(v/mx),color:'#fff',weight:1,fillColor:corAP[B[1]],fillOpacity:.72})
        .bindTooltip(B[0]+': '+fmt(v),{direction:'top'}).on('click',e=>{L.DomEvent.stopPropagation(e);fichaBairro(i)}).addTo(lay)});
     legenda(Object.entries({'AP1 Centro':corAP[1],'AP2 Sul':corAP[2],'AP3 Norte':corAP[3],'AP4 Barra':corAP[4],'AP5 Oeste':corAP[5]}));
     $('zhint').textContent='Clique num bairro para ver o resumo';
@@ -537,7 +537,7 @@ function desenhar(){lay.clearLayers();const z=map.getZoom();
   }else{
     const bd=map.getBounds();let n=0;
     for(const p of atual){if(!bd.contains([p[0],p[1]]))continue;if(++n>5000)break;
-      L.circleMarker([p[0],p[1]],{radius:z>=15?6:4,color:'#fff',weight:1,fillColor:COR_ST[D.ST[p[3]]],fillOpacity:.92})
+      L.circleMarker([p[0],p[1]],{radius:z>=15?3:1.8,color:'#fff',weight:.6,fillColor:COR_ST[D.ST[p[3]]],fillOpacity:.92})
        .on('click',e=>{L.DomEvent.stopPropagation(e);fichaPonto(p)}).addTo(lay)}
     legenda([['Nova',COR_ST.nova],['Persistente',COR_ST.persistente],['Sumiu',COR_ST.sumiu]]);
     $('zhint').textContent=n>5000?'Muitos pontos: aproxime ou filtre para ver todos':fmt(n)+' ocorrências nesta área. Posições aproximadas';

@@ -2,7 +2,17 @@ import json, os, sqlite3
 AQUI=os.path.dirname(os.path.abspath(__file__)); os.chdir(AQUI)
 V="../mvp1746/static/vendor/"
 c=sqlite3.connect("../mvp1746/base1746.db")
-B=list(c.execute("select nome,ap,lat,lon from bairros order by id")); bi={b[0]:i for i,b in enumerate(B)}
+B=list(c.execute("select nome,ap,lat,lon from bairros order by id"))
+# centro da bolha = a ocorrência (em terra) mais próxima da média do bairro, para a bolha nunca cair no mar
+_pts={}
+for n,la,lo in c.execute("select bairro,lat,lon from ocorrencias"): _pts.setdefault(n,[]).append((la,lo))
+def _centro(b):
+    p=_pts.get(b[0])
+    if not p: return b
+    ml=sum(x[0] for x in p)/len(p); mo=sum(x[1] for x in p)/len(p)
+    la,lo=min(p,key=lambda x:(x[0]-ml)**2+(x[1]-mo)**2)
+    return (b[0],b[1],la,lo)
+B=[_centro(b) for b in B]; bi={b[0]:i for i,b in enumerate(B)}
 rows=c.execute("select lat,lon,subtipo,categoria,orgao_sugerido,status,fontes,score,bairro,substr(primeira_vez_em,1,7),raio_m,passagens_total,passagens_com_sinal,substr(primeira_vez_em,1,10),substr(ultima_vez_em,1,10) from ocorrencias").fetchall()
 SUB=sorted({(r[2],r[3],r[4]) for r in rows}); si={s:i for i,s in enumerate(SUB)}
 CAT=[k for k,_ in sorted(((x,sum(1 for r in rows if r[3]==x)) for x in {r[3] for r in rows}),key=lambda t:-t[1])]
