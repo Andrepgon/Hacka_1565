@@ -1,0 +1,31 @@
+# Price per model in USD per 1M tokens.
+# CHECK THESE ON THE PROVIDER'S PRICING PAGE BEFORE THE EVENT and update the date.
+# Model names are matched exactly, then by the longest prefix
+# (so "gpt-5.5-2026-10-01" uses "gpt-5.5"). Unknown models use "default".
+#
+# checked: 2026-11 (placeholders, confirm before use)
+
+models:
+  gpt-5.5:
+    input: 1.25
+    cached_input: 0.125
+    output: 10.0
+  gpt-5.4-mini:
+    input: 0.25
+    cached_input: 0.025
+    output: 2.0
+  text-embedding-3-small:
+    input: 0.02
+    output: 0.0
+  text-embedding-3-large:
+    input: 0.13
+    output: 0.0
+  # Conservative price for any model missing above (better to overestimate).
+  default:
+    input: 2.5
+    cached_input: 0.25
+    output: 15.0
+
+# Fee per tool call, in USD per call (10 USD per 1000 calls = 0.01).
+tool_fees:
+  web_search: 0.01

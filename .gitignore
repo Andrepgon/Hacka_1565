@@ -2,3 +2,42 @@
 .obsidian/workspace-mobile.json
 .trash/
 .DS_Store
+
+# secrets (keep only the example)
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# node / front
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
+coverage/
+
+# python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# local data
+*.sqlite
+*.sqlite3
+*.db
+
+# os / editors
+Thumbs.db
+.idea/
+
+# claude code (personal)
+.claude/settings.local.json
+
+# worktrees and scratch
+.scratch/tmp/

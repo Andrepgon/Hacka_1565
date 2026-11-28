@@ -1,0 +1,50 @@
+# Local run of the same image used on Railway.
+#   docker compose -f deploy/compose.yaml up --build             # app only
+#   docker compose -f deploy/compose.yaml --profile db up --build # app + local Postgres/pgvector
+# Run from the folder with backend/ and front/ (the product root; templates/ inside the
+# knowledge base). Variables come from ../.env relative to deploy/: the product root .env
+# (templates/.env inside the knowledge base).
+name: hackathon-app
+
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      args:
+        VITE_MAPTILER_API_KEY: ${VITE_MAPTILER_API_KEY:-}
+    image: hackathon-app:local
+    env_file:
+      - path: ../.env
+        required: false
+    environment:
+      PORT: "8000"
+      # with --profile db, put in .env: DATABASE_URL=postgresql://app:app@db:5432/app
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+        required: false
+    restart: unless-stopped
+
+  db:
+    profiles: ["db"]
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app   # local dev only
+      POSTGRES_DB: app
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  db-data: {}

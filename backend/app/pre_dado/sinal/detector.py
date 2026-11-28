@@ -1,0 +1,184 @@
+"""Signal detector: finds what departs from the normal of each stretch. No LLM here.
+
+Think of a stretch of road as a chart: X is meters along the route, Y is the signal
+(vertical peak, lateral peak, speed). The normal of the stretch is learned from ordinary
+trips; a pass that leaves that band becomes a signal event (`EventoSinal`).
+"""
+
+import statistics
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+
+from app.pre_dado.models import Amostra, EventoSinal, Viagem
+
+
+@dataclass(frozen=True)
+class Limiares:
+    celula_m: float = 20.0  # the route is cut into cells of this size
+    impacto_min_g: float = 0.45  # floor for a vertical impact
+    desvio_min_g: float = 0.35  # floor for a lateral swerve
+    fator_sobre_normal: float = 1.5  # a peak must also beat the stretch's p95 by this factor
+    velocidade_min_kmh: float = 15.0  # below it a vertical peak is braking or a speed bump
+    raio_lombada_m: float = 15.0
+    lentidao_razao: float = 0.4  # slow = below 40% of the stretch's usual speed
+    lentidao_min_m: float = 40.0
+    velocidade_normal_min_kmh: float = 15.0  # stretches that are always slow are not judged
+    raio_semaforo_m: float = 40.0  # slowness this close to a traffic light is expected
+    parada_kmh: float = 3.0
+    raio_parada_m: float = 25.0
+    semaforo_min_passagens: int = 6
+    semaforo_taxa_normal_min: float = 0.25
+
+
+@dataclass
+class NormalDoTrecho:
+    """What an ordinary day looks like, per cell of the route and per traffic light."""
+
+    celula_m: float
+    velocidade_p50: dict[int, float] = field(default_factory=dict)
+    vertical_p95: dict[int, float] = field(default_factory=dict)
+    lateral_p95: dict[int, float] = field(default_factory=dict)
+    taxa_parada: dict[int, float] = field(default_factory=dict)  # traffic light index -> share of passes that stop
+
+    def celula(self, posicao_m: float) -> int:
+        return int(posicao_m // self.celula_m)
+
+
+def _p95(values: list[float]) -> float:
+    ordered = sorted(values)
+    return ordered[min(len(ordered) - 1, int(0.95 * len(ordered)))]
+
+
+def parou_no_semaforo(viagem: Viagem, posicao_semaforo: float, lim: Limiares) -> bool:
+    return any(
+        abs(a.posicao_m - posicao_semaforo) <= lim.raio_parada_m and a.velocidade_kmh < lim.parada_kmh
+        for a in viagem.amostras
+    )
+
+
+def passou_por(viagem: Viagem, posicao_m: float) -> bool:
+    return bool(viagem.amostras) and viagem.amostras[0].posicao_m <= posicao_m <= viagem.amostras[-1].posicao_m
+
+
+def aprender_normal(viagens: list[Viagem], semaforos_m: list[float], lim: Limiares = Limiares()) -> NormalDoTrecho:
+    """Learn the normal band from ordinary trips (history without the problems of today)."""
+    normal = NormalDoTrecho(celula_m=lim.celula_m)
+    vel: dict[int, list[float]] = {}
+    ver: dict[int, list[float]] = {}
+    lat: dict[int, list[float]] = {}
+    for viagem in viagens:
+        for a in viagem.amostras:
+            c = normal.celula(a.posicao_m)
+            vel.setdefault(c, []).append(a.velocidade_kmh)
+            ver.setdefault(c, []).append(a.pico_vertical_g)
+            lat.setdefault(c, []).append(a.pico_lateral_g)
+    normal.velocidade_p50 = {c: statistics.median(v) for c, v in vel.items()}
+    normal.vertical_p95 = {c: _p95(v) for c, v in ver.items()}
+    normal.lateral_p95 = {c: _p95(v) for c, v in lat.items()}
+    for i, pos in enumerate(semaforos_m):
+        passes = [v for v in viagens if passou_por(v, pos)]
+        if passes:
+            normal.taxa_parada[i] = sum(parou_no_semaforo(v, pos, lim) for v in passes) / len(passes)
+    return normal
+
+
+def _janela(amostras: list[Amostra], i: int, antes: int = 3, depois: int = 3) -> list[dict]:
+    return [
+        {"t": a.t, "posicao_m": a.posicao_m, "velocidade_kmh": a.velocidade_kmh,
+         "pico_vertical_g": a.pico_vertical_g, "pico_lateral_g": a.pico_lateral_g}
+        for a in amostras[max(0, i - antes): i + depois + 1]
+    ]
+
+
+def detectar_eventos(
+    viagem: Viagem,
+    normal: NormalDoTrecho,
+    *,
+    lombadas_conhecidas_m: list[float],
+    semaforos_m: list[float],
+    lim: Limiares = Limiares(),
+) -> list[EventoSinal]:
+    """Signal events of one trip: vertical impacts, lateral swerves and unusual slowness."""
+    eventos: list[EventoSinal] = []
+
+    def novo(tipo: str, a: Amostra, intensidade: float, janela: list[dict]) -> None:
+        eventos.append(
+            EventoSinal(
+                id_evento=f"EVS-{viagem.id_viagem}-{len(eventos):03d}", id_viagem=viagem.id_viagem,
+                id_veiculo=viagem.id_veiculo, id_linha=viagem.id_linha,
+                evento_datahora=viagem.inicio + timedelta(seconds=a.t),
+                latitude=a.latitude, longitude=a.longitude, posicao_m=a.posicao_m,
+                velocidade_kmh=a.velocidade_kmh, evento_tipo=tipo, intensidade_valor=round(intensidade, 3),
+                janela_serie=janela, simulado_indicador=viagem.simulado,
+            )
+        )
+
+    for i, a in enumerate(viagem.amostras):
+        c = normal.celula(a.posicao_m)
+        limite_v = max(lim.impacto_min_g, lim.fator_sobre_normal * normal.vertical_p95.get(c, 0.0))
+        perto_de_lombada = any(abs(a.posicao_m - p) <= lim.raio_lombada_m for p in lombadas_conhecidas_m)
+        if a.pico_vertical_g >= limite_v and a.velocidade_kmh >= lim.velocidade_min_kmh and not perto_de_lombada:
+            novo("impacto_vertical", a, a.pico_vertical_g, _janela(viagem.amostras, i))
+        limite_l = max(lim.desvio_min_g, lim.fator_sobre_normal * normal.lateral_p95.get(c, 0.0))
+        if a.pico_lateral_g >= limite_l:
+            novo("desvio_lateral", a, a.pico_lateral_g, _janela(viagem.amostras, i))
+
+    # Slowness: consecutive cells where this trip ran far below the stretch's usual speed.
+    por_celula: dict[int, list[int]] = {}
+    for i, a in enumerate(viagem.amostras):
+        por_celula.setdefault(normal.celula(a.posicao_m), []).append(i)
+    lentas: list[int] = []
+    for c, idx in sorted(por_celula.items()):
+        usual = normal.velocidade_p50.get(c, 0.0)
+        centro = (c + 0.5) * normal.celula_m
+        if usual < lim.velocidade_normal_min_kmh or any(abs(centro - s) <= lim.raio_semaforo_m for s in semaforos_m):
+            continue
+        media = sum(viagem.amostras[i].velocidade_kmh for i in idx) / len(idx)
+        if media < lim.lentidao_razao * usual:
+            lentas.append(c)
+    trecho: list[int] = []
+    for c in lentas + [None]:  # the sentinel closes the last run
+        if trecho and (c is None or c != trecho[-1] + 1):
+            if len(trecho) * normal.celula_m >= lim.lentidao_min_m:
+                meio = por_celula[trecho[len(trecho) // 2]]
+                i = meio[len(meio) // 2]
+                a = viagem.amostras[i]
+                razao = a.velocidade_kmh / max(normal.velocidade_p50.get(normal.celula(a.posicao_m), 1.0), 1.0)
+                novo("lentidao_anomala", a, razao, _janela(viagem.amostras, i, 5, 5))
+            trecho = []
+        if c is not None:
+            trecho.append(c)
+    return eventos
+
+
+def detectar_semaforos(
+    viagens: list[Viagem],
+    normal: NormalDoTrecho,
+    *,
+    semaforos_m: list[float],
+    dia: datetime,
+    lim: Limiares = Limiares(),
+) -> list[EventoSinal]:
+    """A traffic light where buses usually wait and today nobody stopped: probably dark."""
+    eventos: list[EventoSinal] = []
+    for i, pos in enumerate(semaforos_m):
+        passes = [v for v in viagens if passou_por(v, pos)]
+        if len(passes) < lim.semaforo_min_passagens or normal.taxa_parada.get(i, 0.0) < lim.semaforo_taxa_normal_min:
+            continue
+        if any(parou_no_semaforo(v, pos, lim) for v in passes):
+            continue
+        ultimo = passes[-1]
+        a = min(ultimo.amostras, key=lambda x: abs(x.posicao_m - pos))
+        eventos.append(
+            EventoSinal(
+                id_evento=f"EVS-{dia:%Y%m%d}-SEM{i:02d}", id_viagem="dia", id_veiculo="varios",
+                id_linha=ultimo.id_linha, evento_datahora=ultimo.inicio + timedelta(seconds=a.t),
+                latitude=a.latitude, longitude=a.longitude, posicao_m=pos, velocidade_kmh=a.velocidade_kmh,
+                evento_tipo="semaforo_sem_parada", intensidade_valor=float(len(passes)),
+                janela_serie=[{"passagens": len(passes), "paradas": 0,
+                               "taxa_parada_normal": round(normal.taxa_parada[i], 2),
+                               "veiculos": sorted({v.id_veiculo for v in passes})}],
+                simulado_indicador=all(v.simulado for v in passes),
+            )
+        )
+    return eventos

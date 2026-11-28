@@ -1,0 +1,131 @@
+"""App factory: mounts /api, /health and serves the front build (SPA) at /.
+
+    uv run uvicorn app.main:app --reload            # uses .env / environment
+    LLM_FAKE=1 uv run uvicorn app.main:app --reload # no API key needed
+
+`app` (last line) is built at import time, so `app.main:app` is the target used
+locally and in deploy/Dockerfile. `uvicorn app.main:create_app --factory` also
+works; tests call create_app() with their own settings.
+"""
+
+import logging
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+import httpx
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+
+from app.agent.graph import build_graph
+from app.api.chat import router as chat_router
+from app.api.pre_dado import iniciar_pre_dado, montar_pre_dado
+from app.api.pre_dado import router as pre_dado_router
+from app.cost import Prices
+from app.fake_llm import FakeScript
+from app.llm import ModelConfigError, make_llm, parse_cascade, set_llm
+from app.services import Services
+from app.settings import Settings, get_settings
+from app.pre_dado.db.store import PreDadoStore
+from app.store import ChatStore, MemoryStore, make_store
+from app.tools import builtin as _builtin_tools  # noqa: F401  (registers the built-in tools)
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+logging.getLogger("httpx").setLevel(logging.WARNING)  # its INFO log prints URLs with API keys
+log = logging.getLogger(__name__)
+
+
+def create_app(
+    settings: Settings | None = None,
+    *,
+    store: ChatStore | None = None,
+    prices: Prices | None = None,
+    fake_script: FakeScript | None = None,
+    pre_dado_store: PreDadoStore | None = None,
+) -> FastAPI:
+    """Build the app. Tests inject settings, store, prices and a scripted fake LLM."""
+    settings = settings or get_settings()
+    llm = make_llm(settings, prices=prices, script=fake_script)
+    set_llm(llm)
+    services = Services(
+        settings=settings,
+        llm=llm,
+        store=store or make_store(settings),
+        http=httpx.AsyncClient(timeout=httpx.Timeout(15.0)),
+        graph=build_graph(),
+    )
+    pre_dado = montar_pre_dado(settings, pre_dado_store)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        try:
+            await services.store.init()
+        except Exception as exc:  # e.g. DATABASE_URL unreachable: boot degraded, not dead
+            failed = type(services.store).__name__
+            log.error("store %s failed at boot (%s); falling back to MemoryStore", failed, type(exc).__name__)
+            services.store = MemoryStore()
+            services.store_fallback = f"{failed} failed at boot; using MemoryStore"
+        await iniciar_pre_dado(pre_dado)
+        yield
+        await services.http.aclose()
+        await services.store.close()
+        await pre_dado.store.close()
+
+    app = FastAPI(title="Olho na Pista", lifespan=lifespan)
+    app.state.services = services
+    app.state.pre_dado = pre_dado
+    app.include_router(chat_router, prefix="/api")
+    app.include_router(pre_dado_router, prefix="/api")
+
+    @app.get("/health")
+    async def health():
+        return await health_report(services)
+
+    mount_front(app, Path(settings.front_dist))
+    return app
+
+
+async def health_report(services: Services) -> dict:
+    """'degraded' when something the chat needs is missing; optional pieces only inform."""
+    s = services.settings
+    checks: dict[str, str] = {}
+    if s.llm_fake:
+        checks["llm"] = "fake"
+    elif not s.openai_api_key:
+        checks["llm"] = "missing OPENAI_API_KEY"
+    else:
+        checks["llm"] = "ok"
+    try:
+        for role in ("router", "answer", "embeddings", "web_search"):
+            parse_cascade(s.cascade_for(role), role)
+        checks["models"] = "ok"
+    except ModelConfigError as exc:
+        checks["models"] = str(exc)
+    if services.store_fallback:
+        checks["store"] = services.store_fallback
+    else:
+        checks["store"] = type(services.store).__name__ if await services.store.ping() else "unreachable"
+    checks["maptiler"] = "ok" if s.maptiler_api_key else "not configured (optional)"
+    checks["front"] = "ok" if (Path(s.front_dist) / "index.html").exists() else "not built (optional)"
+
+    required_ok = checks["llm"] in ("ok", "fake") and checks["models"] == "ok" and checks["store"] != "unreachable" and not services.store_fallback
+    return {"status": "ok" if required_ok else "degraded", "checks": checks}
+
+
+def mount_front(app: FastAPI, dist: Path) -> None:
+    """Serve front/dist if it exists: real files as is, any other path -> index.html (SPA)."""
+    index = dist / "index.html"
+    if not index.exists():
+        return
+    root = dist.resolve()
+
+    @app.get("/{path:path}", include_in_schema=False)
+    async def spa(path: str):
+        if path.startswith(("api/", "health")):
+            raise HTTPException(status_code=404)
+        target = (root / path).resolve()
+        if path and target.is_file() and target.is_relative_to(root):
+            return FileResponse(target)
+        return FileResponse(index)
+
+
+app = create_app()
