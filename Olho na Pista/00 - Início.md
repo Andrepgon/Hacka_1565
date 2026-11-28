@@ -26,6 +26,7 @@ Nome provisório. Usuário principal: **a Prefeitura do Rio** (Secretaria Munici
 
 **Pré-dado (frente em construção)**
 - [[00 - Nascimento do dado]] (esquemática)
+- [[Estado do código do pré-dado]]
 - [[Tabelas de evidência (capturas e eventos_sinal)]]
 - [[Onde instalar o acelerômetro (OF 1721-59)]]
 - [[V0 da apresentação do pré-dado]]
