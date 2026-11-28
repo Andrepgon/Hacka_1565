@@ -123,22 +123,16 @@ def motivo_regra(p: dict, posicao: int) -> str:
         partes.append("sem prazo fixo no protocolo")
     if p["viagens_dia"]:
         partes.append(f"passam {_numero(p['viagens_dia'])} viagens de ônibus por dia")
-    abertura = "Primeiro porque" if posicao == 1 else f"Parada {posicao}:"
+    abertura = "Primeiro porque" if posicao == 1 else "Depois porque"
     return f"{abertura} {'; '.join(partes)}."
 
 
 def ordem_regra(paradas: list[dict]) -> list[str]:
-    """Overdue/reopened first, each group by nearest neighbour starting from where the crew is."""
-    lat, lon = BASE["lat"], BASE["lon"]
-    ordem: list[str] = []
-    for grupo in ([p for p in paradas if urgente(p)], [p for p in paradas if not urgente(p)]):
-        resto = sorted(grupo, key=prioridade)
-        while resto:
-            prox = min(resto, key=lambda p: (round(km(lat, lon, p["lat"], p["lon"]), 3), prioridade(p)))
-            ordem.append(prox["chamado_id"])
-            lat, lon = prox["lat"], prox["lon"]
-            resto.remove(prox)
-    return ordem
+    """Overdue/reopened first, then the earliest deadline, then the busiest stretch (more bus trips a day).
+    This is what the city measures (tickets within the deadline); distance only breaks exact ties."""
+    return [p["chamado_id"] for p in sorted(
+        paradas, key=lambda p: (*prioridade(p)[:3], round(km(BASE["lat"], BASE["lon"], p["lat"], p["lon"]), 3),
+                                p["chamado_id"]))]
 
 
 def conferir_rota(ordem: list, paradas: list[dict]) -> list[str]:
@@ -190,7 +184,9 @@ def _parada(ch: Chamado, prot: Protocolo | None, hoje: date) -> dict:
         "ordem": 0, "chamado_id": ch.id, "protocolo_1746": ch.protocolo_1746,
         "servico": prot.servico_oficial if prot else ch.servico,
         "logradouro": ch.logradouro, "bairro": ch.bairro, "lat": ch.lat, "lon": ch.lon,
-        "prazo_em": prazo, "prazo_texto": ch.prazo_texto or (prot.prazo_texto if prot else None),
+        # A ticket opened before the protocol table keeps its own deadline: never mix its date with the new text.
+        "prazo_em": prazo,
+        "prazo_texto": ch.prazo_texto or ("prazo registrado na abertura" if prazo else (prot.prazo_texto if prot else None)),
         "prazo_estourado": bool(ch.prazo_em and ch.prazo_em < hoje), "reaberto": ch.status == "reaberto",
         "viagens_dia": ch.viagens_dia_util, "motivo": "",
     }

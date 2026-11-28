@@ -165,3 +165,15 @@ async def test_pagina_rotas(make_client):
         assert r.status_code == 200
     else:
         assert r.status_code == 404 and "rotas.html" in r.json()["detail"]
+
+
+def test_regra_ordena_por_prazo_antes_da_distancia():
+    from app.rotas.agente import ordem_regra
+
+    def parada(cid, prazo, viagens, lat):
+        return {"chamado_id": cid, "prazo_em": prazo, "prazo_estourado": False, "reaberto": False,
+                "viagens_dia": viagens, "lat": lat, "lon": -43.55537}
+
+    perto_prazo_longo = parada("CH-A", "2026-12-07", 1481, -22.902)
+    longe_prazo_curto = parada("CH-B", "2026-12-02", 731, -22.920)
+    assert ordem_regra([perto_prazo_longo, longe_prazo_curto]) == ["CH-B", "CH-A"]
