@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Olho na Pista — Boas-vindas</title>
+<meta name="description" content="Como o Olho na Pista funciona, em seis batidas. Ilustração; ônibus, sensores e o 1746 são simulados.">
+<style>
+body{margin:0}
+.bv{--navy:#021657;--ciano:#00a0dc;--ambar:#e9a820;--tinta:#1b2430;--tinta2:#5c6b7a;--fundo:#f4f6f8;--borda:#e2e8ee;--out:cubic-bezier(.23,1,.32,1);--inout:cubic-bezier(.77,0,.175,1);min-height:100vh;box-sizing:border-box;display:flex;flex-direction:column;background:var(--fundo);color:var(--tinta);font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI Variable Text','Segoe UI',system-ui,Roboto,sans-serif;font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+.bv *{box-sizing:border-box}
+.bv a{color:inherit}
+
+/* topo */
+.topo{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 28px}
+.marca{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:650;color:var(--navy);letter-spacing:-.01em}
+.marca svg{width:36px;height:36px;display:block}
+.selos{display:flex;gap:8px;align-items:center}
+.selo{display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:999px;font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap}
+.selo-ilu{border:1.5px solid var(--navy);color:var(--navy)}
+.selo-sim{background:var(--ambar);color:var(--tinta)}
+
+/* palco: as batidas ocupam a mesma célula e trocam por opacidade */
+.palco{flex:1;display:grid;align-items:center;width:100%;max-width:1160px;margin:0 auto;padding:0 28px}
+.batida{grid-area:1/1;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);column-gap:40px;row-gap:6px;align-items:center;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s ease,visibility 0s linear .3s}
+[data-beat="1"] .b1,[data-beat="2"] .b2,[data-beat="3"] .b3,[data-beat="4"] .b4,[data-beat="5"] .b5,[data-beat="6"] .b6,[data-beat="7"] .b7{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .5s ease .12s,visibility 0s}
+[data-beat="0"] .batida *,[data-beat="1"] .batida:not(.b1) *,[data-beat="2"] .batida:not(.b2) *,[data-beat="3"] .batida:not(.b3) *,[data-beat="4"] .batida:not(.b4) *,[data-beat="5"] .batida:not(.b5) *,[data-beat="6"] .batida:not(.b6) *,[data-beat="7"] .batida:not(.b7) *{animation:none!important}
+[data-paused="sim"] *{animation-play-state:paused!important}
+
+.texto{grid-column:1/-1;text-align:center;padding:2px 0 6px}
+.passo{margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--tinta2)}
+.texto h2{margin:0;font-size:clamp(27px,3.5vw,46px);line-height:1.08;letter-spacing:-.022em;font-weight:650;color:var(--navy);text-wrap:balance}
+.sub{margin:10px auto 0;max-width:660px;font-size:clamp(15px,1.45vw,19px);line-height:1.4;color:var(--tinta2);text-wrap:balance}
+.cena{display:block;width:100%;height:auto;overflow:visible;font-family:inherit}
+
+/* painel */
+.painel{display:flex;flex-direction:column;gap:12px;width:100%;max-width:400px;justify-self:center}
+.cartao{background:#fff;border:1px solid var(--borda);border-radius:16px;padding:14px 16px;box-shadow:0 1px 2px rgba(27,36,48,.04),0 10px 28px rgba(27,36,48,.06)}
+.cartao-forte{background:var(--navy);border-color:var(--navy);color:#fff}
+.cab{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.rotulo{font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--tinta2)}
+.cartao-forte .rotulo{color:#b9c7d4}
+.valor{font-size:16px;font-weight:650;letter-spacing:-.005em}
+.pilula{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.pilula-ambar{background:var(--ambar);color:var(--tinta)}
+.pilula-ciano{background:#dff3fb;color:#03506e}
+.pilula-obra{display:none;background:#fff4d6;color:#6b4a00;border:1px dashed #c98f12}
+[data-rotas="em_construcao"] .pilula-obra{display:inline-flex}
+.agente{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;height:32px;padding:0 13px;border-radius:999px;background:var(--navy);color:#fff;font-size:13px;font-weight:650}
+.agente i{width:8px;height:8px;border-radius:50%;background:var(--ciano);display:block}
+.grupo{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.item{display:flex;align-items:center;gap:12px;padding:9px 0}
+.item + .item{border-top:1px solid #eef2f5}
+.ponto{flex:none;width:12px;height:12px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1.5px var(--borda)}
+.ponto-acc{background:var(--ciano)}
+.ponto-cam{background:var(--ambar)}
+.item b{display:block;font-size:15px;font-weight:650}
+.item span{display:block;font-size:13.5px;color:var(--tinta2)}
+.par{display:flex;align-items:baseline;justify-content:space-between;gap:14px;padding:8px 0}
+.par + .par{border-top:1px solid #eef2f5}
+.par span{font-size:13.5px;color:var(--tinta2)}
+.par b{font-size:15px;font-weight:650;text-align:right}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:999px;background:#fff;border:1px solid var(--borda);font-size:13.5px;font-weight:600}
+.seta{display:block;width:20px;height:20px;margin:0 0 0 22px;color:var(--tinta2)}
+.celulas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+.celulas span{display:block;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--tinta2)}
+.celulas b{display:block;font-size:15px;font-weight:650}
+.mono{font-family:ui-monospace,'SF Mono','Cascadia Mono',Consolas,monospace;font-size:13.5px!important}
+.duvida{padding:11px 14px;border:1.5px dashed #b7c3cf;border-radius:14px;font-size:14px;color:var(--tinta2)}
+.duvida b{color:var(--tinta);font-weight:650}
+.desfecho{display:flex;align-items:center;gap:12px}
+.desfecho svg{flex:none;width:34px;height:34px}
+.desfecho b{display:block;font-size:16px;font-weight:650}
+.desfecho span{display:block;font-size:13.5px;color:var(--tinta2)}
+.apagado{background:transparent;box-shadow:none;border-style:dashed;border-color:#b7c3cf}
+.grafico{display:block;width:100%;height:auto}
+
+/* desenho */
+.rua-topo{fill:#dbe2e9}.rua-lado-e{fill:#c2ccd6}.rua-lado-d{fill:#b3bec9}
+.rua-faixa{stroke:#fff;stroke-width:3;stroke-linecap:round;opacity:.9}
+.buraco-borda{fill:#8d9aa7}.buraco-fundo{fill:#1b2430}
+.remendo{fill:#9fabb7}
+.bus-sombra{fill:rgba(27,36,48,.2)}
+.bus-teto{fill:#fff;stroke:#c9d3dd;stroke-width:1;stroke-linejoin:round}
+.bus-ar{fill:#e9eef3}
+.bus-lado{fill:#f3f6f9;stroke:#c9d3dd;stroke-width:1}
+.bus-frente{fill:#e4eaf0;stroke:#c9d3dd;stroke-width:1}
+.bus-vidro{fill:#021657}
+.bus-montante{fill:#f3f6f9}
+.bus-faixa{fill:#00a0dc}
+.bus-roda{fill:#1b2430}.bus-calota{fill:#aab6c2}
+.bus-farol{fill:#e9a820}.bus-parachoque{fill:#aab6c2}
+.sensor{stroke:#fff;stroke-width:2}.sensor-acc{fill:#00a0dc}.sensor-cam{fill:#e9a820}
+.halo{fill:none;stroke-width:2;opacity:.55;transform-box:fill-box;transform-origin:center}
+.halo-acc{stroke:#00a0dc}.halo-cam{stroke:#e9a820}
+.guia{fill:none;stroke:#021657;stroke-width:1.5;stroke-linejoin:round}
+.rot{font-size:22px;font-weight:650;fill:#021657;letter-spacing:-.01em}
+.anel{fill:none;stroke:#e9a820;stroke-width:3;opacity:0;transform-box:fill-box;transform-origin:center}
+.cone-cam{fill:#e9a820;opacity:0}
+.pisca{fill:none;stroke-width:3;opacity:0;transform-box:fill-box;transform-origin:center}
+.pisca-acc{stroke:#00a0dc}.pisca-cam{stroke:#e9a820}
+.pino-corpo{fill:#021657}.pino-miolo{fill:#fff}
+.tag1746{fill:#021657}
+.tag1746-t{font-size:17px;font-weight:700;fill:#fff;letter-spacing:.04em}
+.mapa-chao{fill:#e6ebf0}
+.mapa-rua{stroke:#fff;stroke-width:9;stroke-linecap:round}
+.rota{fill:none;stroke:#00a0dc;stroke-width:6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:0}
+.parada{fill:#021657;stroke:#fff;stroke-width:3}
+.parada-n{font-size:16px;font-weight:700;fill:#fff}
+.cone-base{fill:#b9801a}.cone-corpo{fill:#e9a820}.cone-tira{fill:#fff}
+.g-eixo{stroke:#dfe5ea;stroke-width:1.5}
+.g-limite{stroke:#b7c3cf;stroke-width:1.5;stroke-dasharray:4 5}
+.g-sinal{fill:none;stroke:#00a0dc;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:0}
+.g-pico{fill:#e9a820;stroke:#fff;stroke-width:2.5}
+.q-fundo{fill:#dbe2e9}.q-faixa{stroke:#fff;stroke-width:4;stroke-linecap:round}
+.q-buraco{fill:#1b2430}.q-borda{fill:#8d9aa7}
+.q-mira{fill:none;stroke:#021657;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.q-flash{fill:#fff;opacity:0}
+
+/* movimento: o estado final é o CSS de base; cada animação só descreve de onde vem */
+@keyframes surgir{from{opacity:0;transform:translateY(10px)}}
+@keyframes aparecer{from{opacity:0}}
+@keyframes cair{from{opacity:0;transform:translateY(-20px)}}
+@keyframes tracar{from{stroke-dashoffset:1}}
+@keyframes enche{from{transform:scaleX(0)}}
+@keyframes entra{from{opacity:0;transform:translate(-150px,-75px)}}
+@keyframes avanca{from{transform:translate(0,0)}}
+@keyframes solavanco{0%{transform:translateY(0)}32%{transform:translateY(-10px)}64%{transform:translateY(3px)}100%{transform:translateY(0)}}
+@keyframes olhar{0%{opacity:0}18%{opacity:.3}50%{opacity:.3}100%{opacity:0}}
+@keyframes pulso{from{opacity:.95;transform:scale(.35)}to{opacity:0;transform:scale(1)}}
+@keyframes halo{0%{opacity:0;transform:scale(.55)}45%{opacity:.95}100%{opacity:.55;transform:scale(1)}}
+@keyframes sai{from{opacity:1;transform:translate(160px,80px)}65%{opacity:1}to{opacity:0;transform:translate(300px,150px)}}
+@keyframes passa{from{opacity:0;transform:translate(-150px,-75px)}14%{opacity:1}}
+@keyframes flash{from{opacity:.95}to{opacity:0}}
+.a{animation:surgir .6s var(--out) both}
+.f{animation:aparecer .5s ease both}
+.cai{animation:cair .55s var(--out) both}
+.d1{animation-delay:.1s}.d2{animation-delay:.2s}.d3{animation-delay:.3s}.d5{animation-delay:.5s}.d6{animation-delay:.6s}.d7{animation-delay:.7s}.d8{animation-delay:.8s}.d9{animation-delay:.9s}.d10{animation-delay:1s}.d11{animation-delay:1.1s}.d12{animation-delay:1.2s}.d14{animation-delay:1.4s}.d15{animation-delay:1.5s}.d17{animation-delay:1.7s}.d20{animation-delay:2s}.d22{animation-delay:2.2s}.d24{animation-delay:2.4s}.d26{animation-delay:2.6s}.d27{animation-delay:2.7s}.d29{animation-delay:2.9s}.d30{animation-delay:3s}.d32{animation-delay:3.2s}.d36{animation-delay:3.6s}.d38{animation-delay:3.8s}.d44{animation-delay:4.4s}
+.b1 .bus{animation:entra 2.2s var(--out) .15s both}
+.b1 .halo{animation:halo 1s var(--out) both}
+.b1 .halo-cam{animation-delay:2.2s}.b1 .halo-acc{animation-delay:2.7s}
+.b2 .bus{transform:translate(160px,80px);animation:avanca 3.2s cubic-bezier(.3,.1,.3,1) both}
+.b2 .bus-corpo{animation:solavanco .5s ease-out 1.58s both}
+.b2 .cone-cam{animation:olhar 1.2s ease both}
+.b2 .pisca-cam{animation:pulso .8s var(--out) .45s both}
+.b2 .pisca-acc{animation:pulso .9s var(--out) 1.6s both}
+.b2 .anel1{animation:pulso 1s var(--out) 1.6s both}
+.b2 .anel2{animation:pulso 1.2s var(--out) 1.78s both}
+.b2 .g-sinal{animation:tracar 2.1s linear .5s both}
+.b2 .q-flash{animation:flash .7s ease-out .6s both}
+.b3 .bus-sai{opacity:0;animation:sai 1.7s cubic-bezier(.45,0,.75,.4) both}
+.b3 .anel1{animation:pulso 1.1s var(--out) 1.2s both}
+.b3 .anel2{animation:pulso 1.1s var(--out) 1.7s both}
+.b3 .anel3{animation:pulso 1.1s var(--out) 2.2s both}
+.b5 .rota{animation:tracar 1.9s var(--inout) 1.7s both}
+.b6 .bus{transform:translate(160px,80px);animation:passa 3.2s cubic-bezier(.3,.1,.3,1) 1.3s both}
+.b6 .g-sinal{animation:tracar 2.4s linear 1.5s both}
+
+/* fim */
+.b7{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;row-gap:18px}
+.b7 .logo-g{width:112px;height:112px;display:block}
+.cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 18px;border-radius:999px;background:var(--navy);color:#fff!important;font-size:15px;font-weight:650;text-decoration:none;white-space:nowrap;transition:transform .16s var(--out),background-color .2s ease}
+.cta:active{transform:scale(.97)}
+.cta-g{height:56px;padding:0 28px;font-size:18px}
+.cta svg{width:18px;height:18px;display:block}
+
+/* base: indicador e controles */
+.base{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 24px 0}
+.trilha{display:flex;gap:6px;width:100%;max-width:520px}
+.seg{flex:1;height:32px;padding:14px 0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.seg span{display:block;height:4px;border-radius:2px;background:#d3dbe3;overflow:hidden}
+.seg i{display:block;height:100%;border-radius:2px;background:var(--navy);transform-origin:left center}
+[data-beat="1"] .seg1 i,[data-beat="2"] .seg2 i,[data-beat="3"] .seg3 i,[data-beat="4"] .seg4 i,[data-beat="5"] .seg5 i,[data-beat="6"] .seg6 i{animation:enche 6.6s linear both}
+[data-beat="0"] .seg i,[data-beat="1"] .seg1 ~ .seg i,[data-beat="2"] .seg2 ~ .seg i,[data-beat="3"] .seg3 ~ .seg i,[data-beat="4"] .seg4 ~ .seg i,[data-beat="5"] .seg5 ~ .seg i{transform:scaleX(0)}
+[data-rotas="fora"] .seg5{display:none}
+.seg:focus-visible,.ctl:focus-visible,.cta:focus-visible{outline:2px solid var(--ciano);outline-offset:2px}
+.controles{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+.ctl{display:inline-flex;align-items:center;gap:7px;height:44px;padding:0 15px;border-radius:999px;border:1px solid var(--borda);background:#fff;color:var(--tinta);font:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:transform .16s var(--out),border-color .2s ease}
+.ctl:active{transform:scale(.97)}
+.ctl svg{width:16px;height:16px;display:block}
+.se-pausado{display:none}
+[data-paused="sim"] .se-pausado{display:inline-flex;align-items:center;gap:7px}
+[data-paused="sim"] .se-tocando{display:none}
+.se-tocando{display:inline-flex;align-items:center;gap:7px}
+[data-beat="7"] .so-tocando{display:none}
+.nota{margin:12px auto 18px;max-width:780px;padding:0 24px;text-align:center;font-size:12.5px;line-height:1.5;color:var(--tinta2)}
+.nota b{color:var(--tinta);font-weight:650}
+@media (hover:hover) and (pointer:fine){.ctl:hover{border-color:#b7c3cf}.cta:hover{background:#0a2a7d}}
+
+/* batidas paradas, uma abaixo da outra (prefers-reduced-motion) */
+[data-parado="sim"] *{animation:none!important;transition:none!important}
+[data-parado="sim"] .palco{display:block;padding-top:16px}
+[data-parado="sim"] .batida{opacity:1;visibility:visible;pointer-events:auto;margin:0 0 84px}
+[data-parado="sim"] .trilha,[data-parado="sim"] .ctl{display:none}
+[data-parado="sim"][data-rotas="fora"] .b5{display:none}
+[data-parado="sim"] .seg i{transform:none}
+
+@media (max-width:820px){
+.topo{padding:14px 16px}
+.marca{font-size:15px}.marca svg{width:30px;height:30px}
+.selo{height:26px;padding:0 10px;font-size:10.5px}
+.palco{padding:0 16px;align-items:start}
+.batida{grid-template-columns:minmax(0,1fr);row-gap:12px;align-items:start}
+.painel{max-width:none}
+.base{padding:10px 16px 0}
+.rot{font-size:27px}
+}
+</style>
+</head>
+<body>
+<div class="bv" data-beat="1" data-paused="nao" data-parado="nao" data-rotas="normal">
+
+<svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
+<defs>
+<g id="logo">
+<path fill="rgb(2,22,87)" d="M 419.077 1023.44 C 465.965 971.524 509.959 924.464 564.203 878.837 C 686.111 776.293 834.082 694.525 995.553 684.659 C 1188.55 672.866 1375.02 778.394 1514.27 904.209 C 1555.58 941.272 1594.28 981.151 1630.08 1023.56 L 1630.52 1024.91 C 1627.01 1032.85 1597.6 1065.47 1590.39 1073.21 C 1502.84 1167.24 1399.99 1248.63 1283.5 1303.09 C 1130.06 1374.82 976.274 1385.59 816.959 1325.85 C 684.334 1276.12 565.299 1186.46 468.079 1084.44 C 452.953 1068.57 431.487 1045.36 418.79 1026.75 C 417.857 1025.38 418.39 1025.16 419.077 1023.44 z"></path>
+<path fill="rgb(0,160,220)" d="M 996.117 777.38 C 1017.55 772.473 1031.27 773.458 1052.97 776.263 C 1064.09 797.551 1077.41 831.016 1087.61 854.005 C 1117.92 922.944 1147.48 992.211 1176.27 1061.79 C 1188.36 1090.55 1201.99 1119.17 1213.98 1147.98 C 1219.09 1160.27 1228.48 1180.58 1231.99 1193.2 C 1218.77 1211.35 1209.91 1222.99 1193.89 1238.91 C 1296.7 1204.31 1434.55 1105.55 1505.11 1024.26 C 1511.19 1023.16 1535.93 1023.58 1543.38 1023.5 C 1572.05 1023.19 1601.42 1024.33 1630.08 1023.56 L 1630.52 1024.91 C 1627.01 1032.85 1597.6 1065.47 1590.39 1073.21 C 1502.84 1167.24 1399.99 1248.63 1283.5 1303.09 C 1130.06 1374.82 976.274 1385.59 816.959 1325.85 C 684.334 1276.12 565.299 1186.46 468.079 1084.44 C 452.953 1068.57 431.487 1045.36 418.79 1026.75 C 417.857 1025.38 418.39 1025.16 419.077 1023.44 C 447.186 1025.49 482.891 1022.76 511.765 1023.77 C 518.372 1024.01 536.818 1023.19 542.093 1024.06 C 595.161 1085.63 694.224 1159.84 765.068 1199.37 C 790.585 1213.61 828.834 1228.85 856.34 1238.94 C 845.488 1227.45 823.997 1205.17 816.44 1191.38 C 857.789 1098.6 898.368 1005.47 938.17 912.019 C 957.209 867.717 978.272 822.052 996.117 777.38 z"></path>
+<path fill="rgb(233,168,32)" d="M 995.424 1202.06 C 1013.05 1195.11 1032.6 1194.8 1050.44 1201.19 C 1086.02 1213.92 1107.39 1250.28 1101.22 1287.56 C 1095.05 1324.84 1063.1 1352.37 1025.32 1352.97 C 987.537 1353.56 954.736 1327.05 947.393 1289.99 C 940.051 1252.92 960.268 1215.91 995.424 1202.06 z"></path>
+<path fill="rgb(2,22,87)" d="M 1003.04 1088.8 C 1016.81 1089.05 1030.83 1088.99 1044.63 1089.07 C 1044.37 1124.8 1051.16 1166.28 1050.44 1201.19 C 1032.6 1194.8 1013.05 1195.11 995.424 1202.06 C 995.134 1189.59 996.928 1173.13 997.876 1160.25 L 1003.04 1088.8 z"></path>
+<path fill="rgb(2,22,87)" d="M 1010.79 975.058 L 1036.82 975.012 C 1037.17 989.631 1040.44 1028.38 1040.66 1044.73 C 1040.67 1045.29 1038.8 1045.41 1038.25 1045.47 L 1005.94 1045.24 C 1007.04 1021.81 1008.66 998.413 1010.79 975.058 z"></path>
+<path fill="rgb(2,22,87)" d="M 1014.12 898.208 L 1032.95 898.041 C 1033.06 904.713 1035.77 944.859 1033.71 947.033 C 1026.53 946.998 1019.34 947.023 1012.16 947.106 C 1013.02 931.292 1013.59 914.097 1014.12 898.208 z"></path>
+<path fill="rgb(2,22,87)" d="M 1016.14 839.091 L 1030.29 839.067 C 1030.48 846.421 1031.76 870.791 1030.74 876.93 L 1015.26 876.934 C 1015.35 864.444 1016.03 851.842 1016.14 839.091 z"></path>
+<path fill="rgb(2,22,87)" d="M 1017.96 797.165 C 1019.46 797.209 1027.29 796.917 1027.44 797.859 C 1028.41 804.122 1029.47 819.292 1028.75 824.981 L 1015.96 824.975 C 1016.9 815.702 1017.29 806.5 1017.96 797.165 z"></path>
+<path fill="rgb(255,255,255)" d="M 542.093 1024.06 C 552.648 1014.43 562.201 1004.1 572.433 994.173 C 649.191 919.693 737.318 855.628 837.512 816.674 C 856.79 809.179 873.681 802.549 893.879 797.651 C 757.198 889.888 725.411 1053.54 816.44 1191.38 C 823.997 1205.17 845.488 1227.45 856.34 1238.94 C 828.834 1228.85 790.585 1213.61 765.068 1199.37 C 694.224 1159.84 595.161 1085.63 542.093 1024.06 z"></path>
+<path fill="rgb(255,255,255)" d="M 1153.71 797.07 C 1270.44 831.442 1360.36 890.325 1451.02 971.39 C 1469.93 988.297 1486.66 1007.01 1505.11 1024.26 C 1434.55 1105.55 1296.7 1204.31 1193.89 1238.91 C 1209.91 1222.99 1218.77 1211.35 1231.99 1193.2 C 1274.24 1132.81 1293.97 1060.26 1281.68 986.964 C 1271.51 927.252 1242.03 872.526 1197.76 831.183 C 1183.44 818.012 1169.49 808.388 1153.71 797.07 z"></path>
+</g>
+<g id="rua">
+<polygon class="rua-lado-e" points="-250,-35 310,245 310,259 -250,-21"></polygon>
+<polygon class="rua-lado-d" points="310,245 430,185 430,199 310,259"></polygon>
+<polygon class="rua-topo" points="-130,-95 430,185 310,245 -250,-35"></polygon>
+<line class="rua-faixa" x1="-238" y1="-37" x2="314" y2="239"></line>
+<line class="rua-faixa" x1="-134" y1="-89" x2="418" y2="187"></line>
+</g>
+<g id="buraco">
+<ellipse class="buraco-borda" cx="238" cy="181" rx="27" ry="13.5"></ellipse>
+<ellipse class="buraco-fundo" cx="238" cy="183" rx="21" ry="9.5"></ellipse>
+</g>
+<g id="remendo">
+<ellipse class="remendo" cx="238" cy="181" rx="31" ry="15.5"></ellipse>
+</g>
+<g id="pino">
+<path class="pino-corpo" d="M0,0 C-5,-13 -17,-21 -17,-37 A17,17 0 1 1 17,-37 C17,-21 5,-13 0,0 Z"></path>
+<circle class="pino-miolo" cx="0" cy="-37" r="6.5"></circle>
+</g>
+<g id="onibus">
+<polygon class="bus-sombra" points="-4,4 216,114 156,144 -64,34"></polygon>
+<g transform="translate(-60,30) skewY(26.565)">
+<rect class="bus-lado" x="0" y="-80" width="220" height="70"></rect>
+<rect class="bus-vidro" x="10" y="-72" width="150" height="28" rx="3"></rect>
+<rect class="bus-montante" x="46" y="-72" width="3" height="28"></rect>
+<rect class="bus-montante" x="84" y="-72" width="3" height="28"></rect>
+<rect class="bus-montante" x="122" y="-72" width="3" height="28"></rect>
+<rect class="bus-vidro" x="170" y="-72" width="38" height="54" rx="3"></rect>
+<rect class="bus-montante" x="188" y="-72" width="2" height="54"></rect>
+<rect class="bus-faixa" x="0" y="-38" width="164" height="6"></rect>
+<circle class="bus-roda" cx="45" cy="-12" r="15"></circle>
+<circle class="bus-calota" cx="45" cy="-12" r="6"></circle>
+<circle class="bus-roda" cx="175" cy="-12" r="15"></circle>
+<circle class="bus-calota" cx="175" cy="-12" r="6"></circle>
+</g>
+<g transform="translate(160,140) skewY(-26.565)">
+<rect class="bus-frente" x="0" y="-80" width="60" height="70"></rect>
+<rect class="bus-vidro" x="5" y="-72" width="50" height="30" rx="3"></rect>
+<rect class="bus-faixa" x="0" y="-38" width="60" height="6"></rect>
+<rect class="bus-farol" x="6" y="-27" width="12" height="6" rx="3"></rect>
+<rect class="bus-farol" x="42" y="-27" width="12" height="6" rx="3"></rect>
+<rect class="bus-parachoque" x="0" y="-16" width="60" height="6"></rect>
+</g>
+<polygon class="bus-teto" points="0,-80 220,30 160,60 -60,-50"></polygon>
+<polygon class="bus-ar" points="45,-42.5 135,2.5 105,17.5 15,-27.5"></polygon>
+<circle class="sensor sensor-acc" cx="50" cy="67" r="5"></circle>
+<circle class="sensor sensor-cam" cx="190" cy="53" r="5"></circle>
+</g>
+</defs>
+</svg>
+
+<header class="topo">
+<div class="marca">
+<svg viewBox="324 600 1400 850" aria-hidden="true"><use href="#logo"></use></svg>
+<span>Olho na Pista</span>
+</div>
+<div class="selos">
+<span class="selo selo-ilu">Ilustração</span>
+<span class="selo selo-sim" title="Ônibus, câmera, acelerômetro e o 1746 são simulados nesta demonstração">SIMULADO</span>
+</div>
+</header>
+
+<main class="palco">
+
+<section class="batida b1" aria-label="Batida 1 de 6">
+<div class="texto">
+<p class="passo a">O ônibus</p>
+<h2 class="a d1">O ônibus já roda a cidade todo dia.</h2>
+<p class="sub a d2">Com um acelerômetro e uma câmera frontal, ele também sente a rua.</p>
+</div>
+<svg class="cena" viewBox="-270 -120 720 400" role="img" aria-label="Ônibus em desenho isométrico na pista, com a posição do acelerômetro e da câmera frontal">
+<use href="#rua"></use>
+<use href="#buraco"></use>
+<g class="bus"><use href="#onibus"></use></g>
+<g class="f d22">
+<circle class="halo halo-cam" cx="190" cy="53" r="13"></circle>
+<polyline class="guia" points="190,53 240,-38 256,-38"></polyline>
+<text class="rot" x="264" y="-31">Câmera frontal</text>
+</g>
+<g class="f d27">
+<circle class="halo halo-acc" cx="50" cy="67" r="13"></circle>
+<polyline class="guia" points="50,67 -48,150 -64,150"></polyline>
+<text class="rot" x="-72" y="157" text-anchor="end">Acelerômetro</text>
+</g>
+</svg>
+<div class="painel">
+<div class="cartao a d24">
+<div class="item"><i class="ponto ponto-cam"></i><div><b>Câmera frontal</b><span>Olha a pista à frente.</span></div></div>
+<div class="item"><i class="ponto ponto-acc"></i><div><b>Acelerômetro</b><span>Sente cada solavanco.</span></div></div>
+</div>
+<div class="cartao a d32">
+<div class="cab"><span class="rotulo">Trajeto e viagens por dia</span><span class="pilula pilula-ciano">Reais</span></div>
+<div class="valor">GTFS da SMTR</div>
+</div>
+</div>
+</section>
+
+<section class="batida b2" aria-label="Batida 2 de 6">
+<div class="texto">
+<p class="passo a">O solavanco</p>
+<h2 class="a d1">Bateu no buraco.</h2>
+<p class="sub a d2">O acelerômetro dá o pico. A câmera guarda o quadro.</p>
+</div>
+<svg class="cena" viewBox="-270 -120 720 400" role="img" aria-label="O ônibus passa por cima de um buraco na pista">
+<use href="#rua"></use>
+<use href="#buraco"></use>
+<ellipse class="anel anel1" cx="238" cy="181" rx="48" ry="24"></ellipse>
+<ellipse class="anel anel2" cx="238" cy="181" rx="68" ry="34"></ellipse>
+<g class="bus"><g class="bus-corpo">
+<polygon class="cone-cam" points="190,53 320,170 260,200 190,165"></polygon>
+<use href="#onibus"></use>
+<circle class="pisca pisca-cam" cx="190" cy="53" r="18"></circle>
+<circle class="pisca pisca-acc" cx="50" cy="67" r="18"></circle>
+</g></g>
+</svg>
+<div class="painel">
+<div class="cartao a d6">
+<div class="cab"><span class="rotulo">Câmera frontal</span><span class="pilula pilula-ambar">Quadro capturado</span></div>
+<svg class="grafico" viewBox="0 0 300 96" role="img" aria-label="Quadro da câmera com o buraco no centro">
+<rect class="q-fundo" x="0" y="0" width="300" height="96" rx="8"></rect>
+<line class="q-faixa" x1="60" y1="96" x2="118" y2="0"></line>
+<line class="q-faixa" x1="240" y1="96" x2="182" y2="0"></line>
+<ellipse class="q-borda" cx="150" cy="58" rx="46" ry="16"></ellipse>
+<ellipse class="q-buraco" cx="150" cy="60" rx="37" ry="11"></ellipse>
+<polyline class="q-mira" points="92,46 92,32 108,32"></polyline>
+<polyline class="q-mira" points="208,46 208,32 192,32"></polyline>
+<polyline class="q-mira" points="92,72 92,86 108,86"></polyline>
+<polyline class="q-mira" points="208,72 208,86 192,86"></polyline>
+<rect class="q-flash" x="0" y="0" width="300" height="96" rx="8"></rect>
+</svg>
+</div>
+<div class="cartao a d3">
+<div class="cab"><span class="rotulo">Acelerômetro</span><span class="pilula pilula-ciano a d17">Pico</span></div>
+<svg class="grafico" viewBox="0 0 300 84" role="img" aria-label="Sinal do acelerômetro: quase reto, com um pico no momento do buraco">
+<line class="g-eixo" x1="0" y1="62" x2="300" y2="62"></line>
+<line class="g-limite" x1="0" y1="34" x2="300" y2="34"></line>
+<polyline class="g-sinal" pathLength="1" points="0,62 28,60 56,63 84,61 112,62 140,60 166,62 182,10 194,78 206,54 222,63 250,61 276,62 300,62"></polyline>
+<circle class="g-pico f d17" cx="182" cy="10" r="6"></circle>
+</svg>
+</div>
+</div>
+</section>
+
+<section class="batida b3" aria-label="Batida 3 de 6">
+<div class="texto">
+<p class="passo a">Percepção</p>
+<h2 class="a d1">Vira uma linha no banco.</h2>
+<p class="sub a d2">O agente de percepção junta o sinal, a imagem e a passagem de outros ônibus.</p>
+</div>
+<svg class="cena" viewBox="-270 -120 720 400" role="img" aria-label="O buraco fica marcado com um pino na pista; outros ônibus confirmam o mesmo ponto">
+<use href="#rua"></use>
+<use href="#buraco"></use>
+<ellipse class="anel anel1" cx="238" cy="181" rx="48" ry="24"></ellipse>
+<ellipse class="anel anel2" cx="238" cy="181" rx="48" ry="24"></ellipse>
+<ellipse class="anel anel3" cx="238" cy="181" rx="48" ry="24"></ellipse>
+<g class="bus-sai"><use href="#onibus"></use></g>
+<g transform="translate(238,174)"><g class="cai d9"><use href="#pino"></use></g></g>
+</svg>
+<div class="painel">
+<span class="agente a d3"><i></i>Agente de percepção</span>
+<div class="chips">
+<span class="chip a d10">Sinal</span>
+<span class="chip a d14">Imagem</span>
+<span class="chip a d20">3 ônibus passaram</span>
+</div>
+<svg class="seta f d26" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v13M5 11l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<div class="cartao a d29">
+<div class="cab"><span class="rotulo">Linha gravada no banco</span></div>
+<div class="celulas">
+<div><span>Tipo</span><b>Buraco</b></div>
+<div><span>Evidência</span><b>Sinal e imagem</b></div>
+<div><span>Passagens</span><b>3 ônibus</b></div>
+<div><span>simulado</span><b class="mono">true</b></div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="batida b4" aria-label="Batida 4 de 6">
+<div class="texto">
+<p class="passo a">Julgamento</p>
+<h2 class="a d1">O chamado abre no 1746.</h2>
+<p class="sub a d2">O agente de julgamento descobre o órgão responsável e o prazo. Na dúvida, chama uma pessoa.</p>
+</div>
+<svg class="cena" viewBox="-270 -120 720 400" role="img" aria-label="O ponto do buraco recebe a etiqueta do chamado 1746">
+<use href="#rua"></use>
+<use href="#buraco"></use>
+<g transform="translate(238,174)"><use href="#pino"></use></g>
+<g class="f d29">
+<rect class="tag1746" x="196" y="76" width="84" height="32" rx="16"></rect>
+<text class="tag1746-t" x="238" y="98" text-anchor="middle">1746</text>
+</g>
+</svg>
+<div class="painel">
+<span class="agente a d3"><i></i>Agente de julgamento</span>
+<div class="cartao a d9">
+<div class="par a d10"><span>Órgão responsável</span><b>Seconserva</b></div>
+<div class="par a d15"><span>Prazo</span><b>em dias úteis</b></div>
+</div>
+<div class="cartao cartao-forte a d26">
+<div class="cab"><span class="rotulo">Central 1746</span><span class="pilula pilula-ambar">Simulado</span></div>
+<div class="valor">Chamado aberto</div>
+</div>
+<div class="duvida a d38"><b>Na dúvida?</b> Chama uma pessoa para decidir.</div>
+</div>
+</section>
+
+<section class="batida b5" aria-label="Batida 5 de 6">
+<div class="texto">
+<p class="passo a">Rotas</p>
+<h2 class="a d1">A equipe sai com a rota pronta.</h2>
+<p class="sub a d2">O agente de rotas monta o caminho da equipe daquele órgão.</p>
+</div>
+<svg class="cena" viewBox="-270 -120 720 400" role="img" aria-label="Mapa esquemático com cinco paradas ligadas por uma rota">
+<polygon class="mapa-chao" points="90,-100 450,80 90,260 -270,80"></polygon>
+<line class="mapa-rua" x1="198" y1="-34" x2="-138" y2="134"></line>
+<line class="mapa-rua" x1="318" y1="26" x2="-18" y2="194"></line>
+<line class="mapa-rua" x1="-18" y1="-34" x2="318" y2="134"></line>
+<line class="mapa-rua" x1="-138" y1="26" x2="198" y2="194"></line>
+<polyline class="rota" pathLength="1" points="170,-20 -30,80 90,140 210,80 290,120"></polyline>
+<g transform="translate(170,-20)"><g class="cai d6"><circle class="parada" cx="0" cy="0" r="16"></circle><text class="parada-n" x="0" y="6" text-anchor="middle">1</text></g></g>
+<g transform="translate(-30,80)"><g class="cai d8"><circle class="parada" cx="0" cy="0" r="16"></circle><text class="parada-n" x="0" y="6" text-anchor="middle">2</text></g></g>
+<g transform="translate(90,140)"><g class="cai d10"><circle class="parada" cx="0" cy="0" r="16"></circle><text class="parada-n" x="0" y="6" text-anchor="middle">3</text></g></g>
+<g transform="translate(210,80)"><g class="cai d12"><circle class="parada" cx="0" cy="0" r="16"></circle><text class="parada-n" x="0" y="6" text-anchor="middle">4</text></g></g>
+<g transform="translate(290,120)"><g class="cai d14"><circle class="parada" cx="0" cy="0" r="16"></circle><text class="parada-n" x="0" y="6" text-anchor="middle">5</text></g></g>
+</svg>
+<div class="painel">
+<div class="grupo a d3"><span class="agente"><i></i>Agente de rotas</span><span class="pilula pilula-obra">Em construção</span></div>
+<div class="cartao a d20">
+<div class="cab"><span class="rotulo">Rota da equipe</span></div>
+<div class="par"><span>Paradas</span><b>5, em ordem</b></div>
+<div class="par"><span>Quem vai</span><b>a equipe do órgão</b></div>
+</div>
+</div>
+</section>
+
+<section class="batida b6" aria-label="Batida 6 de 6">
+<div class="texto">
+<p class="passo a">Verificação</p>
+<h2 class="a d1">O próximo ônibus confere o conserto.</h2>
+<p class="sub a d2">Sem solavanco, o chamado fecha. Com solavanco, reabre.</p>
+</div>
+<svg class="cena" viewBox="-270 -120 720 400" role="img" aria-label="O buraco foi tapado e outro ônibus passa pelo mesmo ponto sem solavanco">
+<use href="#rua"></use>
+<use href="#buraco"></use>
+<g class="f d5"><use href="#remendo"></use></g>
+<g class="f d2">
+<ellipse class="cone-base" cx="268" cy="214" rx="12" ry="6"></ellipse>
+<polygon class="cone-corpo" points="260,213 276,213 270,186 266,186"></polygon>
+<polygon class="cone-tira" points="262.4,202 273.6,202 272.4,196 263.6,196"></polygon>
+</g>
+<g class="bus"><use href="#onibus"></use></g>
+</svg>
+<div class="painel">
+<div class="cartao a d36">
+<div class="desfecho">
+<svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="17" fill="#021657"></circle><path d="M10 17.5l4.6 4.6L24 12.6" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<div><b>Chamado fechado</b><span>Passou sem solavanco.</span></div>
+</div>
+<svg class="grafico" viewBox="0 0 300 40" role="img" aria-label="Sinal do acelerômetro quase reto, sem pico" style="margin-top: 10px">
+<line class="g-eixo" x1="0" y1="24" x2="300" y2="24"></line>
+<polyline class="g-sinal" pathLength="1" points="0,24 30,22 60,25 90,23 120,24 150,22 180,25 210,23 240,24 270,22 300,24"></polyline>
+</svg>
+</div>
+<div class="cartao apagado a d44">
+<div class="desfecho">
+<svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="16" fill="none" stroke="#5c6b7a" stroke-width="2"></circle><path d="M11 17a6 6 0 1 1 2 4.5M11 23v-4h4" fill="none" stroke="#5c6b7a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+<div><b>Chamado reaberto</b><span>Se o solavanco continua.</span></div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="batida b7" aria-label="Fim">
+<svg class="logo-g a" viewBox="324 600 1400 850" role="img" aria-label="Olho na Pista"><use href="#logo"></use></svg>
+<div class="texto">
+<h2 class="a d1">O ônibus já passa por lá. Agora ele avisa.</h2>
+<p class="sub a d2">Veja um dia inteiro da operação, do solavanco ao chamado fechado.</p>
+</div>
+<a class="cta cta-g a d3" data-cta href="/operador">Ver o dia de hoje<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4 9h10M10 5l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
+</section>
+
+</main>
+
+<div class="base">
+<div class="trilha" role="group" aria-label="Batidas da animação">
+<button type="button" class="seg seg1" data-ir="1" aria-label="Ir para a batida 1: o ônibus"><span><i></i></span></button>
+<button type="button" class="seg seg2" data-ir="2" aria-label="Ir para a batida 2: o solavanco"><span><i></i></span></button>
+<button type="button" class="seg seg3" data-ir="3" aria-label="Ir para a batida 3: percepção"><span><i></i></span></button>
+<button type="button" class="seg seg4" data-ir="4" aria-label="Ir para a batida 4: julgamento"><span><i></i></span></button>
+<button type="button" class="seg seg5" data-ir="5" aria-label="Ir para a batida 5: rotas"><span><i></i></span></button>
+<button type="button" class="seg seg6" data-ir="6" aria-label="Ir para a batida 6: verificação"><span><i></i></span></button>
+</div>
+<div class="controles">
+<button type="button" class="ctl so-tocando" data-act="pausa">
+<span class="se-tocando"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3v10M11 3v10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path></svg>Pausar</span>
+<span class="se-pausado"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l8 5-8 5z" fill="currentColor"></path></svg>Continuar</span>
+</button>
+<button type="button" class="ctl so-tocando" data-act="pular"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l7 5-7 5zM13 3v10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>Pular</button>
+<button type="button" class="ctl" data-act="denovo"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.5v3h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>Ver de novo</button>
+<a class="cta" data-cta href="/operador">Ver o dia de hoje</a>
+</div>
+</div>
+
+<p class="nota"><b>Ilustração.</b> Ônibus, câmera, acelerômetro e o 1746 são <b>simulados</b> nesta demonstração. O trajeto e as viagens por dia são reais (GTFS da SMTR).</p>
+
+</div>
+<script>
+// ---- Troque aqui -----------------------------------------------------------
+// Para onde vai o botão "Ver o dia de hoje".
+const DESTINO_APP = "/operador";
+// A batida 5 (agente de rotas): "normal" | "em_construcao" | "fora".
+//   "em_construcao" mostra o rótulo "Em construção" na batida;
+//   "fora" tira a batida e o indicador passa a ter cinco.
+const BATIDA_ROTAS = "em_construcao";
+// Quanto dura cada batida, em milissegundos (o CSS do indicador usa o mesmo valor).
+const DURACAO_MS = 6600;
+// ---------------------------------------------------------------------------
+
+(function () {
+  var raiz = document.querySelector(".bv");
+  var FIM = 7;
+  var ordem = BATIDA_ROTAS === "fora" ? [1, 2, 3, 4, 6] : [1, 2, 3, 4, 5, 6];
+  var atual = 1, pausado = false, pausaAutomatica = false, timer = null, t0 = 0, resta = DURACAO_MS;
+
+  raiz.setAttribute("data-rotas", BATIDA_ROTAS);
+  document.querySelectorAll("[data-cta]").forEach(function (a) { a.setAttribute("href", DESTINO_APP); });
+
+  var qs = new URLSearchParams(location.search);
+  var reduz = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduz || qs.get("parado") === "1") {
+    // Sem movimento: as batidas ficam paradas, uma abaixo da outra.
+    raiz.setAttribute("data-parado", "sim");
+    return;
+  }
+
+  function armar(ms) {
+    clearTimeout(timer);
+    resta = ms;
+    t0 = performance.now();
+    timer = setTimeout(proxima, ms);
+  }
+  function marcarPausa(v) {
+    pausado = v;
+    raiz.setAttribute("data-paused", v ? "sim" : "nao");
+  }
+  function mostrar(n) {
+    atual = n;
+    marcarPausa(false);
+    raiz.setAttribute("data-beat", String(n));
+    if (n === FIM) clearTimeout(timer); else armar(DURACAO_MS);
+  }
+  function ir(n) {
+    if (n === atual) {
+      // Mesma batida: zera e volta, para as animações recomeçarem.
+      raiz.setAttribute("data-beat", "0");
+      void raiz.offsetWidth;
+    }
+    mostrar(n);
+  }
+  function proxima() {
+    var i = ordem.indexOf(atual);
+    mostrar(i < 0 || i === ordem.length - 1 ? FIM : ordem[i + 1]);
+  }
+  function pausar() {
+    if (pausado || atual === FIM) return;
+    clearTimeout(timer);
+    resta = Math.max(0, resta - (performance.now() - t0));
+    marcarPausa(true);
+  }
+  function continuar() {
+    if (!pausado) return;
+    marcarPausa(false);
+    armar(resta);
+  }
+
+  raiz.addEventListener("click", function (ev) {
+    var alvo = ev.target.closest("[data-ir],[data-act]");
+    if (!alvo) return;
+    pausaAutomatica = false;
+    if (alvo.hasAttribute("data-ir")) { ir(Number(alvo.getAttribute("data-ir"))); return; }
+    var acao = alvo.getAttribute("data-act");
+    if (acao === "pausa") { if (pausado) continuar(); else pausar(); }
+    else if (acao === "pular") proxima();
+    else if (acao === "denovo") ir(ordem[0]);
+  });
+
+  // Aba escondida: segura a animação e retoma quando a pessoa volta.
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) {
+      if (!pausado && atual !== FIM) { pausar(); pausaAutomatica = true; }
+    } else if (pausaAutomatica) {
+      pausaAutomatica = false;
+      continuar();
+    }
+  });
+
+  var inicio = Number(qs.get("batida"));
+  mostrar(inicio >= 1 && inicio <= FIM ? inicio : ordem[0]);
+})();
+</script>
+</body>
+</html>

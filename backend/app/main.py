@@ -108,6 +108,11 @@ def create_app(
         """Operator screen of the pós-dado (plain HTML, same origin as the API)."""
         return FileResponse(Path(__file__).parent / "pos_dado" / "static" / "operador.html")
 
+    @app.get("/boas-vindas", include_in_schema=False)
+    async def boas_vindas():
+        """Welcome page: a fixed illustration of the whole product (one HTML file, no build)."""
+        return FileResponse(Path(__file__).parent / "static" / "boas-vindas.html")
+
     @app.get("/hoje", include_in_schema=False)
     async def hoje():
         """Opening screen of the management app: what happened and what needs the operator (plain HTML)."""
