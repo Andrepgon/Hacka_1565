@@ -38,6 +38,21 @@ TRECHOS = [
 
 
 def instalar(arquivo: Path) -> str:
+    """Acrescenta os quatro trechos de TRECHOS num HTML do site e devolve o que fez, em texto curto.
+
+    Não faz nada se o arquivo já tem `id="nasce"`. Antes de mexer, confere que cada âncora aparece
+    exatamente uma vez; depois põe cada trecho antes ou depois da sua âncora e grava o arquivo em
+    UTF-8, mantendo os fins de linha.
+
+    Args:
+        arquivo: template.html ou olho_na_pista.html.
+
+    Returns:
+        "já tinha a aba" ou "aba instalada".
+
+    Raises:
+        SystemExit: alguma âncora não aparece ou aparece mais de uma vez (o arquivo não é alterado).
+    """
     html = arquivo.read_bytes().decode("utf-8")  # bytes: preserva os fins de linha do arquivo
     if 'id="nasce"' in html:
         return "já tinha a aba"

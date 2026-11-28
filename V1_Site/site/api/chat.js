@@ -10,6 +10,17 @@ const SISTEMA = "Você é o agente do Olho na Pista, ferramenta da Prefeitura do
   "entenda perguntas de continuação (\"e em Bangu?\"), não repita respostas anteriores e responda cumprimentos ou perguntas gerais " +
   "sem despejar números. Só traga dados quando a pergunta pedir.";
 
+/**
+ * POST /api/chat: responde a pergunta do chat do site com o modelo da OpenAI, chamado direto daqui
+ * (não passa pelo backend). Faz no Vercel o papel do POST /api/chat do servir.py.
+ *
+ * Corpo JSON: pergunta (até 2.000 caracteres), contexto (até 6.000; os números que o navegador já
+ * calculou), fotos (até 3, JPEG em base64 sem o prefixo "data:") e historico (as 10 últimas
+ * mensagens user/assistant, até 1.500 caracteres cada). Modelo: OPENAI_MODEL, padrão gpt-4o-mini.
+ *
+ * @returns 200 com { texto, modelo }; 204 sem OPENAI_API_KEY; 405 para outro método; 502 quando a
+ *   OpenAI falha ou devolve texto vazio. Nos casos sem 200, o navegador usa o agente local.
+ */
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).end();
   const chave = process.env.OPENAI_API_KEY;
@@ -35,4 +46,5 @@ module.exports = async (req, res) => {
     res.status(200).json({ texto, modelo });
   } catch (e) { res.status(502).end(); }
 };
+// Aceita corpo de até 8 MB (o corpo leva as fotos em base64).
 module.exports.config = { api: { bodyParser: { sizeLimit: '8mb' } } };

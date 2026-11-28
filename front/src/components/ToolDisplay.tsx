@@ -1,14 +1,19 @@
-// Renders tool.display payloads: cards, table, map points. Unknown keys fall back to raw JSON.
-// To add a new display kind: add a key to DisplayPayload (api/events.ts) and a renderer here.
+// Desenha o conteúdo de `tool.display`: cartões, tabela e pontos no mapa. Chaves desconhecidas
+// aparecem como JSON bruto.
+// Para um tipo novo de display: acrescente a chave em DisplayPayload (api/events.ts) e o desenho aqui.
 import { lazy, Suspense, useMemo } from 'react'
 import type { CardItem, DisplayPayload, MapPoint, TableData } from '../api/events'
 import type { ToolDisplayItem } from '../hooks/useChat'
 
-// MapLibre is heavy (~800 KB): load only when a display has points.
+// O MapLibre é pesado (~800 KB): só carrega quando um display tem pontos.
 const MapView = lazy(() => import('./MapView'))
 
 const KNOWN_KEYS = new Set(['title', 'cards', 'table', 'points'])
 
+/**
+ * Valida a URL de um cartão ou imagem, resolvendo caminho relativo em relação à página atual.
+ * @returns A URL absoluta, se o protocolo for http ou https; `null` nos outros casos.
+ */
 function safeUrl(url?: string): string | null {
   if (!url) return null
   try {
@@ -19,6 +24,7 @@ function safeUrl(url?: string): string | null {
   }
 }
 
+/** Grade de cartões; cartão com URL segura vira link que abre em outra aba. */
 function Cards({ cards }: { cards: CardItem[] }) {
   return (
     <div className="grid gap-2 sm:grid-cols-2">
@@ -57,6 +63,7 @@ function Cards({ cards }: { cards: CardItem[] }) {
   )
 }
 
+/** Texto de uma célula: `—` para vazio, número no formato pt-BR, objeto como JSON e o resto como texto. */
 function cell(v: unknown): string {
   if (v == null) return '—'
   if (typeof v === 'number') return v.toLocaleString('pt-BR')
@@ -64,6 +71,7 @@ function cell(v: unknown): string {
   return String(v)
 }
 
+/** Tabela com rolagem horizontal; linhas em formato de objeto são lidas na ordem de `columns`. */
 function Table({ table }: { table: TableData }) {
   const columns = table.columns ?? []
   const rows = (table.rows ?? []).map((r) => (Array.isArray(r) ? r : columns.map((c) => r[c])))
@@ -95,6 +103,10 @@ function Table({ table }: { table: TableData }) {
   )
 }
 
+/**
+ * Filtra os pontos que podem ir para o mapa.
+ * @returns Só os objetos com `lat` e `lon` (ou `lng`) numéricos e finitos, |lat| ≤ 90 e |lon| ≤ 180; lista vazia se `points` não for lista.
+ */
 export function validPoints(points: unknown): MapPoint[] {
   if (!Array.isArray(points)) return []
   return points.filter((p): p is MapPoint => {
@@ -105,6 +117,7 @@ export function validPoints(points: unknown): MapPoint[] {
   })
 }
 
+/** Mostra as chaves fora de title, cards, table e points num bloco "Dados brutos"; nada se não houver. */
 function Extra({ display }: { display: DisplayPayload }) {
   const extra = Object.fromEntries(Object.entries(display).filter(([k]) => !KNOWN_KEYS.has(k)))
   if (!Object.keys(extra).length) return null
@@ -116,9 +129,10 @@ function Extra({ display }: { display: DisplayPayload }) {
   )
 }
 
+/** Desenha um `tool.display`: título, cartões, tabela, mapa (carregado sob demanda) e dados brutos. */
 export function ToolDisplay({ item }: { item: ToolDisplayItem }) {
   const d = item.display ?? {}
-  // Stable array: MapView rebuilds the map when `points` changes identity
+  // Lista estável: o MapView refaz o mapa quando a referência de `points` muda.
   const points = useMemo(() => validPoints(d.points), [d.points])
   return (
     <section className="my-3 space-y-2" aria-label={d.title ?? `Resultado de ${item.tool}`}>

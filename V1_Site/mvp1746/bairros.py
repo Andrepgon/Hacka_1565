@@ -1,6 +1,8 @@
 """Bairros do Rio de Janeiro (centroides APROXIMADOS, população relativa aproximada).
 
 Uso: geocodificação aproximada (bairro mais próximo) e geração de dados sintéticos.
+gerar_base.py usa BAIRROS para sortear os pontos sintéticos que chegam ao mapa do site; app.py,
+agente.py, ruas_reais.py, carregar_dados_reais.py e os testes também importam este módulo.
 Para produção, substituir pelos limites oficiais (Data.Rio: limite de bairros) e
 usar geocodificação de endereço real.
 AP: 1 Centro | 2 Zona Sul/Grande Tijuca | 3 Zona Norte | 4 Barra/Jacarepaguá | 5 Zona Oeste
@@ -79,12 +81,17 @@ BAIRROS = [
     ("Gericinó", 5, "Zona Oeste", -22.8570, -43.4800, 2, .008), ("Jardim Sulacap", 5, "Zona Oeste", -22.8830, -43.3900, 10, .004),
 ]
 
-# Nome -> índice (sem acento, minúsculo) para geocodificação textual
 def norm(s: str) -> str:
+    """Normaliza o texto para comparação e devolve o resultado.
+
+    Tira acentos, passa para minúsculas, troca tudo o que não é letra, dígito ou espaço por espaço e
+    apara as pontas. Espaços repetidos no meio não são juntados.
+    """
     s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
     return re.sub(r"[^a-z0-9 ]+", " ", s).strip()
 
 
+# Apelidos comuns -> nome do bairro em BAIRROS.
 _ALIASES = {
     "barra": "Barra da Tijuca", "recreio": "Recreio dos Bandeirantes", "jpa": "Freguesia (Jacarepaguá)",
     "freguesia": "Freguesia (Jacarepaguá)", "ilha": "Ilha do Governador (Jardim Guanabara)",
@@ -94,13 +101,18 @@ _ALIASES = {
     "botanico": "Jardim Botânico", "jd botanico": "Jardim Botânico", "meier": "Méier", "lagoa": "Lagoa",
     "cdd": "Cidade de Deus", "campo grande": "Campo Grande", "bangu": "Bangu", "centro do rio": "Centro",
 }
+# Nome normalizado (sem acento, minúsculo) -> tupla do bairro, com os apelidos, para geocodificação textual.
 _IDX = {norm(b[0]): b for b in BAIRROS}
 for a, alvo in _ALIASES.items():
     _IDX[norm(a)] = next(b for b in BAIRROS if b[0] == alvo)
 
 
 def achar_bairro_texto(texto: str):
-    """Procura nome de bairro no texto livre (maior match primeiro)."""
+    """Procura nome ou apelido de bairro no texto livre e devolve a tupla do bairro, ou None.
+
+    Compara palavras inteiras no texto normalizado, do nome mais longo para o mais curto, e devolve
+    o primeiro que aparecer (tupla no formato de BAIRROS).
+    """
     t = " " + norm(texto) + " "
     for nome in sorted(_IDX, key=len, reverse=True):
         if f" {nome} " in t:
@@ -109,8 +121,17 @@ def achar_bairro_texto(texto: str):
 
 
 def bairro_mais_proximo(lat: float, lon: float):
-    """Bairro cujo centroide está mais perto (aprox.). Retorna (bairro, km)."""
+    """Acha o bairro cujo centroide está mais perto do ponto.
+
+    Args:
+        lat: Latitude em graus.
+        lon: Longitude em graus.
+
+    Returns:
+        Tupla (bairro no formato de BAIRROS, distância aproximada em km até o centroide).
+    """
     def d(b):
+        """Devolve a distância aproximada em km do ponto ao centroide do bairro b."""
         dx = (b[4] - lon) * math.cos(math.radians(lat)) * 111.32
         dy = (b[3] - lat) * 110.57
         return math.hypot(dx, dy)
@@ -118,11 +139,13 @@ def bairro_mais_proximo(lat: float, lon: float):
     return b, d(b)
 
 
-# Caixa aproximada do município do Rio (para validar localização do WhatsApp)
+# Caixa aproximada do município do Rio (para validar localização do WhatsApp):
+# (lat mínima, lat máxima, lon mínima, lon máxima).
 BBOX = (-23.09, -22.74, -43.80, -43.09)
 
 
 def dentro_do_rio(lat: float, lon: float) -> bool:
+    """Diz se o ponto cai dentro da caixa retangular BBOX (aproximação do município, não o limite oficial)."""
     return BBOX[0] <= lat <= BBOX[1] and BBOX[2] <= lon <= BBOX[3]
 
 

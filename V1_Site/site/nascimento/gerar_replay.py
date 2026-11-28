@@ -11,6 +11,9 @@ Nada é inventado aqui: a cena é um replay do que o código decidiu. Mudou o ga
 
 O script não lê o `.env`. O mapa da cena usa um mapa base aberto; para usar o MapTiler, crie à mão
 `config.local.js` (fora do git) com `window.MAPTILER_KEY = "sua-chave";`.
+
+A tela "Na rua" (`../na-rua/index.html`) também lê este `replay.js`. O dia simulado é sempre
+28/11/2026. Opções: --viagens (padrão 12) e --seed (semente do simulador, padrão 1).
 """
 
 import argparse
@@ -41,6 +44,22 @@ PESOS = {"passagens": 0.35, "veiculos": 0.25, "linhas": 0.15, "visao": 0.25}
 
 
 def partes_do_score(oc) -> dict:
+    """Devolve a parcela de cada termo no score de uma ocorrência, para a cena mostrar a conta.
+
+    Refaz a fórmula do contrato com PESOS: passagens com sinal / passagens totais, ônibus distintos
+    (até 5), linhas distintas (até 3) e confiança da visão (None conta 0). Confere a soma, limitada a
+    1, contra o score que o backend gravou.
+
+    Args:
+        oc: ocorrência do pré-dado (modelo da linha de `ocorrencias`).
+
+    Returns:
+        {"passagens", "veiculos", "linhas", "visao"} com cada parcela arredondada a 4 casas.
+
+    Raises:
+        SystemExit: a soma difere do score da ocorrência em mais de 0,002 (a fórmula do backend
+            mudou e PESOS precisa ser atualizado).
+    """
     partes = {
         "passagens": PESOS["passagens"] * (oc.passagens_com_sinal / oc.passagens_total if oc.passagens_total else 0.0),
         "veiculos": PESOS["veiculos"] * min(oc.veiculos_distintos / 5, 1.0),
@@ -53,6 +72,24 @@ def partes_do_score(oc) -> dict:
 
 
 async def main(viagens: int, seed: int) -> None:
+    """Simula um dia, roda o agente de percepção e grava em `replay.js` tudo o que a cena desenha.
+
+    Usa o mundo e o banco de imagens padrão, a rota de backend/data/sim/rota.json, um
+    MemoryPreDadoStore e o DetectorSimulado. Além do resultado do agente, roda de novo os detectores
+    de sinal para guardar todos os eventos brutos e marca em cada um se o agente o manteve. O arquivo
+    define `window.REPLAY` com: meta (contagens e versão do pipeline), rota (pontos [lon, lat] a cada
+    10 m), gabarito (problemas, semáforos, lombadas), limiares, politica, normal (limites por célula),
+    viagens (amostras e quadros de cada uma), imagens, eventos, capturas, ocorrencias (com a regra e
+    as parcelas do score), descartados, decisoes, lombadas_aprendidas_m e placar. Imprime um resumo
+    e o placar contra o gabarito.
+
+    Args:
+        viagens: número de viagens simuladas no dia.
+        seed: semente do simulador; a mesma semente dá o mesmo dia simulado.
+
+    Raises:
+        SystemExit: a fórmula do score do backend não bate com PESOS (ver partes_do_score).
+    """
     mundo, rota, banco = carregar_mundo(), carregar_rota(ROTA_PADRAO), carregar_banco()
     lim, pol = Limiares(), Politica()
     store, detector = MemoryPreDadoStore(), DetectorSimulado(banco)

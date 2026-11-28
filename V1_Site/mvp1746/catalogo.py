@@ -7,6 +7,18 @@ ser validados contra o dicionário oficial (Data.Rio / datalake) antes de produ�
 
 Linha de subtipo: (subtipo, tipo, órgão, prazo_dias, urgência 1-5, palavras-chave,
                    frases-exemplo, peso relativo, viés por AP)
+
+Catálogo do MVP v0. gerar_base.py grava este catálogo em base1746.db, e é dele que saem a
+categoria e o orgao_sugerido das ocorrências sintéticas do mapa do site (gerar_ocorrencias.py).
+É separado de app.protocolos do backend (backend/data/protocolos_prefeitura.csv): o backend não lê
+este arquivo.
+
+Exporta:
+    ORGAOS: sigla -> (nome, externo 0/1, contato quando externo).
+    SUBTIPOS: lista de dicionários com id, categoria, tipo, subtipo, orgao, prazo_dias, urgencia,
+        palavras_chave, frases, peso, vies ({"AP3": 1.3, ...}) e externo. Os ids são sequenciais a
+        partir de 1, na ordem em que os subtipos aparecem neste arquivo.
+    CATEGORIAS: nomes das categorias, na ordem do arquivo.
 """
 
 # sigla -> (nome, externo?, contato quando externo)
@@ -51,6 +63,7 @@ _C = []  # lista de (categoria, [linhas])
 
 
 def _cat(nome, linhas):
+    """Registra uma categoria e as suas linhas de subtipo em _C."""
     _C.append((nome, linhas))
 
 
@@ -419,6 +432,14 @@ _cat("Consumidor e Acessibilidade", [
 
 
 def _flatten():
+    """Transforma as linhas de _C na lista SUBTIPOS e a devolve.
+
+    Dá ids sequenciais a partir de 1, separa palavras-chave por "|" e frases por ";", converte o viés
+    "AP3:1.3,AP5:1.4" em {"AP3": 1.3, "AP5": 1.4} e copia de ORGAOS se o órgão é externo.
+
+    Raises:
+        KeyError: Um subtipo cita órgão que não está em ORGAOS (acontece já no import).
+    """
     out = []
     sid = 1
     for cat, linhas in _C:

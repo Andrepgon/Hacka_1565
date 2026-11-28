@@ -1,4 +1,5 @@
-// Full chat screen: header, message list (follows the bottom while streaming), composer.
+// Tela inteira do chat do template: cabeçalho com troca de tema, lista de mensagens (que acompanha o
+// fim enquanto a resposta chega) e caixa de texto.
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { APP_NAME, EXAMPLE_PROMPTS, WELCOME_TEXT } from '../config'
 import { useChat } from '../hooks/useChat'
@@ -6,23 +7,32 @@ import { MessageBubble } from './MessageBubble'
 
 type Theme = 'light' | 'dark'
 
+/**
+ * Lê o tema atual de `data-theme` no elemento raiz.
+ * @returns O tema e a função que alterna entre claro e escuro, gravando a escolha no localStorage.
+ */
 function useTheme(): [Theme, () => void] {
   const [theme, setTheme] = useState<Theme>(() =>
     document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
   )
+  /** Troca o tema no elemento raiz e grava a escolha em `theme` no localStorage. */
   const toggle = () => {
     const next: Theme = theme === 'dark' ? 'light' : 'dark'
     document.documentElement.dataset.theme = next
     try {
       localStorage.setItem('theme', next)
     } catch {
-      // storage blocked: theme lasts for this page only
+      // armazenamento bloqueado: o tema vale só enquanto a página estiver aberta
     }
     setTheme(next)
   }
   return [theme, toggle]
 }
 
+/**
+ * Tela do chat.
+ * @param restore Quando verdadeiro (padrão), restaura do servidor a última conversa guardada; os testes passam `false`.
+ */
 export function Chat({ restore = true }: { restore?: boolean }) {
   const chat = useChat({ restore })
   const { state } = chat
@@ -32,7 +42,7 @@ export function Chat({ restore = true }: { restore?: boolean }) {
   const stickRef = useRef(true)
   const inputRef = useRef<HTMLTextAreaElement>(null)
 
-  // Follow the bottom only if the user was already near it.
+  /** Acompanha o fim da lista só se o usuário já estava a menos de 80 px dele. */
   const onScroll = () => {
     const el = scrollRef.current
     if (el) stickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80
@@ -46,6 +56,7 @@ export function Chat({ restore = true }: { restore?: boolean }) {
     if (!state.busy) inputRef.current?.focus({ preventScroll: true })
   }, [state.busy])
 
+  /** Envia o texto, limpa a caixa e volta a acompanhar o fim; ignora texto vazio ou turno rodando. */
   const submit = (text: string) => {
     if (!text.trim() || state.busy) return
     stickRef.current = true
@@ -53,7 +64,7 @@ export function Chat({ restore = true }: { restore?: boolean }) {
     void chat.send(text)
   }
 
-  // Any action that starts a turn scrolls to the new answer.
+  /** Embrulha uma ação que começa turno para que a lista role até a resposta nova. */
   const follow =
     <A extends unknown[]>(fn: (...args: A) => unknown) =>
     (...args: A) => {
@@ -61,11 +72,13 @@ export function Chat({ restore = true }: { restore?: boolean }) {
       void fn(...args)
     }
 
+  /** Envia o rascunho ao submeter o formulário. */
   const onSubmit = (e: FormEvent) => {
     e.preventDefault()
     submit(draft)
   }
 
+  /** Enter envia; Shift+Enter quebra a linha; durante a composição por IME (editor de método de entrada) o Enter não envia. */
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault()

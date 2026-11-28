@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Do solavanco à linha · Olho na Pista</title>
 <link rel="icon" href="data:,">
+<!-- Cena "Do solavanco à linha": vídeo de abertura e 3 atos (uma passagem, o dia inteiro, fim do dia) que mostram -->
+<!-- como um solavanco do ônibus vira uma linha em ocorrencias. É um replay: tudo sai de replay.js, gravado por -->
+<!-- gerar_replay.py a partir do pipeline do pré-dado. Nenhuma página do site abre esta cena: a aba "Como nasce o dado" -->
+<!-- saiu do site porque duplicava a Na rua (commit 7ae5590); a Na rua usa o replay.js, os quadros e os vídeos desta pasta. -->
+<!-- Abre-se direto pelo arquivo; com #auto no endereço, os atos passam sozinhos. -->
 <style>
 :root{
   --page:#0d0d0d; --surface:#1a1a19; --ink:#f0efec; --ink2:#c3c2b7; --muted:#898781;
@@ -179,14 +184,20 @@ kbd{font:inherit;border:1px solid var(--axis);border-radius:.25rem;padding:0 .3r
   <p>Vídeo ilustrativo gerado por IA. Os dados da cena vêm do pipeline, não deste vídeo.</p>
 </div>
 
+<!-- window.REPLAY: o dia simulado do pré-dado (rota, amostras, eventos, capturas, ocorrências, gabarito, placar). -->
 <script src="replay.js"></script>
+<!-- Opcional, fora do git: window.MAPTILER_KEY para o fundo do mapa quando a cena é aberta sozinha. -->
 <script src="config.local.js" onerror="void 0"></script>
+<!-- Opcional: window.CAIXAS, posição do problema em cada quadro, anotada à mão. -->
 <script src="quadros/caixas.js" onerror="void 0"></script>
 <script>
+// Cena "Do solavanco à linha": deriva do replay o que cada ato mostra e desenha mapa, câmera, gráfico e registro
+// em canvas a cada quadro de animação. Teclado e botões trocam de ato; window.cena serve a testes e gravação.
 (function () {
 'use strict';
 const R = window.REPLAY;
 if (!R) { document.body.innerHTML = '<p style="padding:2rem">Falta o replay.js. Rode gerar_replay.py (veja o LEIA-ME).</p>'; return; }
+/** Atalho para document.querySelector (recebe um seletor CSS, não um id). */
 const $ = s => document.querySelector(s);
 const C = { page:'#0d0d0d', surface:'#1a1a19', ink:'#f0efec', ink2:'#c3c2b7', muted:'#898781', grid:'#2c2c2a', axis:'#383835',
   s1:'#3987e5', s2:'#d95926', s3:'#199e70', s4:'#c98500', s5:'#d55181', good:'#0ca30c', warn:'#fab219' };
@@ -197,36 +208,52 @@ const TIPO = {
   semaforo_sem_parada:{ nome:'semáforo sem parada', cor:C.s4 },
   semaforo_parada_longa:{ nome:'semáforo travado', cor:C.s4 },
 };
+/** Formatador de números pt-BR com d casas decimais. */
 const nf = d => new Intl.NumberFormat('pt-BR', { minimumFractionDigits:d, maximumFractionDigits:d });
 const f0 = nf(0), f2 = nf(2);
+/** Número com 2 casas (usado para g e confiança). */
 const G = v => f2.format(v);
+/** Número inteiro arredondado, com separador de milhar. */
 const N = v => f0.format(Math.round(v));
+/** Limita x ao intervalo [a, b]. */
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+/** Interpolação linear entre a e b na fração f. */
 const lerp = (a, b, f) => a + (b - a) * f;
+/** Suavização cúbica de saída: 0 antes de t = 0, 1 depois de t = 1. */
 const ease = t => t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.pow(1 - t, 3);
+/** Pseudoaleatório fixo em [0, 1) para o inteiro n (altura e tom dos prédios do desenho). */
 const hash = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+/** Escapa &, < e > para o texto entrar em HTML. */
 const esc = s => String(s).replace(/[&<>]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;' }[c]));
 let REM = 16;
 const EXT = R.meta.extensao_m, POL = R.politica, LIM = R.limiares;
 
 // ---------- dados derivados (tudo sai do replay) ----------
 R.viagens.forEach(v => { let mx = 0; v.cm = v.m.map(m => (mx = Math.max(mx, m))); });
+/** Hora "hh:mm:ss" t segundos depois do início da viagem v. */
 const hora = (v, t) => { const d = new Date(v.inicio + ':00'); d.setSeconds(d.getSeconds() + Math.round(t)); return d.toTimeString().slice(0, 8); };
+/** Posição [lon, lat] no metro m da rota, interpolando R.rota como um ponto a cada 10 m. */
 const rotaAt = m => { const i = clamp(m / 10, 0, R.rota.length - 1), j = Math.min(Math.floor(i), R.rota.length - 2), f = i - j;
   return [lerp(R.rota[j][0], R.rota[j + 1][0], f), lerp(R.rota[j][1], R.rota[j + 1][1], f)]; };
+/** Rumo da rota no metro m, em graus a partir do norte, medido de 20 m antes a 20 m depois. */
 const rumoAt = m => { const a = rotaAt(m - 20), b = rotaAt(m + 20);
   return Math.atan2((b[0] - a[0]) * Math.cos(a[1] * Math.PI / 180), b[1] - a[1]) * 180 / Math.PI; };
 const VERTICAIS = ['buraco', 'tampao_bueiro', 'obra_concessionaria_mal_fechada'];
+// Ocorrência em destaque da cena: de preferência um buraco, depois outro problema que dá pancada vertical,
+// depois a com mais passagens com acelerômetro e, por fim, a de maior score.
 const hero = R.ocorrencias.slice().sort((a, b) =>
   (b.rotulo === 'buraco') - (a.rotulo === 'buraco') || VERTICAIS.includes(b.rotulo) - VERTICAIS.includes(a.rotulo) ||
   b.linha.passagens_com_accel - a.linha.passagens_com_accel || b.linha.score - a.linha.score)[0];
 const HL = hero.linha;
 // Viagem do ato 1: de preferência uma em que o ônibus desviou do problema e a câmera o identificou.
+/** O evento é de uma viagem e é pancada vertical ou desvio lateral a menos de 40 m da ocorrência em destaque. */
 const noHero = e => e.viagem >= 0 && Math.abs(e.m - hero.m) < 40 && (e.tipo === 'impacto_vertical' || e.tipo === 'desvio_lateral');
+/** Nota da viagem i para o ato 1: 2 se desviou da ocorrência em destaque, mais 1 se a câmera detectou algo a menos de 45 m dela. */
 const notaViagem = i => (R.eventos.some(e => noHero(e) && e.viagem === i && e.tipo === 'desvio_lateral') ? 2 : 0) +
   (R.capturas.some(c => c.viagem === i && Math.abs(c.m - hero.m) < 45 && c.deteccoes.length) ? 1 : 0);
 const ti = [...new Set(R.eventos.filter(noHero).map(e => e.viagem))].sort((a, b) => notaViagem(b) - notaViagem(a) || a - b)[0] || 0;
 const V = R.viagens[ti];
+// Janela do ato 1: de 340 m antes a 180 m depois da ocorrência em destaque.
 const W0 = Math.max(0, hero.m - 340), W1 = Math.min(EXT, hero.m + 180);
 const iA = Math.max(0, V.cm.findIndex(m => m >= W0));
 let iB = V.cm.findIndex(m => m >= W1); if (iB < 0) iB = V.cm.length - 1;
@@ -237,11 +264,15 @@ const maxPv = Math.max(...R.viagens.map(v => Math.max(...v.pv)));
 const YMAX = Math.max(1.5, Math.ceil(maxPv * 1.3 / 0.5) * 0.5); // folga para o rótulo do pico
 // No ato 1 a escala segue o que esta viagem mediu no trecho (um desvio é bem menor que uma pancada).
 const YMAX1 = Math.max(1, Math.ceil(Math.max(...V.pv.slice(iA, iB + 1), ...V.pl.slice(iA, iB + 1)) * 1.6 / 0.5) * 0.5);
+/** Índice da célula do "normal do trecho" que contém o metro m (células de R.normal.celula_m metros). */
 const celulaDe = m => clamp(Math.floor(m / R.normal.celula_m), 0, R.normal.limite_vertical_g.length - 1);
+/** Limite do trecho no metro m, em g: o lateral para desvio_lateral (quando o replay tem), senão o vertical. */
 const limiteEm = (m, tipo) => tipo === 'desvio_lateral' && R.normal.limite_lateral_g ? R.normal.limite_lateral_g[celulaDe(m)] : R.normal.limite_vertical_g[celulaDe(m)];
+/** HTML de uma bolinha da cor c. */
 const dot = c => `<span class="dot" style="background:${c}"></span>`;
 
-// Linhas do registro do ato 1: o que esta viagem deixou gravado.
+// Linhas do registro do ato 1: o que esta viagem deixou gravado. k ordena empates de tempo:
+// quadro de varredura (-1), evento de sinal (0), quadro pedido pelo sinal (1).
 const log1 = [];
 caps1.forEach(c => {
   const det = c.deteccoes[0], pedido = c.motivo !== 'varredura';
@@ -262,13 +293,20 @@ evs1.forEach(e => {
 log1.sort((a, b) => a.t - b.t || a.k - b.k);
 
 // Ato 2: uma linha por viagem e as quatro notas.
+// T2.start(i): segundo do ato em que a viagem i começa a correr (0,6 s + 0,75 s por viagem); cada uma dura T2.dur.
 const T2 = { start:i => 0.6 + i * 0.75, dur:1.3 };
 T2.fim = T2.start(R.viagens.length - 1) + T2.dur;
+/**
+ * Metro em que está a frente da viagem i no segundo T do ato 2. Para os eventos do dia inteiro (viagem -1),
+ * devolve -1 até o fim das viagens e depois a extensão da rota, para eles aparecerem só no fim.
+ */
 const frente = (i, T) => i < 0 ? (T >= T2.fim ? EXT : -1) : clamp((T - T2.start(i)) / T2.dur, 0, 1) * EXT;
 const log2 = R.viagens.map((v, i) => ({ t:T2.start(i) + T2.dur, html:
   `<time>${v.inicio.slice(11)}</time><b>${v.veiculo}</b> · ${R.eventos.filter(e => e.viagem === i).length} eventos de sinal · ${R.capturas.filter(c => c.viagem === i).length} quadros analisados` }));
 R.eventos.filter(e => e.viagem < 0).forEach(e => log2.push({ t:T2.fim + 0.15, html:
   `<time>dia</time><b class="tag">${dot(TIPO[e.tipo].cor)}sinal</b>${TIPO[e.tipo].nome} no metro ${N(e.m)}: nenhuma parada em <b>${N(e.valor)} passagens</b>` }));
+// Notas do ato 2, até quatro, cada uma num metro: a ocorrência em destaque, um pico isolado descartado como ruído,
+// a lombada que o pipeline aprendeu (se ficou a menos de 60 m da lombada desconhecida do gabarito) e o alarme falso.
 const notas = [];
 const bateram = new Set(R.eventos.filter(e => noHero(e) && e.tipo === 'impacto_vertical').map(e => e.viagem)), nBat = bateram.size;
 const nDesv = new Set(R.eventos.filter(e => noHero(e) && e.tipo === 'desvio_lateral' && !bateram.has(e.viagem)).map(e => e.viagem)).size; // só desviaram
@@ -280,6 +318,7 @@ const lombG = R.gabarito.lombadas.find(l => !l.conhecida);
 const lombM = lombG && R.lombadas_aprendidas_m.slice().sort((a, b) => Math.abs(a - lombG.m) - Math.abs(b - lombG.m))[0];
 const lomb = lombG && lombM != null && Math.abs(lombM - lombG.m) < 60 ? (() => {
   const tops = R.viagens.map(v => { let g = 0, k = 0; v.m.forEach((m, j) => { if (Math.abs(m - lombG.m) < 30 && v.pv[j] > g) { g = v.pv[j]; k = v.kmh[j]; } }); return { g, k }; });
+  /** Mediana simples: o elemento do meio da lista ordenada (o de cima, se o tamanho for par). */
   const med = a => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)];
   return { m:lombG.m, g:med(tops.map(t => t.g)), kmh:med(tops.map(t => t.k)), n:R.eventos.filter(e => e.tipo === 'impacto_vertical' && Math.abs(e.m - lombG.m) < 40).length };
 })() : null;
@@ -298,6 +337,10 @@ const DUR2 = T2.fim + 0.6 + notas.length * 1.0 + 0.8;
 $('#meta').innerHTML = `Linha ${esc(R.meta.linha)} · ${esc(R.meta.nome_linha)} · ${R.meta.viagens} viagens em ${R.meta.dia.split('-').reverse().join('/')}<br>` +
   `replay de uma execução do pipeline ${esc(R.meta.versao_pipeline)} · visão: ${esc(R.meta.detector_visao)}`;
 const cvChart = $('#chart'), cvCam = $('#cam'), cvOv = $('#ov');
+/**
+ * Ajusta o canvas ao tamanho na tela vezes o devicePixelRatio, zera o desenho e devolve o contexto.
+ * @returns {{ctx: CanvasRenderingContext2D, w: number, h: number}} Contexto já escalado e o tamanho em px de CSS.
+ */
 function prep(cv) {
   const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
   const W = Math.round(w * dpr), H = Math.round(h * dpr);
@@ -305,6 +348,7 @@ function prep(cv) {
   const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
   return { ctx, w, h };
 }
+/** Define a fonte do canvas com o tamanho em rem (multiplicado por REM) e o peso (400 por padrão). */
 const font = (ctx, size, weight) => { ctx.font = `${weight || 400} ${size * REM}px system-ui, -apple-system, "Segoe UI", sans-serif`; };
 
 // ---------- mapa ----------
@@ -313,12 +357,18 @@ const bb = R.rota.reduce((b, p) => ({ x0:Math.min(b.x0, p[0]), x1:Math.max(b.x1,
   { x0:180, x1:-180, y0:90, y1:-90 });
 // Fundo do mapa: MapTiler com a chave do time, como no resto do site. A chave vem de config.local.js
 // (cena aberta sozinha) ou da rota /api/config do site. Sem chave não há fundo: a rota é desenhada sozinha.
+/** Chave da MapTiler: window.MAPTILER_KEY, ou /api/config quando a página vem por http(s); "" sem nenhuma das duas. */
 async function chaveDoMapa() {
   if (window.MAPTILER_KEY) return window.MAPTILER_KEY;
   if (!location.protocol.startsWith('http')) return '';
   try { const r = await fetch('/api/config'); if (r.ok) return ((await r.json()).maptiler_api_key || '').trim(); } catch (_) { /* sem a rota: segue sem fundo */ }
   return '';
 }
+/**
+ * Com chave, carrega o MapLibre 4.7.1 do unpkg e cria o mapa escuro da MapTiler centrado na ocorrência em destaque.
+ * Quando o mapa carrega, marca mapReady e reposiciona a câmera do ato atual. Sem chave, ou se o mapa não puder
+ * ser criado, não há mapa e a cena projeta a rota por conta própria (project).
+ */
 async function loadMap() {
   const key = await chaveDoMapa();
   if (!key) return;
@@ -339,6 +389,12 @@ async function loadMap() {
 // para a rota correr da esquerda (início) para a direita, como o eixo do gráfico.
 const GIRO = (bb.y1 - bb.y0) > (bb.x1 - bb.x0) * Math.cos(bb.y0 * Math.PI / 180) ? (R.rota[0][1] > R.rota[R.rota.length - 1][1] ? 90 : -90) : 0;
 let foco = null; // sem mapa base (sem internet), o ato 1 enquadra o ônibus: { lon, lat, largura_m }
+/**
+ * Converte lon/lat em pixels do painel do mapa.
+ * Com o mapa carregado, usa a projeção dele. Sem mapa, enquadra o ônibus quando há foco (ato 1) ou encaixa a
+ * rota inteira no painel, girada 90° quando GIRO diz que ela corre no sentido norte-sul.
+ * @returns {number[]} [x, y] em px de CSS.
+ */
 function project(lon, lat, w, h) {
   if (map && mapReady) { const p = map.project([lon, lat]); return [p.x, p.y]; }
   const pad = 3 * REM, kx = Math.cos((bb.y0 + bb.y1) / 2 * Math.PI / 180);
@@ -348,15 +404,18 @@ function project(lon, lat, w, h) {
   const s = Math.min((w - 2 * pad) / Wd, (h - 2 * pad) / Hd);
   return [w / 2 + dx * s, h / 2 - dy * s];
 }
+/** Tira o foco do ônibus e, com mapa, enquadra a rota inteira com o giro GIRO (em 1,4 s, ou na hora com instant). */
 function visaoGeral(instant) {
   foco = null;
   if (!(map && mapReady)) return;
   map.fitBounds([[bb.x0, bb.y0], [bb.x1, bb.y1]], { padding:{ top:3 * REM, bottom:5 * REM, left:3 * REM, right:3 * REM }, pitch:0, bearing:GIRO, duration:instant ? 0 : 1400 });
 }
+/** Monta no contexto o caminho da rota do metro de ao metro ate, a cada 10 m; quem chama define o traço e chama stroke(). */
 function drawRota(ctx, w, h, de, ate) {
   ctx.beginPath();
   for (let m = Math.max(0, de); m <= Math.min(EXT, ate); m += 10) { const p = rotaAt(m), q = project(p[0], p[1], w, h); m === Math.max(0, de) ? ctx.moveTo(q[0], q[1]) : ctx.lineTo(q[0], q[1]); }
 }
+/** Desenha um ponto de raio r com contorno da cor do fundo e opacidade alpha (1 por padrão). */
 function ponto(ctx, x, y, r, cor, alpha) {
   ctx.globalAlpha = alpha == null ? 1 : alpha;
   ctx.beginPath(); ctx.arc(x, y, r + 1.5, 0, 7); ctx.fillStyle = C.page; ctx.fill();
@@ -364,6 +423,15 @@ function ponto(ctx, x, y, r, cor, alpha) {
 }
 
 // ---------- câmera (desenho do mundo simulado, visto do para-brisa) ----------
+/**
+ * Desenha a vista do para-brisa no metro m quando não há quadro de imagem: céu, pista, prédios, faixa central e
+ * os objetos do gabarito a até 75 m (problemas, lombadas, semáforos). Abre uma caixa com rótulo sobre o objeto
+ * quando caixa tem uma detecção daquele rótulo e ele está entre 1 e 45 m.
+ * Funções internas: S(d) é a escala da perspectiva na distância d; Y(d) é a altura na tela dessa distância;
+ * quad desenha uma faixa do chão; el desenha uma elipse.
+ * @param {number} kmh Velocidade mostrada no letreiro.
+ * @param {Object} caixa Detecções vistas até agora, por rótulo.
+ */
 function drawPOV(ctx, w, h, m, kmh, caixa) {
   const hz = h * 0.4, S = d => 1 / (1 + d / 7), Y = d => hz + (h - hz) * S(d), cx = w / 2;
   let g = ctx.createLinearGradient(0, 0, 0, hz); g.addColorStop(0, '#1b2230'); g.addColorStop(1, '#4b5566');
@@ -443,6 +511,7 @@ function drawPOV(ctx, w, h, m, kmh, caixa) {
   ctx.fillStyle = g; ctx.fillRect(0, h * 0.88, w, h * 0.12);
   hudCam(ctx, w, 'DESENHO DO MUNDO SIMULADO', kmh, m);
 }
+/** Desenha o letreiro do topo da câmera: ponto vermelho, rótulo, velocidade e metro. */
 function hudCam(ctx, w, rotulo, kmh, m) {
   ctx.textBaseline = 'middle'; font(ctx, 0.72, 600);
   ctx.fillStyle = 'rgba(13,13,13,.68)'; ctx.fillRect(0, 0, w, 1.7 * REM);
@@ -456,6 +525,14 @@ const IMG = {};
 // Caixa de identificação: abre sobre o problema quando o detector diz que viu aquele rótulo no quadro.
 // A posição vem da anotação do banco (quadros/caixas.js); o rótulo e a confiança vêm do detector.
 const CX = window.CAIXAS || {};
+/**
+ * Anima a caixa de identificação sobre o quadro: escurece o resto, fecha a caixa sobre o problema e escreve o
+ * rótulo letra a letra. Começa 0,12 s depois de o quadro aparecer.
+ * @param {HTMLImageElement} im Quadro desenhado com cobrir(), para converter as coordenadas.
+ * @param {number[]} cx Caixa [x0, y0, x1, y1] em frações da imagem (de caixas.js).
+ * @param {string} texto Rótulo e confiança.
+ * @param {number} t Segundos desde que o quadro apareceu.
+ */
 function caixaIA(ctx, im, w, h, cx, texto, t) {
   const p = ease((t - 0.12) / 0.45); if (p <= 0) return;
   const s = Math.max(w / im.naturalWidth, h / im.naturalHeight), dw = im.naturalWidth * s, dh = im.naturalHeight * s, ox = (w - dw) / 2, oy = (h - dh) / 2;
@@ -474,18 +551,24 @@ function caixaIA(ctx, im, w, h, cx, texto, t) {
     ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(texto.slice(0, Math.ceil(texto.length * q)), tx + 0.55 * REM, ty + th / 2 + 1); }
   ctx.restore();
 }
+/** Desenha a imagem cobrindo o painel inteiro (corta as sobras, centrada) com opacidade alpha. */
 function cobrir(ctx, im, w, h, alpha) { const s = Math.max(w / im.naturalWidth, h / im.naturalHeight), dw = im.naturalWidth * s, dh = im.naturalHeight * s;
   ctx.globalAlpha = alpha; ctx.drawImage(im, (w - dw) / 2, (h - dh) / 2, dw, dh); ctx.globalAlpha = 1; }
 
 // ---------- atos ----------
 const logEl = $('#log');
+/** Mostra as linhas do registro; recomeça a lista ao entrar num ato (dataset.key vazio) ou quando há menos linhas que antes. */
 function setLog(lines) { // só acrescenta as linhas novas, para as antigas não piscarem
   if (logEl.dataset.key === '') { logEl.innerHTML = ''; logEl.dataset.key = 'ok'; }
   if (lines.length < logEl.children.length) logEl.innerHTML = '';
   for (let i = logEl.children.length; i < lines.length; i++) logEl.insertAdjacentHTML('beforeend', `<li class="${lines[i].dim ? 'dim' : ''}">${lines[i].html}</li>`);
 }
+// Cada ato tem o mesmo formato: titulo (legenda enquanto roda), enter() (prepara títulos e estado), update(dt)
+// (avança o tempo), finish() (pula para o fim), camera() (enquadra o mapa), fim() (legenda final) e draw(now).
+// Ato 1: uma viagem passando pela janela em volta da ocorrência em destaque.
 const Act1 = {
   titulo:'<b>Ato 1 · Uma passagem.</b> O ônibus anda; a câmera e o acelerômetro registram.',
+  /** Volta ao início da janela, com 1 s de espera, e escreve títulos, legenda e rodapé do mapa do ato 1. */
   enter() { this.simT = tA; this.hold = 1; this.done = false; this.brg = rumoAt(V.cm[iA]); this.flash = -9; this.ncap = 0; this.qk = null; this.qant = null; this.qem = 0; this.kh = null;
     $('#camtitle').innerHTML = 'Câmera frontal <small>1 quadro a cada 20 m; borda rosa = quadro analisado; a caixa abre quando o agente identifica algo</small>';
     $('#charttitle').innerHTML = `Acelerômetro <small>${V.veiculo}, viagem das ${V.inicio.slice(11)}</small>`;
@@ -493,8 +576,17 @@ const Act1 = {
     $('#agenttitle').textContent = 'O que fica registrado';
     $('#mapcap').innerHTML = `Rota real da linha ${esc(R.meta.linha)} (GTFS da SMTR) · ônibus ${V.veiculo}`;
     logEl.dataset.key = ''; this.camera(true); },
+  /**
+   * Interpola metro, velocidade e picos no instante simT, tratando simT − V.t[0] como índice fracionário das amostras.
+   * @returns {{m:number, kmh:number, pv:number, pl:number, j:number}} j é o índice da amostra anterior.
+   */
   estado() { const i = clamp(this.simT - V.t[0], 0, V.cm.length - 1), j = Math.min(Math.floor(i), V.cm.length - 2), f = i - j;
     return { m:lerp(V.cm[j], V.cm[j + 1], f), kmh:lerp(V.kmh[j], V.kmh[j + 1], f), pv:lerp(V.pv[j], V.pv[j + 1], f), pl:lerp(V.pl[j], V.pl[j + 1], f), j }; },
+  /**
+   * Avança o ônibus: 5 s de viagem por segundo, ou 1,1 s perto (a 2,2 s) de um evento de sinal. Para 1,3 s em
+   * cada quadro com detecção e suaviza o giro do mapa na direção da rota.
+   * @param {number} dt Segundos de relógio desde o último quadro.
+   */
   update(dt) {
     if (this.hold > 0) { this.hold -= dt; return; }
     if (this.simT >= tB) { this.done = true; return; }
@@ -505,11 +597,19 @@ const Act1 = {
     if (k !== this.kh) { this.kh = k; const c = V.q_img && IMG[R.imagens[V.q_img[k]]] && caps1.find(c => c.t === V.q_t[k]); if (c && c.deteccoes.length) this.hold = 1.3; }
     const b = rumoAt(this.estado().m); let d = ((b - this.brg + 540) % 360) - 180; this.brg += d * (1 - Math.exp(-dt * 3));
   },
+  /** Pula para o fim da janela. */
   finish() { this.simT = tB; this.hold = 0; this.done = true; this.brg = rumoAt(V.cm[iB]); },
+  /** Põe o foco no ônibus (900 m de largura sem mapa); com mapa, câmera inclinada no zoom 16,4 seguindo o rumo. */
   camera() { const s = this.estado(), c = rotaAt(s.m); foco = { lon:c[0], lat:c[1], largura_m:900 };
     if (map && mapReady) { map.jumpTo({ center:rotaAt(s.m), zoom:16.4, pitch:52, bearing:this.brg, padding:{ top:cvOv.clientHeight * 0.3, bottom:0, left:0, right:0 } }); } },
+  /** Legenda do fim do ato 1: quantos eventos de sinal e quadros com detecção a passagem deixou. */
   fim() { const ne = evs1.length, det = caps1.filter(c => c.deteccoes.length);
     return `Uma passagem deixa evidência: <b>${ne} evento de sinal</b> e <b>${det.length} quadro com ${det.length ? esc(det[0].deteccoes[0].nome) : 'detecção'}</b>. Ainda não é uma ocorrência: a decisão é no fim do dia.`; },
+  /**
+   * Desenha o ato 1: rota, quadros e eventos no mapa; o quadro da câmera (imagem gerada por IA com a caixa, ou o
+   * desenho do para-brisa sem imagens); os picos do acelerômetro com os limites do trecho; e o registro.
+   * @param {number} now Tempo em segundos, para as animações.
+   */
   draw(now) {
     const s = this.estado(), vistos = caps1.filter(c => c.t <= this.simT), evs = evs1.filter(e => e.t <= this.simT);
     if (vistos.length !== this.ncap) { this.ncap = vistos.length; this.flash = now; }
@@ -581,6 +681,14 @@ const Act1 = {
     setLog(log1.filter(l => l.t <= this.simT));
   },
 };
+/**
+ * Desenha a grade e os rótulos dos eixos do gráfico: linhas de g a cada 0,25 (até 1 g de escala) ou 0,5, e marcas
+ * de metro a cada passo.
+ * @param {number} L Margem esquerda, em px; Rr, T e B são as margens direita, de cima e de baixo.
+ * @param {function(number):number} x Converte metro em x; y converte g em y.
+ * @param {function(number):string} rot Texto da marca de cada metro.
+ * @param {number} [ymax] Topo da escala em g (YMAX por padrão).
+ */
 function eixos(ctx, w, h, L, Rr, T, B, x, y, m0, m1, passo, rot, ymax) {
   ymax = ymax || YMAX; const dg = ymax <= 1 ? 0.25 : 0.5;
   ctx.lineWidth = 1; font(ctx, 0.72); ctx.textBaseline = 'middle';
@@ -591,6 +699,10 @@ function eixos(ctx, w, h, L, Rr, T, B, x, y, m0, m1, passo, rot, ymax) {
   for (let m = Math.ceil(m0 / passo) * passo; m <= m1; m += passo) { ctx.beginPath(); ctx.moveTo(x(m), h - B); ctx.lineTo(x(m), h - B + 0.3 * REM); ctx.strokeStyle = C.axis; ctx.stroke();
     ctx.fillStyle = C.muted; ctx.fillText(rot(m), x(m), h - 0.7 * REM); }
 }
+/**
+ * Pinta a faixa abaixo do limite vertical de cada célula do trecho, entre os metros m0 e m1, e a linha tracejada
+ * do limite. Com rotulo = true, escreve a regra do limite (fator sobre o normal e mínimo em g, do replay).
+ */
 function faixaNormal(ctx, x, y, m0, m1, rotulo) {
   const cel = R.normal.celula_m, c0 = Math.floor(m0 / cel), c1 = Math.min(Math.ceil(m1 / cel), R.normal.limite_vertical_g.length);
   ctx.beginPath(); ctx.moveTo(x(Math.max(m0, c0 * cel)), y(0));
@@ -603,9 +715,12 @@ function faixaNormal(ctx, x, y, m0, m1, rotulo) {
     ctx.fillText(`limite vertical: ${G(LIM.fator_sobre_normal).replace(',50', ',5')}× o normal do trecho (mínimo ${G(LIM.impacto_min_g)} g). Abaixo dele é o chão de sempre.`, x(m0) + 0.5 * REM, y(R.normal.limite_vertical_g[c0]) - 0.35 * REM); }
 }
 
+// Faixas abaixo do eixo do gráfico do ato 2, uma por tipo de evento que não é pancada vertical.
 const FAIXAS = ['desvio_lateral', 'lentidao_anomala', 'semaforo_sem_parada'];
+// Ato 2: todas as viagens do dia correndo uma depois da outra, e depois as notas.
 const Act2 = {
   titulo:`<b>Ato 2 · O dia inteiro.</b> ${R.meta.viagens} viagens de ${new Set(R.viagens.map(v => v.veiculo)).size} ônibus sobre o mesmo trecho.`,
+  /** Zera o tempo, escreve títulos, legenda e notas do ato 2 e mostra a rota inteira. */
   enter() { this.T = 0; this.done = false;
     $('#camtitle').innerHTML = `Onde a câmera olhou <small>${N(R.meta.quadros_analisados)} de ${N(R.meta.quadros_total)} quadros</small>`;
     $('#charttitle').innerHTML = 'Acelerômetro, todas as viagens sobrepostas <small id="trip2"></small>';
@@ -614,10 +729,19 @@ const Act2 = {
     $('#mapcap').innerHTML = 'Cada ponto é um evento de sinal. O que se repete no mesmo lugar aparece empilhado.' + (GIRO ? ' <span style="color:var(--muted)">Mapa girado: norte à esquerda.</span>' : '');
     $('#notes').innerHTML = notas.map((n, i) => `<li><span class="num">${i + 1}</span><span>${n.html}</span></li>`).join('');
     logEl.dataset.key = ''; visaoGeral(); },
+  /** Avança o tempo do ato até DUR2. */
   update(dt) { this.T += dt; if (this.T >= DUR2) { this.T = DUR2; this.done = true; } },
+  /** Pula para o fim do ato. */
   finish() { this.T = DUR2; this.done = true; },
+  /** Mostra a rota inteira. */
   camera(instant) { visaoGeral(instant); },
+  /** Legenda do fim do ato 2. */
   fim() { return 'O que se repete no mesmo metro, em ônibus diferentes, é problema. O que aparece uma vez é ruído.'; },
+  /**
+   * Desenha o ato 2: os eventos aparecem no mapa quando a frente da viagem passa por eles; o painel da câmera mostra
+   * onde ela olhou, numa linha por motivo (varredura, a pedido do sinal, confirmação); o gráfico sobrepõe as viagens
+   * e põe nas faixas de baixo os eventos que não são pancada vertical. As notas numeradas entram no fim.
+   */
   draw() {
     const T = this.T, vis = e => frente(e.viagem, T) >= e.m;
     const atual = R.viagens.findIndex((v, i) => T >= T2.start(i) && T < T2.start(i) + T2.dur + 0.1);
@@ -659,6 +783,7 @@ const Act2 = {
     setLog(log2.filter(l => l.t <= T));
   },
 };
+/** Desenha o selo redondo com o número n de uma nota. */
 function selo(ctx, x, y, n) { ctx.beginPath(); ctx.arc(x, y, 0.72 * REM, 0, 7); ctx.fillStyle = C.page; ctx.fill(); ctx.beginPath(); ctx.arc(x, y, 0.62 * REM, 0, 7); ctx.fillStyle = C.ink; ctx.fill();
   font(ctx, 0.78, 700); ctx.fillStyle = C.page; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(n), x, y + 0.03 * REM); }
 
@@ -671,7 +796,10 @@ ordem.forEach((o, i) => { o.t3 = i === 0 ? T3.linha : T3.outros + (i - 1) * 0.3;
 const menor = falso && R.ocorrencias.every(o => o === falso || o.linha.score > falso.linha.score);
 const regrasTxt = ['Sinal e câmera concordam no mesmo ponto', `Câmera com confiança ≥ ${G(POL.confianca_forte).replace(',70', ',7')} em ${POL.quadros_fortes_min} ou mais quadros`,
   `${POL.passagens_min} ou mais passagens com sinal, de ${POL.veiculos_min} ou mais ônibus (${POL.passagens_min_sem_confirmacao} se a câmera olhou e não viu)`];
+/** Índice em regrasTxt da regra que fez a ocorrência virar linha, lido do texto de o.regra. */
 const regraDe = o => /concordam/.test(o.regra) ? 0 : /^câmera/.test(o.regra) ? 1 : 2;
+// Partes do score da ocorrência em destaque. Pesos (R.meta.pesos_score) e divisores 5 (ônibus) e 3 (linhas) repetem
+// calcular_score de backend/app/pre_dado/agente/percepcao.py; gerar_replay.py confere o valor ao gravar o replay.
 const partes = [['passagens', 'Passagens com sinal', `${HL.passagens_com_sinal} de ${HL.passagens_total} × ${G(P.passagens)}`, C.s1],
   ['veiculos', 'Ônibus diferentes', `mín(${HL.veiculos_distintos} ÷ 5, 1) × ${G(P.veiculos)}`, C.s2],
   ['linhas', 'Linhas diferentes', `mín(${HL.linhas_distintas} ÷ 3, 1) × ${G(P.linhas)}`, C.s3],
@@ -679,8 +807,10 @@ const partes = [['passagens', 'Passagens com sinal', `${HL.passagens_com_sinal} 
 const campos = [['id', HL.id], ['status', HL.status], ['subtipo', HL.subtipo], ['orgao_sugerido', HL.orgao_sugerido], ['lat, lon', `${HL.lat}, ${HL.lon}`],
   ['passagens_com_sinal', `${HL.passagens_com_sinal} (de ${HL.passagens_total})`], ['veiculos_distintos', HL.veiculos_distintos], ['intensidade_sinal_g', HL.intensidade_sinal_g],
   ['confianca_visao', HL.confianca_visao], ['score', HL.score], ['motivo', HL.motivo], ['simulado', HL.simulado], ['versao_pipeline', HL.versao_pipeline]];
+// Ato 3: os números do dia, a tabela das linhas gravadas, as regras, o score e a linha da ocorrência em destaque.
 const Act3 = {
   titulo:'<b>Ato 3 · Fim do dia.</b> O agente de percepção agrupa por lugar e tipo, aplica as regras e escreve a linha.',
+  /** Zera o tempo e monta os painéis do ato 3 (contadores, tabela, placar, regras, partes do score, linha e quadros). */
   enter() { this.T = 0; this.done = false;
     $('#charttitle').innerHTML = 'Do sinal à tabela <small>o dia em números</small>';
     $('#agenttitle').textContent = 'A decisão do agente de percepção';
@@ -704,10 +834,19 @@ const Act3 = {
       <div class="thumbs step" data-t="${T3.linha + 2.6}">${(HL.evidencias.capturas || []).slice(0, 4).map(id => R.capturas.find(c => c.id === id)).filter(Boolean).map(c =>
         `<figure><div class="th"><img src="quadros/${esc(c.imagem)}" alt="" onerror="this.closest('figure').remove()">${(a => a && c.deteccoes[0] && a.rotulo === c.deteccoes[0].rotulo ? `<i style="left:${a.caixa[0] * 100}%;top:${a.caixa[1] * 100}%;width:${(a.caixa[2] - a.caixa[0]) * 100}%;height:${(a.caixa[3] - a.caixa[1]) * 100}%"></i>` : '')(CX[c.imagem])}</div><figcaption>${R.viagens[c.viagem].veiculo} · metro ${N(c.m)} · ${c.deteccoes[0] ? esc(c.deteccoes[0].nome) + ' ' + G(c.deteccoes[0].confianca) : 'nada'}</figcaption></figure>`).join('')}</div>`;
     visaoGeral(); },
+  /** Avança o tempo do ato até T3.fim. */
   update(dt) { this.T += dt; if (this.T >= T3.fim) { this.T = T3.fim; this.done = true; } },
+  /** Pula para o fim do ato. */
   finish() { this.T = T3.fim; this.done = true; },
+  /** Mostra a rota inteira. */
   camera(instant) { visaoGeral(instant); },
+  /** Legenda do fim da cena. */
   fim() { return 'O pré-dado termina aqui: uma linha em <b>ocorrencias</b>, com o motivo escrito. Daqui o pós-dado julga e aciona o órgão.'; },
+  /**
+   * Revela o ato 3 no tempo de T3: contadores, mensagens do agente, passos da direita, regra que valeu, partes do
+   * score, campos da linha e linhas da tabela. No mapa, os pontos das linhas gravadas (tamanho pelo score) e, no
+   * placar, o gabarito e o alarme falso. Guarda os pontos em this.pins para a dica do mouse.
+   */
   draw() {
     const T = this.T;
     document.querySelectorAll('.tile').forEach((el, i) => { const k = ease((T - T3.tiles[i]) / 0.8); el.classList.toggle('on', k > 0); el.firstChild.textContent = N(k * el.dataset.v); });
@@ -742,11 +881,15 @@ const Act3 = {
 // ---------- controle ----------
 const ACTS = { 1:Act1, 2:Act2, 3:Act3 };
 let act = 1, cur = Act1, playing = true, last = performance.now(), fimEm = 0;
+/** Vai para o ato n (limitado a 1..3), recomeça o ato do zero e volta a tocar. */
 function go(n) { act = clamp(n, 1, 3); cur = ACTS[act]; document.body.dataset.act = act; fimEm = 0; $('#tip').style.display = 'none';
   document.querySelectorAll('[data-go]').forEach(b => b.setAttribute('aria-current', String(+b.dataset.go === act)));
   if (map) map.resize(); cur.enter(); playing = true; $('#play').textContent = '❚❚'; }
+/** Pula para o fim do ato; se o ato já acabou, vai para o próximo. */
 function avancar() { if (!cur.done) cur.finish(); else if (act < 3) go(act + 1); }
+/** Recomeça o ato; no começo dele (3 s de viagem no ato 1, 1,5 s nos outros), volta para o ato anterior. */
 function voltar() { const cedo = act === 1 ? cur.simT - tA < 3 : cur.T < 1.5; if (cedo && act > 1) go(act - 1); else go(act); }
+/** Pausa ou continua; com o ato já terminado, recomeça o ato. */
 function alternar() { if (cur.done) { go(act); return; } playing = !playing; $('#play').textContent = playing ? '❚❚' : '▶'; }
 document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(+b.dataset.go)));
 $('#play').addEventListener('click', alternar);
@@ -754,6 +897,7 @@ $('#play').addEventListener('click', alternar);
 const ab = $('#abertura'), vid = ab.querySelector('video');
 vid.addEventListener('error', () => { $('#btn0').hidden = true; });
 if (vid.error || vid.networkState === 3) $('#btn0').hidden = true; // o erro pode ter chegado antes deste script
+/** Mostra e toca do início (on = true) ou fecha o vídeo de abertura; ao fechar, começa o ato 1. Sem o vídeo, não faz nada. */
 function abertura(on) {
   if ($('#btn0').hidden) return;
   ab.hidden = !on;
@@ -762,6 +906,7 @@ function abertura(on) {
 vid.addEventListener('ended', () => abertura(false));
 $('#btn0').addEventListener('click', () => abertura(true));
 ab.addEventListener('click', () => abertura(false));
+/** Teclado: com a abertura aberta, qualquer tecla a fecha; 0 abre; → PageDown Enter avançam; ← PageUp voltam; espaço pausa; 1 a 3 vão ao ato. */
 addEventListener('keydown', e => {
   if (!ab.hidden) { e.preventDefault(); abertura(false); return; }
   if (e.key === '0') { abertura(true); return; }
@@ -770,6 +915,7 @@ addEventListener('keydown', e => {
   else if (e.key === ' ') { e.preventDefault(); alternar(); }
   else if ('123'.includes(e.key)) go(+e.key);
 });
+/** No ato 3, mostra a dica com id, nome, score, órgão, metro e motivo da linha sob o mouse. */
 $('#p-map').addEventListener('mousemove', e => {
   const tip = $('#tip'); if (act !== 3 || !cur.pins) { tip.style.display = 'none'; return; }
   const b = cvOv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
@@ -778,8 +924,14 @@ $('#p-map').addEventListener('mousemove', e => {
   tip.innerHTML = `<b>${hit.o.linha.id} · ${esc(hit.o.nome)} · score ${G(hit.o.linha.score)}</b><br>${esc(hit.o.linha.orgao_sugerido)} · metro ${N(hit.o.m)}<br>${esc(hit.o.linha.motivo)}`;
   tip.style.display = 'block'; tip.style.left = clamp(x + 14, 8, b.width - 23 * REM) + 'px'; tip.style.top = clamp(y + 14, 8, b.height - 9 * REM) + 'px';
 });
+/** Lê o tamanho do rem da página (a fonte da raiz acompanha a janela) e ajusta o mapa. */
 function medir() { REM = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; if (map) map.resize(); }
 addEventListener('resize', () => { medir(); if (act !== 1) visaoGeral(true); });
+/**
+ * Laço de animação: avança o ato (passo de no máximo 0,1 s), desenha e troca a legenda (título enquanto roda, texto
+ * final depois). Com #auto no endereço, passa para o próximo ato 3 s depois do fim.
+ * @param {number} now Tempo do requestAnimationFrame, em ms.
+ */
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (playing) cur.update(dt);

@@ -1,5 +1,5 @@
-// One message. Assistant bubbles stack: steps, text with [n], tool displays, sources,
-// question, proposal, refusal/error, suggestions and cost.
+// Uma mensagem do chat. A bolha do agente empilha, nesta ordem: passos, texto com [n], displays das
+// ferramentas, fontes, perguntas, proposta, recusa ou erro, aviso de conexão caída, sugestões e custo.
 import { useCallback, useMemo } from 'react'
 import type { AssistantMessage, ChatMessage } from '../hooks/useChat'
 import { AgentQuestion } from './AgentQuestion'
@@ -11,6 +11,7 @@ import { StepsTimeline } from './StepsTimeline'
 import { Suggestions } from './Suggestions'
 import { ToolDisplay } from './ToolDisplay'
 
+/** Ações que a tela do chat passa para cada bolha; `busy` diz se há turno rodando. */
 export interface MessageActions {
   busy: boolean
   onSend: (text: string) => void
@@ -25,6 +26,10 @@ interface Props extends MessageActions {
   isLast: boolean
 }
 
+/**
+ * Desenha uma mensagem: a do usuário como bolha simples à direita, a do agente com AssistantBubble.
+ * @param isLast Se é a última mensagem; só ela mostra sugestões e deixa a proposta clicável.
+ */
 export function MessageBubble({ message, isLast, ...actions }: Props) {
   if (message.role === 'user') {
     return (
@@ -38,6 +43,10 @@ export function MessageBubble({ message, isLast, ...actions }: Props) {
   return <AssistantBubble message={message} isLast={isLast} {...actions} />
 }
 
+/**
+ * Desenha a resposta do agente com todas as partes que chegaram até agora.
+ * Mostra "Pensando…" enquanto o turno roda sem texto nem passos; sugestões e custo só aparecem depois do fim.
+ */
 function AssistantBubble({
   message: m,
   isLast,
@@ -51,6 +60,7 @@ function AssistantBubble({
   const live = m.status === 'streaming'
   const sourceNumbers = useMemo(() => m.sources.map((s) => s.n), [m.sources])
 
+  /** Ao clicar em [n]: abre a lista de fontes, rola até a fonte `n` e a faz piscar. */
   const onCite = useCallback(
     (n: number) => {
       const el = document.getElementById(sourceAnchorId(m.id, n))

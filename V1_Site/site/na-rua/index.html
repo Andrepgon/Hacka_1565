@@ -10,6 +10,9 @@
      POST /api/ao-vivo/ocorrencias/{id}/revisao (backend do Railway). Tudo SIMULADO, menos o trajeto (GTFS SMTR).
      Ao rever o trecho de uma anomalia, a câmera toca o "vídeo da passagem" quando há clipe (../nascimento/videos/videos.js):
      vídeo curto GERADO POR IA a partir do quadro do agente. É ilustração; rótulo e confiança vêm do detector. -->
+<!-- GTFS: formato público de horários e trajetos do transporte. SMTR: Secretaria Municipal de Transportes do Rio. -->
+<!-- O mapa usa MapLibre (unpkg) e o fundo da MapTiler com a chave de /api/config; sem chave, só a rota sobre fundo escuro. -->
+<!-- As respostas da conferência ficam no localStorage do navegador (chave naRua:<viagem>:<anomalia>). -->
 <style>
 /* Tema claro com os mesmos tokens da tela Hoje (backend/app/static/hoje.html), como Rotas e Chamados. */
 :root{--bg:#f4f6f8;--card:#fff;--tx:#1b2430;--mut:#5c6b7a;--bd:#e3e8ee;--line:#edf0f4;--pri:#004a80;--pri-h:#003a66;--pri-tx:#fff;
@@ -151,18 +154,27 @@ main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(360px,1fr);grid-
   </main>
 </div>
 
+<!-- window.REPLAY: um dia do pipeline do pré-dado, gravado por nascimento/gerar_replay.py. -->
 <script src="../nascimento/replay.js"></script>
+<!-- window.CAIXAS: posição do problema em cada quadro do banco, anotada à mão. -->
 <script src="../nascimento/quadros/caixas.js"></script>
+<!-- window.VIDEOS: índice dos clipes gerados por IA, por quadro e por rótulo. -->
 <script src="../nascimento/videos/videos.js"></script>
 <script>
+// Tela Na rua: toca uma viagem do replay (mapa, câmera, acelerômetro), monta a fila de conferência das anomalias
+// e manda a resposta do operador ao pré-dado quando a anomalia tem ocorrência equivalente no banco do Railway.
 (() => {
 'use strict';
 const R = window.REPLAY;
 const API = '/api/ao-vivo';
 const REDUZ = matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Atalho para document.getElementById. */
 const $ = id => document.getElementById(id);
+/** Escapa &, <, > e aspas duplas para o texto entrar em HTML; null e undefined viram "". */
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/** Formata um número no padrão pt-BR com d casas decimais (2 por padrão). */
 const fN = (x, d = 2) => Number(x).toLocaleString('pt-BR', {minimumFractionDigits: d, maximumFractionDigits: d});
+/** Metros arredondados, com separador de milhar pt-BR. */
 const fM = m => Math.round(m).toLocaleString('pt-BR');
 const TIPO = {impacto_vertical:'solavanco (pico vertical)', desvio_lateral:'desvio lateral', lentidao_anomala:'lentidão anômala',
   semaforo_sem_parada:'passou no semáforo sem parar', semaforo_parada_longa:'parada longa no semáforo'};
@@ -184,14 +196,24 @@ let vi = 0, V, T = 0, Tmax = 1, speed = 5, playing = !REDUZ, anoms = [], selAn =
 // ---------- seletores ----------
 const onibus = [...new Set(R.viagens.map(v => v.veiculo))];
 $('selBus').innerHTML = onibus.map(b => `<option>${b}</option>`).join('');
+/** Preenche o seletor de viagem com as viagens do ônibus escolhido (value = índice em R.viagens, texto = hora de início). */
 function opcoesViagem() {
   const b = $('selBus').value;
   $('selViagem').innerHTML = R.viagens.map((v, i) => v.veiculo === b ? `<option value="${i}">${v.inicio.slice(11, 16)}</option>` : '').join('');
 }
+/** Troca de ônibus: refaz a lista de viagens e abre a primeira dele. */
 $('selBus').onchange = () => { opcoesViagem(); escolher(+$('selViagem').value); };
+/** Troca de viagem: abre a viagem escolhida. */
 $('selViagem').onchange = () => escolher(+$('selViagem').value);
 
 // ---------- anomalias da viagem ----------
+/**
+ * Junta as anomalias de uma viagem: cada evento de sinal e cada captura com detecção que não esteja a menos
+ * de 25 m de uma anomalia já listada.
+ * @param {number} i Índice da viagem em R.viagens.
+ * @returns {Object[]} Anomalias em ordem de tempo. res é "oc" (virou ocorrência), "desc" (o agente descartou)
+ *   ou "cand" (não aparece em nenhum dos dois); oc e ds trazem a ocorrência ou o descarte do replay.
+ */
 function anomaliasDa(i) {
   const lista = [];
   for (const e of R.eventos.filter(e => e.viagem === i)) {
@@ -209,14 +231,27 @@ function anomaliasDa(i) {
 }
 
 // ---------- amostra no tempo ----------
+/** Índice da última amostra da viagem com tempo até t segundos (busca binária; 0 antes do início, o último depois do fim). */
 function idxEm(t) { const a = V.t; let lo = 0, hi = a.length - 1; if (t <= a[0]) return 0; if (t >= a[hi]) return hi;
   while (hi - lo > 1) { const mid = (lo + hi) >> 1; (a[mid] <= t ? lo = mid : hi = mid); } return lo; }
+/** Hora do relógio ("hh:mm:ss") t segundos depois do início da viagem atual. */
 function horaDe(t) { const d = new Date(V.inicio + ':00'); d.setSeconds(d.getSeconds() + Math.round(t)); return d.toLocaleTimeString('pt-BR'); }
 
 // ---------- mapa ----------
+/** Busca a chave pública da MapTiler em /api/config; devolve "" se a rota faltar ou falhar. */
 async function chave() { try { const r = await fetch('/api/config'); if (r.ok) return ((await r.json()).maptiler_api_key || '').trim(); } catch (_) {} return ''; }
+/**
+ * Põe no <head> um <script> ou, com css = true, um <link rel="stylesheet">.
+ * @returns {Promise<Event>} Resolve quando o arquivo carrega; rejeita se ele falhar.
+ */
 function carregar(src, css) { return new Promise((ok, no) => { const el = document.createElement(css ? 'link' : 'script');
   if (css) { el.rel = 'stylesheet'; el.href = src; } else el.src = src; el.onload = ok; el.onerror = no; document.head.appendChild(el); }); }
+/**
+ * Carrega o MapLibre 4.7.1 do unpkg e monta o mapa enquadrado na rota: fundo escuro da MapTiler com a chave,
+ * ou só um fundo liso sem ela. Ao carregar, desenha a rota, o trecho já percorrido, as anomalias (clique abre
+ * a anomalia) e o marcador do ônibus.
+ * @returns {Promise<void>} Rejeita se o MapLibre não carregar; quem chama mostra o erro no lugar do mapa.
+ */
 async function montarMapa() {
   const key = await chave();
   await Promise.all([carregar('https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css', true), carregar('https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js')]);
@@ -242,6 +277,7 @@ async function montarMapa() {
     pintarAnomalias(); desenhar(true);
   });
 }
+/** Atualiza os pontos de anomalia no mapa (cor pelo resultado, maior quando selecionado); não faz nada antes do mapa carregar. */
 function pintarAnomalias() {
   if (!map || !map.getSource('anom')) return;
   map.getSource('anom').setData({type: 'FeatureCollection', features: anoms.map(a => ({type: 'Feature', geometry: {type: 'Point', coordinates: [a.lon, a.lat]},
@@ -249,6 +285,15 @@ function pintarAnomalias() {
 }
 
 // ---------- gráfico ----------
+/**
+ * Desenha o gráfico do acelerômetro da viagem atual (V) no SVG #acc: picos vertical e lateral por metro, as
+ * lombadas conhecidas do gabarito, a linha tracejada do limite, os pontos das anomalias e o cursor.
+ * O eixo vertical corta em 1,6 g e o horizontal tem marcas fixas de 0 a 6.000 m. A linha do limite usa o valor
+ * da primeira célula (R.normal.limite_vertical_g[0]), ou 0,45 g sem ele. Guarda a escala em svg._X, _w, _pl e _L
+ * para o clique e o cursor. O parâmetro i não é usado no desenho.
+ * Funções internas: X(m) converte metro em x; Y(g) converte g em y; linha(arr) monta os pontos da polyline.
+ * @param {number} i Índice da viagem.
+ */
 function grafico(i) {
   const svg = $('acc'), r = svg.getBoundingClientRect(), w = Math.max(300, r.width), h = Math.max(140, r.height), pl = 34, pb = 20, pt = 10;
   svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
@@ -268,6 +313,7 @@ function grafico(i) {
   svg.innerHTML = o;
   svg._X = X; svg._w = w; svg._pl = pl; svg._L = L;
 }
+/** Clique no gráfico: num ponto de anomalia, abre a anomalia; fora dele, pula para a amostra mais perto daquele metro e limpa o registro. */
 $('acc').addEventListener('click', e => {
   const svg = $('acc'), id = e.target.getAttribute && e.target.getAttribute('data-id');
   if (id) { const k = fila.findIndex(x => x.id === id); if (k >= 0) return abrir(k); }
@@ -282,11 +328,22 @@ $('acc').addEventListener('click', e => {
 const PRIO = [{txt:'dúvida do agente', cor:'#e9a820', tx:'#4a3600'}, {txt:'descartado: o agente pode ter deixado passar', cor:'#2f9e44', tx:'#0f6b3a'}, {txt:'agente seguro (amostragem)', cor:'#e03131', tx:'#b42318'}];
 let fila = [], qi = 0, clipFim = null;
 const RESP = {sim:'✓ tem algo', nao:'✕ não tem nada', nsei:'? não dá para saber'};
+/**
+ * Grupo da anomalia na fila (índice em PRIO): 0 para candidata ou ocorrência com score abaixo de 0,75,
+ * 1 para descartada e 2 para ocorrência com score de 0,75 ou mais (sem score, conta como 1).
+ * Compara só o score com 0,75, o mesmo valor de SCORE_ALTO em backend/app/pos_dado/agente.py; não olha o número de ônibus.
+ */
 function prioDe(a) { if (a.res === 'oc') return (a.oc.score ?? 1) < 0.75 ? 0 : 2; return a.res === 'desc' ? 1 : 0; }
+/** Dá a cada anomalia o grupo e a resposta já guardada no localStorage e monta a fila: por grupo, depois pela hora. */
 function montarFila() {
   anoms.forEach(a => { a.prio = prioDe(a); a.resp = localStorage.getItem('naRua:' + V.id + ':' + a.id) || null; });
   fila = [...anoms].sort((x, y) => x.prio - y.prio || x.t - y.t);
 }
+/**
+ * Desenha a lista de todas as anomalias da viagem, pela hora, com o resultado e a resposta do operador, e o
+ * rodapé com quantas foram conferidas, o total por resultado e o placar do dia inteiro contra o gabarito.
+ * A função interna n(c) conta as anomalias com resultado c.
+ */
 function lista() {
   const n = c => anoms.filter(a => a.res === c).length, feitas = anoms.filter(a => a.resp).length;
   $('lista').innerHTML = anoms.length ? `<p style="margin:0;padding:8px 12px;color:var(--mute);font-size:11px;letter-spacing:.06em;text-transform:uppercase">Todas as anomalias da viagem, por hora</p>` + anoms.map(a => `<div class="an ${selAn === a.id ? 'sel' : ''}" data-id="${a.id}" tabindex="0" role="button">
@@ -298,19 +355,32 @@ function lista() {
     el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } }; });
   $('foot').innerHTML = `Conferidas <b>${feitas} de ${anoms.length}</b> · <b style="color:var(--bad)">${n('oc')}</b> viraram ocorrência · <b style="color:var(--ok)">${n('desc')}</b> descartadas · <b>${n('cand')}</b> candidatas. Dia inteiro: <b>${R.placar.encontrados.length} de ${R.placar.problemas_no_gabarito}</b> contra o gabarito.`;
 }
+/**
+ * Procura, entre as ocorrências lidas do banco (vivas), a equivalente a uma ocorrência do replay: mesmo
+ * subtipo_id e a menos de 60 m (distância aproximada, 111.320 m por grau).
+ * @param {Object} L Linha da ocorrência no replay.
+ * @returns {Object|null} A ocorrência mais perto, ou null.
+ */
 function viva(L) {   // ocorrência equivalente no banco do Railway (mesmo tipo, a até 60 m)
   let best = null, bd = 60;
   for (const o of vivas) { if (o.subtipo_id !== L.subtipo_id) continue; const d = Math.hypot((o.lat - L.lat) * 111320, (o.lon - L.lon) * 111320 * Math.cos(L.lat * Math.PI / 180)); if (d < bd) { bd = d; best = o; } }
   return best;
 }
+/** Captura da viagem atual a menos de 80 m da anomalia, primeiro as com mais detecções e depois a mais perto; null se não houver. */
 function quadroDoAgente(a) {   // o quadro analisado mais perto da anomalia, de preferência com detecção
   const caps = R.capturas.filter(c => c.viagem === vi && Math.abs(c.m - a.m) < 80);
   caps.sort((x, y) => (y.deteccoes.length - x.deteccoes.length) || Math.abs(x.m - a.m) - Math.abs(y.m - a.m));
   return caps[0] || null;
 }
 // Vídeo da passagem: clipe GERADO POR IA a partir do quadro do agente (ou de um problema do mesmo tipo).
-// Toca só no "rever o trecho"; no fim do trecho a câmera volta ao quadro analisado, com a caixa.
+// Toca ao abrir uma anomalia e no "rever o trecho"; no fim do trecho a câmera volta ao quadro analisado, com a caixa.
 let vidOn = null;
+/**
+ * Escolhe o clipe de window.VIDEOS para uma anomalia.
+ * Usa o clipe feito do próprio quadro do agente; sem ele, um clipe do mesmo rótulo (o da primeira detecção ou,
+ * sem detecção, o rótulo da imagem, se não for "nada").
+ * @returns {Object|null} A entrada do índice com exato = true (mesmo quadro) ou false (mesmo rótulo), ou null.
+ */
 function clipeDe(a) {
   const vs = window.VIDEOS || [], cap = quadroDoAgente(a); if (!vs.length) return null;
   const rot = cap?.deteccoes?.[0]?.rotulo || (cap && cap.rotulo_imagem !== 'nada' ? cap.rotulo_imagem : null);
@@ -319,6 +389,7 @@ function clipeDe(a) {
   const igual = rot && vs.find(v => v.rotulo === rot);
   return igual ? {...igual, exato: false} : null;
 }
+/** Mostra e toca do início o clipe c sobre a câmera e troca o selo para "vídeo gerado por IA". Falha do play é ignorada. */
 function mostrarVideo(c) {
   const v = $('camVid'), src = '../nascimento/videos/' + c.video;
   if (v.getAttribute('src') !== src) v.setAttribute('src', src);
@@ -327,16 +398,25 @@ function mostrarVideo(c) {
   try { v.currentTime = 0; } catch (_) {}
   v.play().catch(() => {});
 }
+/** Para e esconde o clipe, se houver um tocando, e devolve o selo "imagem de banco simulado". */
 function esconderVideo() {
   const v = $('camVid'); if (!vidOn) return;
   vidOn = null; v.pause(); v.hidden = true; $('cam').classList.remove('video');
   $('camFonte').textContent = 'imagem de banco simulado';
 }
+/** Toca o trecho da anomalia, de 5 s antes a 3 s depois, a 1,5× (o loop usa esse ritmo enquanto clipFim está definido), com o clipe quando houver. */
 function tocarTrecho(a) {      // chega 5 s antes do pico e anda devagar até 3 s depois
   const c = clipeDe(a); c ? mostrarVideo(c) : esconderVideo();
   T = Math.max(0, a.t - 5); clipFim = Math.min(Tmax, a.t + 3); playing = true; $('play').textContent = '❚❚ Pausar';
   logged.clear(); $('log').innerHTML = ''; desenhar(true);
 }
+/**
+ * Abre a anomalia de índice i na fila: painel com navegação, grupo, o que o sensor e a câmera viram, as mensagens
+ * do agente, a decisão e o motivo, e os botões de resposta. O texto final diz para onde vai a resposta: para o
+ * banco quando há ocorrência equivalente sem chamado; só para esta tela quando ela já virou chamado ou quando a
+ * anomalia não virou ocorrência. Depois centra o mapa e toca o trecho. Não faz nada com a fila vazia ou i < 0.
+ * @param {number} i Índice em fila (valores acima do fim viram o último).
+ */
 function abrir(i) {
   if (!fila.length || i < 0) return;
   qi = Math.min(i, fila.length - 1); const a = fila[qi]; selAn = a.id;
@@ -375,6 +455,16 @@ function abrir(i) {
   $('paneA').scrollTop = 0;
   tocarTrecho(a);
 }
+/**
+ * Registra a resposta do operador a uma anomalia.
+ * Com ocorrência no banco e resposta "sim" ou "nao", faz POST /api/ao-vivo/ocorrencias/{id}/revisao com
+ * veredito tem_problema ou sem_problema, quem = "operador (Na rua)" e a nota. Em qualquer caso guarda a
+ * resposta no localStorage; se o POST falhar, avisa que ficou só nesta tela. Depois de 1,6 s abre a próxima
+ * anomalia sem resposta, se o operador ainda estiver na mesma.
+ * @param {Object} a Anomalia.
+ * @param {string} r "sim", "nao" ou "nsei".
+ * @param {Object|null} live Ocorrência do banco que recebe a revisão, ou null para guardar só na tela.
+ */
 async function responder(a, r, live) {
   const msg = $('msg'), botoes = $('detalhe').querySelectorAll('[data-r]'); botoes.forEach(b => b.disabled = true);
   let foiBanco = false;
@@ -401,7 +491,9 @@ async function responder(a, r, live) {
 }
 
 // ---------- registro (log) ----------
+/** Põe uma linha no topo do registro com a hora de t; guarda no máximo 80 linhas. html entra sem escape. */
 function registrar(t, html) { const li = document.createElement('li'); li.innerHTML = `<time>${horaDe(t)}</time>${html}`; $('log').prepend(li); while ($('log').children.length > 80) $('log').lastChild.remove(); }
+/** Registra, uma vez cada, as capturas, os eventos de sinal e as mensagens do agente da viagem que já aconteceram até T. */
 function verLog() {
   for (const c of R.capturas) { if (c.viagem !== vi || c.t > T || logged.has(c.id)) continue; logged.add(c.id);
     const d = c.deteccoes[0]; registrar(c.t, `<span class="k" style="color:#d6336c">câmera</span>quadro do metro ${fM(c.m)} → ${d ? `<b>${esc(d.nome.replace(/_/g, ' '))} ${fN(d.confianca)}</b>` : 'nada'}`); }
@@ -412,6 +504,12 @@ function verLog() {
 
 // ---------- quadro a quadro ----------
 let ultimaImg = null;
+/**
+ * Desenha o instante T: relógio, posição do ônibus, trecho percorrido no mapa (a cada 3 amostras, ou sempre com
+ * forcar), cursor do gráfico, o último quadro da câmera gravado até T com a caixa (quando a captura teve detecção
+ * e caixas.js tem a posição), a borda rosa de quadro analisado, os selos da câmera e o registro.
+ * @param {boolean} [forcar] true redesenha o trecho percorrido e o quadro mesmo sem mudança.
+ */
 function desenhar(forcar) {
   const k = idxEm(T), lat = V.lat[k], lon = V.lon[k];
   $('clock').textContent = horaDe(T);
@@ -438,19 +536,32 @@ function desenhar(forcar) {
 }
 
 let last = 0;
+/**
+ * Laço de animação: avança T pela velocidade escolhida (1,5× durante um trecho), com passo de no máximo 0,25 s.
+ * No fim de um trecho, pausa, esconde o clipe e pula para o quadro do agente; no fim da viagem, pausa.
+ * @param {number} now Tempo do requestAnimationFrame, em ms.
+ */
 function loop(now) { const dt = last ? Math.min(.25, (now - last) / 1000) : 0; last = now;
   if (playing) { T += dt * (clipFim != null ? 1.5 : speed);
     if (clipFim != null && T >= clipFim) { playing = false; clipFim = null; esconderVideo(); $('play').textContent = '▶ Continuar';
       const a = fila[qi], cap = a && quadroDoAgente(a); if (cap) T = cap.t + 0.01; desenhar(true); }
     else if (T >= Tmax) { T = Tmax; playing = false; $('play').textContent = '↺ Ver de novo'; desenhar(); } else desenhar(); }
   requestAnimationFrame(loop); }
+/** Botão tocar/pausar: cancela o trecho em curso; no fim da viagem, recomeça do zero. */
 $('play').onclick = () => { clipFim = null; esconderVideo(); if (playing) { playing = false; $('play').textContent = '▶ Continuar'; return; }
   if (T >= Tmax) { T = 0; logged.clear(); $('log').innerHTML = ''; } playing = true; $('play').textContent = '❚❚ Pausar'; };
+// Os botões de velocidade (1×, 5×, 20×) trocam speed e marcam o escolhido; as abas mostram a lista de anomalias
+// ou o registro; ao redimensionar a janela, o gráfico é redesenhado.
 document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { speed = +b.dataset.v; document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
 $('tabA').onclick = () => { $('tabA').setAttribute('aria-selected', true); $('tabL').setAttribute('aria-selected', false); $('paneA').hidden = false; $('paneL').hidden = true; };
 $('tabL').onclick = () => { $('tabL').setAttribute('aria-selected', true); $('tabA').setAttribute('aria-selected', false); $('paneL').hidden = false; $('paneA').hidden = true; };
 addEventListener('resize', () => grafico(vi));
 
+/**
+ * Abre a viagem i: zera o tempo, o registro e o clipe, monta anomalias, fila, lista, gráfico e mapa e abre a
+ * primeira anomalia ainda sem resposta (ou a primeira da fila).
+ * @param {number} i Índice em R.viagens.
+ */
 function escolher(i) {
   esconderVideo(); vi = i; V = R.viagens[i]; T = 0; Tmax = V.t[V.t.length - 1]; selAn = null; logged.clear(); ultimaImg = null;
   $('log').innerHTML = ''; $('detalhe').innerHTML = '';
@@ -462,6 +573,8 @@ function escolher(i) {
 }
 
 // ---------- início ----------
+// As ocorrências do banco (GET /api/ao-vivo/ocorrencias) chegam depois; se a leitura falhar, vivas fica vazia
+// e as respostas ficam só nesta tela.
 opcoesViagem(); escolher(0);
 montarMapa().catch(() => { $('map').innerHTML = '<p class="err">Não consegui carregar o mapa.</p>'; });
 fetch(API + '/ocorrencias').then(r => r.ok ? r.json() : {ocorrencias: []}).then(j => { vivas = j.ocorrencias || []; }).catch(() => {});

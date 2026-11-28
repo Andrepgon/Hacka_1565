@@ -1,6 +1,9 @@
-// SSE event types. Mirrors backend app/events.py (see templates/CONTRATO.md).
-// To add an event: add an interface, include it in ChatEvent and in KNOWN_EVENT_TYPES.
+// Tipos dos eventos SSE (Server-Sent Events) do chat do template. Espelho de backend/app/events.py;
+// o contrato está em docs/CONTRATO.md. Só o chat React do template usa estes eventos; as telas do
+// produto não os consomem.
+// Para acrescentar um evento: crie a interface e inclua-a em ChatEvent e em KNOWN_EVENT_TYPES.
 
+/** Campos comuns a todo evento: número de ordem no turno (`seq`) e id do turno. */
 export interface Envelope {
   seq: number
   turn_id: string
@@ -35,7 +38,8 @@ export interface SourceEvent extends Envelope {
   kind: SourceKind
 }
 
-// Free-form object for the UI. Known keys are typed; anything else is shown as raw data.
+// Objeto livre para a tela. As chaves conhecidas têm tipo; o resto aparece como dados brutos.
+/** Um cartão de `tool.display.cards`. */
 export interface CardItem {
   title: string
   subtitle?: string
@@ -45,11 +49,13 @@ export interface CardItem {
   badges?: string[]
 }
 
+/** Tabela de `tool.display.table`. Cada linha vem como lista na ordem de `columns` ou como objeto indexado pelo nome da coluna. */
 export interface TableData {
   columns: string[]
   rows: Array<Array<string | number | null> | Record<string, unknown>>
 }
 
+/** Ponto de `tool.display.points`, em graus decimais. A longitude pode vir como `lon` ou `lng`. */
 export interface MapPoint {
   lat: number
   lon?: number
@@ -79,6 +85,7 @@ export interface QuestionEvent extends Envelope {
   options?: string[]
 }
 
+/** Ação que espera confirmação; `expires_at` é a data e hora ISO 8601 em que a proposta vence. */
 export interface ProposalEvent extends Envelope {
   type: 'proposal'
   id: string
@@ -91,6 +98,7 @@ export interface SuggestionsEvent extends Envelope {
   items: string[]
 }
 
+/** Custo do turno: `usd_micros` em milionésimos de dólar e os tokens de entrada e de saída. */
 export interface CostEvent extends Envelope {
   type: 'cost'
   usd_micros: number
@@ -131,7 +139,7 @@ export type ChatEvent =
 
 export type ChatEventType = ChatEvent['type']
 
-// Allowlist: the backend may add new types without breaking this front.
+// Lista de tipos aceitos: o backend pode criar tipos novos sem quebrar este front.
 export const KNOWN_EVENT_TYPES = [
   'turn.start',
   'step',
@@ -147,20 +155,24 @@ export const KNOWN_EVENT_TYPES = [
   'done',
 ] as const satisfies readonly ChatEventType[]
 
-// Compile-time check: every ChatEvent type is in the allowlist.
+// Checagem na compilação: todo tipo de ChatEvent está na lista de aceitos.
 type MissingFromAllowlist = Exclude<ChatEventType, (typeof KNOWN_EVENT_TYPES)[number]>
 const allowlistIsComplete: [MissingFromAllowlist] extends [never] ? true : false = true
 void allowlistIsComplete
 
 const KNOWN = new Set<string>(KNOWN_EVENT_TYPES)
 
+/** Diz se o valor é um dos tipos de evento de KNOWN_EVENT_TYPES. */
 export function isKnownEventType(type: unknown): type is ChatEventType {
   return typeof type === 'string' && KNOWN.has(type)
 }
 
 /**
- * Parse one SSE `data:` payload. Returns null for invalid JSON or unknown types.
- * `fallbackType` covers servers that send `event: <name>` instead of a `type` field.
+ * Converte o texto de um campo SSE `data:` em ChatEvent.
+ * Não valida o resto do formato: completa `seq` com 0 e `turn_id` com '' quando faltam.
+ * @param data JSON do evento.
+ * @param fallbackType Nome da linha `event:`, usado quando o JSON não traz o campo `type`.
+ * @returns O evento, ou `null` para JSON inválido, valor que não é objeto ou tipo desconhecido.
  */
 export function parseEvent(data: string, fallbackType?: string): ChatEvent | null {
   let obj: unknown
@@ -173,6 +185,6 @@ export function parseEvent(data: string, fallbackType?: string): ChatEvent | nul
   const record = obj as Record<string, unknown>
   const type = record.type ?? fallbackType
   if (!isKnownEventType(type)) return null
-  // The backend is the source of shape (validated there); keep the front lenient.
+  // O backend é quem define e valida o formato; o front fica tolerante.
   return { seq: 0, turn_id: '', ...record, type } as ChatEvent
 }

@@ -6,6 +6,9 @@
 //   node gerar_videos.mjs alagamento_01    gera de novo um clipe específico
 //
 // Precisa do CLI `higgsfield` logado. Depois de gerar, acrescente o clipe em videos/videos.js.
+// O quadro de partida é quadros/<nome>.jpg e o clipe sai em videos/<nome>.mp4 (5 s, 720p, sem áudio).
+// Sem argumentos, pula os nomes que já têm .mp4. Nome fora de CLIPES é ignorado. Uma falha imprime
+// FALHA e o script segue com os outros.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -26,6 +29,12 @@ const CLIPES = {
   semaforo_apagado_01: 'The bus drives slowly toward the intersection, slows down under the dark, unlit traffic light, and crosses the intersection carefully. The traffic light stays completely off the whole time.',
 };
 
+/**
+ * Gera um clipe pelo CLI do Higgsfield (Seedance 2.5) a partir de quadros/<nome>.jpg e grava
+ * videos/<nome>.mp4. O prompt é ANTES + a descrição em CLIPES + DEPOIS.
+ * @param {string} nome chave de CLIPES, por exemplo "alagamento_01".
+ * @returns {Promise<void>} resolve sempre, também quando falha (a falha só é impressa).
+ */
 function gerar(nome) {
   return new Promise(resolve => {
     // O prompt vai pela entrada padrão: no Windows o shell quebraria o texto nos espaços.
@@ -50,4 +59,5 @@ function gerar(nome) {
 mkdirSync(PASTA, { recursive: true });
 const pedidos = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(CLIPES).filter(n => !existsSync(join(PASTA, n + '.mp4')));
 const fila = pedidos.filter(n => CLIPES[n]);
+// Quatro gerações em paralelo, tirando nomes da mesma fila.
 await Promise.all(Array.from({ length: 4 }, async () => { while (fila.length) await gerar(fila.shift()); }));

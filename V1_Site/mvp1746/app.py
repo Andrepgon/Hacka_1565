@@ -1,4 +1,14 @@
-"""MVP 1746-WhatsApp: webhook + agente + registro + painel.
+"""API FastAPI do MVP v0 "1746 pelo WhatsApp": webhook da Meta, conversa com o cidadão, registro e painel.
+
+É o MVP anterior ao Olho na Pista. Só tests/test_mvp.py usa este arquivo; nenhum deploy (Railway
+ou Vercel) sobe app:app.
+
+Fluxo: a mensagem chega pelo webhook (ou por /api/simular), passa pela triagem de agente.py, a
+conversa pede o que falta (escolha do subtipo ou local), o chamado é gravado na tabela chamados de
+base1746.db com protocolo "MVP-..." e o cidadão recebe protocolo, órgão e prazo. Telefone só é
+guardado como hash; CPF, telefone e e-mail no texto são mascarados.
+
+Ao ser importado, roda init_db(): sem base1746.db (criado por gerar_base.py) o import falha.
 
 Rodar:   uvicorn app:app --reload --port 8000
 Painel:  http://localhost:8000
@@ -33,12 +43,21 @@ OUTBOX: list[dict] = []  # respostas "enviadas" quando não há credenciais do W
 
 
 def db():
+    """Abre uma conexão nova com a base SQLite (DB_PATH), com linhas acessíveis por nome. Quem chama fecha."""
     con = sqlite3.connect(DB_PATH, check_same_thread=False)
     con.row_factory = sqlite3.Row
     return con
 
 
 def init_db():
+    """Prepara a base criada por gerar_base.py para o fluxo do WhatsApp.
+
+    Acrescenta à tabela chamados as colunas que faltarem (telefone_hash, tem_foto, duplicado_de,
+    precisao, resumo) e cria a tabela sessoes (estado da conversa por telefone) e o índice por origem.
+
+    Raises:
+        RuntimeError: A tabela chamados não existe (base não gerada).
+    """
     con = db()
     cols = {r["name"] for r in con.execute("PRAGMA table_info(chamados)")}
     if not cols:
@@ -53,44 +72,72 @@ def init_db():
     con.close()
 
 
+# Roda no import: sem base1746.db o módulo não carrega.
 init_db()
 POR_ID = {s["id"]: s for s in SUBTIPOS}
 
 # ---------------------------------------------------------------- utilidades
+# Dados pessoais trocados por marcador antes de gravar: CPF, telefone e e-mail.
 _PII = [(re.compile(r"\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b"), "[CPF]"),
         (re.compile(r"\(?\b\d{2}\)?\s?9?\d{4}[-\s]?\d{4}\b"), "[TEL]"),
         (re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+"), "[EMAIL]")]
 
 
 def mascarar_pii(t: str) -> str:
+    """Devolve o texto com CPF, telefone e e-mail trocados por [CPF], [TEL] e [EMAIL]. None vira ""."""
     for rx, rep in _PII:
         t = rx.sub(rep, t or "")
     return t
 
 
 def hash_tel(tel: str) -> str:
+    """Devolve os 16 primeiros caracteres hexadecimais do SHA-256 de SALT_TELEFONE + telefone."""
     return hashlib.sha256((SALT + tel).encode()).hexdigest()[:16]
 
 
+# Endereço no texto: tipo de via (rua, av., estrada, travessa, largo, praça, alameda, beco), nome de
+# 2 a 50 caracteres e número opcional. Não aceita nome que comece por palavra comum (em, no, aqui, perto...).
 _END_RX = re.compile(r"\b((?:rua|r\.|av\.?|avenida|estrada|travessa|tv\.|largo|praça|praca|alameda|beco)\s+(?!(?:em|no|na|aqui|perto|que|ja|já|e|mais|muito|com|sem|depois|ao|onde)\b)[^,.\n]{2,50}?(?:,?\s*(?:n[ºo°.]?\s*)?\d{1,5})?)(?=[,.\n]|$|\s+(?:em|no|na)\s|\s+bairro)", re.I)
 
 
 def extrair_endereco(texto: str):
+    """Devolve o primeiro endereço (tipo de via, nome e número opcional) achado no texto, ou None."""
     m = _END_RX.search(texto or "")
     return m.group(1).strip() if m else None
 
 
 def _dist_m(lat1, lon1, lat2, lon2):
+    """Devolve a distância aproximada em metros entre dois pontos (graus), por projeção plana local."""
     return hypot((lon1 - lon2) * cos(radians(lat1)) * 111320, (lat1 - lat2) * 110570)
 
 
 def protocolo_novo(con):
+    """Devolve o próximo protocolo "MVP-AAAAMMDD-NNNNNN".
+
+    A data é a de hoje; o número é o total de chamados com origem "whatsapp" na base mais 1
+    (contagem geral, não reinicia por dia).
+    """
     n = con.execute("SELECT COUNT(*) FROM chamados WHERE origem='whatsapp'").fetchone()[0] + 1
     return f"MVP-{datetime.now():%Y%m%d}-{n:06d}"
 
 
 def localizar(texto, lat, lon, endereco_llm=None, bairro_llm=None):
-    """Retorna dict(bairro, ap, regiao, lat, lon, logradouro, precisao) ou None."""
+    """Descobre onde fica o problema, pelo pin ou pelo bairro citado no texto.
+
+    Args:
+        texto: Texto do cidadão (o acumulado da conversa, quando houver).
+        lat: Latitude do pin, ou None.
+        lon: Longitude do pin, ou None.
+        endereco_llm: Endereço extraído pelo Claude, usado se o texto não tiver endereço.
+        bairro_llm: Bairro extraído pelo Claude, somado ao texto na busca do bairro.
+
+    Returns:
+        Com pin fora da caixa do município: {"fora": True}. Com pin dentro: bairro do centroide mais
+        próximo, lat/lon do pin e precisao "gps". Sem pin, com bairro achado no texto: lat/lon do
+        centroide do bairro e precisao "bairro". Nos dois casos o dicionário tem bairro, ap, regiao,
+        lat, lon, precisao e logradouro (endereço do texto, senão endereco_llm, senão None).
+        Sem pin e sem bairro: None.
+    """
     if lat is not None and lon is not None:
         if not dentro_do_rio(lat, lon):
             return {"fora": True}
@@ -105,6 +152,18 @@ def localizar(texto, lat, lon, endereco_llm=None, bairro_llm=None):
 
 
 def buscar_duplicado(con, sid, loc):
+    """Procura um chamado aberto igual no mesmo lugar e devolve o protocolo dele, ou None.
+
+    Olha até 300 chamados do mesmo subtipo e bairro, abertos nos últimos 7 dias e com status Aberto,
+    Em andamento ou Pendente, do mais recente para o mais antigo. É duplicado o primeiro que estiver a
+    até 60 m do pin (só quando a localização é "gps") ou cujo logradouro contenha o logradouro novo
+    (sem diferenciar maiúsculas). O critério de 60 m em 7 dias vem do PLANO.md do MVP v0.
+
+    Args:
+        con: Conexão aberta com a base.
+        sid: Id do subtipo no catálogo.
+        loc: Localização devolvida por localizar().
+    """
     desde = (datetime.now() - timedelta(days=7)).date().isoformat()
     q = con.execute("""SELECT protocolo, lat, lon, logradouro, bairro FROM chamados
         WHERE subtipo_id=? AND data_abertura>=? AND bairro=?
@@ -120,11 +179,13 @@ def buscar_duplicado(con, sid, loc):
 
 # ---------------------------------------------------------------- núcleo conversacional
 def _sessao_get(con, tel):
+    """Devolve o estado da conversa guardado para o hash de telefone, ou None se não houver."""
     r = con.execute("SELECT payload FROM sessoes WHERE tel=?", (tel,)).fetchone()
     return json.loads(r["payload"]) if r else None
 
 
 def _sessao_set(con, tel, payload):
+    """Grava o estado da conversa do hash de telefone; payload None apaga a sessão. Não faz commit."""
     if payload is None:
         con.execute("DELETE FROM sessoes WHERE tel=?", (tel,))
     else:
@@ -132,11 +193,13 @@ def _sessao_set(con, tel, payload):
 
 
 def _texto_orgao(sigla):
+    """Devolve o nome do órgão; para órgão externo com contato, "nome (contato)"."""
     n, ext, contato = ORGAOS[sigla][0], ORGAOS[sigla][1], ORGAOS[sigla][2]
     return f"{n} ({contato})" if ext and contato else n
 
 
 def _prazo_txt(s):
+    """Devolve o prazo do subtipo em texto ("até 24 horas" ou "até N dias"), ou None se for externo ou sem prazo."""
     p = s["prazo_dias"]
     if s["externo"] or p == 0:
         return None
@@ -144,6 +207,26 @@ def _prazo_txt(s):
 
 
 def registrar(con, tel_h, s, loc, descricao, resumo, conf, tem_foto):
+    """Grava um chamado novo vindo do WhatsApp e devolve o protocolo e o duplicado encontrado.
+
+    O chamado é gravado mesmo quando há duplicado; ele só leva o protocolo do outro em duplicado_de.
+    Subtipo externo não procura duplicado e fica com status "Encaminhado (externo)"; os demais ficam
+    "Aberto". Descrição e resumo passam por mascarar_pii e são cortados em 1000 e 300 caracteres.
+    Não faz commit.
+
+    Args:
+        con: Conexão aberta com a base.
+        tel_h: Hash do telefone (hash_tel).
+        s: Subtipo do catálogo (dicionário).
+        loc: Localização devolvida por localizar().
+        descricao: Texto do cidadão.
+        resumo: Resumo do problema, ou None.
+        conf: Confiança da classificação (0 a 1), ou None.
+        tem_foto: Se a mensagem veio com foto.
+
+    Returns:
+        Tupla (protocolo, protocolo do duplicado ou None).
+    """
     agora = datetime.now()
     prot = protocolo_novo(con)
     dup = buscar_duplicado(con, s["id"], loc) if not s["externo"] else None
@@ -159,6 +242,19 @@ def registrar(con, tel_h, s, loc, descricao, resumo, conf, tem_foto):
 
 
 def montar_resposta(s, prot, loc, dup, emerg):
+    """Monta a resposta ao cidadão depois do registro, em linhas separadas por quebra de linha.
+
+    Começa pela instrução de emergência, se houver. Para órgão externo, diz que a Prefeitura não
+    atende o assunto e quem acionar. Para os demais, dá protocolo, subtipo, local (avisando quando é
+    aproximado pelo bairro), órgão, prazo e o protocolo do duplicado, se houver.
+
+    Args:
+        s: Subtipo do catálogo.
+        prot: Protocolo gravado.
+        loc: Localização devolvida por localizar().
+        dup: Protocolo do duplicado, ou None.
+        emerg: Emergência ({"orgao", "instrucao"}), ou None.
+    """
     linhas = []
     if emerg:
         linhas.append(f"🚨 {emerg['instrucao']}")
@@ -181,7 +277,32 @@ def montar_resposta(s, prot, loc, dup, emerg):
 
 def processar_mensagem(telefone: str, texto: str = "", imagem: bytes | None = None, mime: str = "image/jpeg",
                        lat: float | None = None, lon: float | None = None, forcar_offline: bool = False) -> dict:
-    """Uma mensagem do cidadão -> resposta + (opcional) chamado registrado."""
+    """Processa uma mensagem do cidadão e devolve a resposta e, quando houver, o chamado registrado.
+
+    A conversa guarda estado na tabela sessoes, pelo hash do telefone. Etapas:
+      - "refinar" (logo depois de um registro com local aproximado): se a mensagem traz pin ou
+        endereço e tem até 10 palavras, atualiza o último chamado e encerra a sessão; senão a sessão
+        é descartada e a mensagem vira um pedido novo.
+      - "escolher" (depois da pergunta de esclarecimento): resposta "1", "2" ou "3" escolhe o subtipo.
+      - "localizar" (falta o local): o texto novo é somado ao anterior.
+      - Sem sessão: triagem nova (agente.triar). Sem subtipo ou com pouca confiança, pergunta qual
+        dos candidatos serve (se houver candidatos e não houver emergência) ou pede mais detalhes.
+    Com subtipo e local, registra o chamado. Tudo roda sob uma trava global, uma mensagem por vez.
+
+    Args:
+        telefone: Número do WhatsApp. Só o hash é guardado.
+        texto: Texto da mensagem (ou legenda da foto).
+        imagem: Bytes da foto, ou None.
+        mime: Tipo da imagem.
+        lat: Latitude do pin, ou None.
+        lon: Longitude do pin, ou None.
+        forcar_offline: Se verdadeiro, a triagem não chama o Claude.
+
+    Returns:
+        Dicionário com "resposta" (texto para o cidadão), "protocolo" (ou None) e "etapa"
+        ("refinar", "refinado", "escolher", "inicio", "localizar" ou "registrado"). Algumas saídas
+        trazem "emergencia"; o registro traz também "subtipo", "orgao", "bairro" e "duplicado_de".
+    """
     texto = (texto or "").strip()
     tel = hash_tel(telefone)
     with _lock:
@@ -267,6 +388,18 @@ def processar_mensagem(telefone: str, texto: str = "", imagem: bytes | None = No
 
 # ---------------------------------------------------------------- WhatsApp Cloud API
 def enviar_whatsapp(para: str, texto: str):
+    """Envia um texto ao cidadão pela WhatsApp Cloud API, ou guarda em OUTBOX sem credenciais.
+
+    Sem WHATSAPP_TOKEN e WHATSAPP_PHONE_ID, acrescenta {"para_hash", "texto"} a OUTBOX. Com elas,
+    faz o POST na Graph API da Meta (v21.0) e não confere a resposta.
+
+    Args:
+        para: Número do destinatário.
+        texto: Mensagem.
+
+    Raises:
+        httpx.HTTPError: Falha de rede ou tempo esgotado (15 s) no envio.
+    """
     tok, pid = os.getenv("WHATSAPP_TOKEN"), os.getenv("WHATSAPP_PHONE_ID")
     if not (tok and pid):
         OUTBOX.append({"para_hash": hash_tel(para), "texto": texto})
@@ -277,6 +410,15 @@ def enviar_whatsapp(para: str, texto: str):
 
 
 def baixar_midia(media_id: str):
+    """Baixa uma mídia do WhatsApp e devolve (bytes, tipo MIME).
+
+    Primeiro pede à Graph API os metadados da mídia (URL e tipo), depois baixa o arquivo.
+    O tipo padrão é "image/jpeg" quando os metadados não trazem mime_type.
+
+    Raises:
+        httpx.HTTPError: Falha de rede ou tempo esgotado.
+        KeyError: Os metadados não trouxeram "url".
+    """
     import httpx
     tok = os.getenv("WHATSAPP_TOKEN")
     h = {"Authorization": f"Bearer {tok}"}
@@ -287,6 +429,11 @@ def baixar_midia(media_id: str):
 
 @app.get("/webhook")
 def verificar(request: Request):
+    """Responde à verificação do webhook pela Meta.
+
+    Devolve hub.challenge em texto puro quando hub.mode é "subscribe" e hub.verify_token é igual a
+    WHATSAPP_VERIFY_TOKEN (padrão "dev-token"). Senão responde 403.
+    """
     q = request.query_params
     if q.get("hub.mode") == "subscribe" and q.get("hub.verify_token") == os.getenv("WHATSAPP_VERIFY_TOKEN", "dev-token"):
         return Response(q.get("hub.challenge", ""), media_type="text/plain")
@@ -295,6 +442,12 @@ def verificar(request: Request):
 
 @app.post("/webhook")
 async def receber(request: Request):
+    """Recebe as mensagens do WhatsApp, processa cada uma e responde ao cidadão. Devolve {"ok": true}.
+
+    Com WHATSAPP_APP_SECRET definido, confere a assinatura X-Hub-Signature-256 (HMAC-SHA256 do corpo)
+    e responde 403 se não bater. Aceita texto, foto (a legenda vira o texto; se o download falhar,
+    segue sem a foto) e localização. Outros tipos recebem uma resposta dizendo o que é aceito.
+    """
     corpo = await request.body()
     segredo = os.getenv("WHATSAPP_APP_SECRET")
     if segredo:  # valida assinatura da Meta
@@ -327,6 +480,18 @@ async def receber(request: Request):
 
 # ---------------------------------------------------------------- API do painel / simulador
 class Sim(BaseModel):
+    """Mensagem do simulador de WhatsApp do painel.
+
+    Attributes:
+        telefone: Número que identifica a conversa (o padrão é fictício).
+        texto: Texto da mensagem.
+        lat: Latitude do pin, ou None.
+        lon: Longitude do pin, ou None.
+        imagem_base64: Foto em base64, sem o prefixo "data:", ou None.
+        mime: Tipo da imagem.
+        offline: Se verdadeiro, a triagem não chama o Claude.
+    """
+
     telefone: str = "5521999990000"
     texto: str = ""
     lat: float | None = None
@@ -338,11 +503,16 @@ class Sim(BaseModel):
 
 @app.post("/api/simular")
 def simular(m: Sim):
+    """Processa uma mensagem como se viesse do WhatsApp e devolve a resposta de processar_mensagem."""
     img = base64.b64decode(m.imagem_base64) if m.imagem_base64 else None
     return processar_mensagem(m.telefone, m.texto, img, m.mime, m.lat, m.lon, m.offline)
 
 
 def _filtros(ap=None, categoria=None, orgao=None, dias=None, origem=None, subtipo_id=None):
+    """Monta o WHERE dos filtros do painel e devolve (condição SQL, lista de parâmetros).
+
+    Filtros vazios são ignorados. "dias" conta para trás a partir da data fixa 28/11/2026, não de hoje.
+    """
     w, a = ["1=1"], []
     if ap: w.append("ap=?"); a.append(ap)
     if categoria: w.append("categoria=?"); a.append(categoria)
@@ -355,6 +525,12 @@ def _filtros(ap=None, categoria=None, orgao=None, dias=None, origem=None, subtip
 
 @app.get("/api/resumo")
 def resumo(ap: int | None = None, categoria: str | None = None, orgao: str | None = None, dias: int | None = None, origem: str | None = None):
+    """Devolve os números do painel para os filtros dados.
+
+    Traz o total e listas {"k", "n"} por categoria, subtipo (12 maiores), órgão (15 maiores, com
+    pct_no_prazo e sem os encaminhados a externos), bairro (15 maiores), AP, canal, status e mês.
+    "ao_vivo" conta os chamados vindos do WhatsApp e ignora os filtros.
+    """
     where, a = _filtros(ap, categoria, orgao, dias, origem)
     con = db()
     q = lambda sql, *x: [dict(r) for r in con.execute(sql, [*a, *x])]
@@ -378,6 +554,11 @@ def resumo(ap: int | None = None, categoria: str | None = None, orgao: str | Non
 @app.get("/api/mapa")
 def mapa(ap: int | None = None, categoria: str | None = None, orgao: str | None = None, dias: int | None = 90,
          origem: str | None = None, subtipo_id: int | None = None, limite: int = 4000):
+    """Devolve uma amostra aleatória de chamados com coordenada para o mapa.
+
+    Cada item é a lista [lat, lon, subtipo, bairro, orgao, protocolo, urgencia]. O padrão é olhar os
+    últimos 90 dias; o limite pedido é cortado em 10.000.
+    """
     where, a = _filtros(ap, categoria, orgao, dias, origem, subtipo_id)
     con = db()
     rows = con.execute(f"""SELECT lat,lon,subtipo,bairro,orgao,protocolo,urgencia FROM chamados WHERE {where}
@@ -388,6 +569,7 @@ def mapa(ap: int | None = None, categoria: str | None = None, orgao: str | None 
 
 @app.get("/api/chamados")
 def chamados(origem: str | None = "whatsapp", limite: int = 30):
+    """Devolve os chamados mais recentes de uma origem (padrão "whatsapp"), até 200, do último gravado para trás."""
     con = db()
     rows = con.execute("""SELECT protocolo,data_abertura,hora,subtipo,orgao,bairro,logradouro,status,urgencia,duplicado_de,precisao,resumo,descricao
                           FROM chamados WHERE origem=? ORDER BY rowid DESC LIMIT ?""", (origem, min(limite, 200))).fetchall()
@@ -397,11 +579,13 @@ def chamados(origem: str | None = "whatsapp", limite: int = 30):
 
 @app.get("/api/catalogo")
 def catalogo():
+    """Devolve o catálogo de subtipos com id, categoria, tipo, subtipo, órgão, prazo, urgência e se é externo."""
     return [{k: s[k] for k in ("id", "categoria", "tipo", "subtipo", "orgao", "prazo_dias", "urgencia", "externo")} for s in SUBTIPOS]
 
 
 @app.get("/api/saude")
 def saude():
+    """Diz se a API está no ar, se há chave do Claude (e qual modelo) e se há token do WhatsApp real."""
     return {"ok": True, "llm": bool(os.getenv("ANTHROPIC_API_KEY")), "modelo": agente.MODELO, "whatsapp_real": bool(os.getenv("WHATSAPP_TOKEN"))}
 
 
@@ -410,4 +594,5 @@ app.mount("/static", StaticFiles(directory=os.path.join(os.path.dirname(__file__
 
 @app.get("/")
 def painel():
+    """Entrega a página do painel (static/painel.html)."""
     return FileResponse(os.path.join(os.path.dirname(__file__), "static", "painel.html"))

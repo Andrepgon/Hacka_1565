@@ -6,6 +6,10 @@
 Serve o site inteiro e encaminha /api/pos-dado/* e /api/pre-dado/* para o backend local (porta 8000),
 assim a aba Chamados funciona como em produção, com decisões por regras (LLM_FAKE=1).
 Só usa a biblioteca padrão. Variáveis: PORTA (3000), BACKEND (http://localhost:8000).
+
+Só esses dois prefixos vão para o backend. /api/ao-vivo/*, /api/config, /api/chat e /api/observacao
+são tratados como arquivo e dão 404 aqui; em produção, quem responde é o vercel.json e as funções
+da pasta api/.
 """
 import mimetypes
 import os
@@ -19,7 +23,10 @@ BACKEND = os.getenv("BACKEND", "http://localhost:8000").rstrip("/")
 
 
 class H(BaseHTTPRequestHandler):
+    """Atende GET e POST: encaminha a API do backend e serve os arquivos da pasta do site."""
+
     def _enviar(self, codigo, dados, tipo):
+        """Envia a resposta com o código, o corpo em bytes e o content-type dados, sem cache."""
         self.send_response(codigo)
         self.send_header("content-type", tipo)
         self.send_header("cache-control", "no-store")
@@ -27,6 +34,14 @@ class H(BaseHTTPRequestHandler):
         self.wfile.write(dados)
 
     def _tratar(self):
+        """Responde um pedido encaminhando-o ao backend ou servindo um arquivo do site.
+
+        /api/pos-dado* e /api/pre-dado* vão para BACKEND com o mesmo método, caminho, query e corpo
+        (tempo-limite de 120 s). A resposta sai sempre com content-type application/json; um erro
+        HTTP do backend é repassado com o código dele, e o backend fora do ar vira 502. O resto é
+        arquivo: "/" serve olho_na_pista.html, uma pasta serve o index.html dela, e caminho fora da
+        pasta do site ou inexistente dá 404.
+        """
         caminho = self.path.split("?")[0]
         if caminho.startswith(("/api/pos-dado", "/api/pre-dado")):
             n = int(self.headers.get("content-length") or 0)
@@ -51,6 +66,7 @@ class H(BaseHTTPRequestHandler):
     do_GET = do_POST = _tratar
 
     def log_message(self, *a):
+        """Não escreve log de pedido."""
         pass
 
 

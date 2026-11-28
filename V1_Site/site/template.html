@@ -3,9 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Fonte do site publicado no Vercel. O build.py lê este arquivo, troca os marcadores das bibliotecas e dos dados e grava olho_na_pista.html, que é a página servida na raiz. Edite aqui e rode o build.py; não edite olho_na_pista.html à mão. -->
 <title>Olho na Pista · Painel de ocorrências (protótipo)</title>
 <meta name="theme-color" content="#f4f6f8">
 <link rel="icon" type="image/png" href="logo.png">
+<!-- Os dois blocos abaixo recebem, no build.py, o CSS do Leaflet e do MapLibre (pasta static/vendor do mvp1746). -->
 <style>/*LEAFLET_CSS*/</style>
 <style>/*MAPLIBRE_CSS*/</style>
 <style>
@@ -411,7 +413,7 @@ main{position:relative;overflow:hidden}
 <body>
 
 
-<!-- LOGIN -->
+<!-- LOGIN de demonstração. A seção nasce oculta (class hide) e o script chama abrir('Servidor') logo ao carregar, então este formulário não aparece. -->
 <section id="login" class="hide">
   <form class="lcard" id="lform" novalidate>
     <img src="logo.png" alt="Olho na Pista">
@@ -429,7 +431,7 @@ main{position:relative;overflow:hidden}
   </form>
 </section>
 
-<!-- APP -->
+<!-- APP: barra lateral com as abas (botões .tab com data-v) e a área principal, com uma seção .view por aba. -->
 <div id="app">
   <nav id="nav">
     <div class="marca"><img src="logo.png" alt="Olho na Pista"><div class="tx"><b>Olho na Pista</b><small>Prefeitura do Rio</small></div>
@@ -444,7 +446,7 @@ main{position:relative;overflow:hidden}
     <div class="sp"></div>
   </nav>
   <main>
-    <!-- CHAT -->
+    <!-- CHAT: a seção tem o atributo hidden e a barra lateral não tem botão para ela (a aba saiu do menu no commit 4412696). O script do chat continua no fim do arquivo. -->
     <section class="view vazio hide" id="chat" hidden>
       <button id="btnNovaTopo" title="Nova conversa"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Nova conversa</button>
       <div class="msgs" id="msgs" role="log" aria-live="polite" aria-label="Conversa"></div>
@@ -471,10 +473,10 @@ main{position:relative;overflow:hidden}
       </div>
     </section>
 
-    <!-- COMO NASCE O DADO: a cena de nascimento/ dentro do site -->
+    <!-- NA RUA: abre na-rua/index.html num iframe. O src só é preenchido (a partir de data-src) na primeira vez que a aba é aberta. -->
     <section class="view hide" id="dado"><iframe id="cena" title="Na rua" data-src="na-rua/index.html" allow="autoplay; fullscreen"></iframe></section>
 
-    <!-- MAPA / GRÁFICOS -->
+    <!-- CHAMADOS: o mapa das ocorrências sintéticas de base1746.db (com a área de gráficos, que fica oculta), o cartão com o total e os modos do mapa e, embaixo, a fila de chamados do pós-dado num iframe. -->
     <section class="view hide" id="chamados"><div class="cscroll" id="cscroll">
     <header class="ctopo"><h1>Chamados</h1></header>
     <div id="mapa">
@@ -510,6 +512,7 @@ main{position:relative;overflow:hidden}
       </div>
 
 
+      <!-- Seletor Mapa/Gráficos. Fica com display:none, então a vista continua no mapa e a área #charts acima não é mostrada. -->
       <div class="topo" style="display:none"><div class="seg" id="segVis"><button class="on" data-x="map">Mapa</button><button data-x="charts">Gráficos</button></div></div>
       <div class="camadas" id="camadas">
         <button class="cam-atual" id="camAtual" title="Tipos de mapa" aria-expanded="false"><span class="th th-sat"></span><b>Camadas</b></button>
@@ -525,6 +528,7 @@ main{position:relative;overflow:hidden}
       <div class="zhint" id="zhint"></div>
       <aside class="ficha" id="ficha" aria-label="Detalhes da ocorrência"></aside>
     </div>
+      <!-- Cartão do mapa. Na aba Chamados, o CSS de #chamados esconde os filtros de status, região, "Mais filtros", a legenda, o botão ao vivo e "Limpar filtros"; ficam o total, os modos Bairros/Calor/Pontos e os dois botões da demonstração. -->
       <aside class="painel" id="painel">
         <div class="alca" id="alca" title="Arraste para mover">
           <div class="ondas" aria-hidden="true"></div>
@@ -555,62 +559,123 @@ main{position:relative;overflow:hidden}
           <button class="limpar" onclick="limpar()">Limpar filtros</button>
         </div>
       </aside>
+    <!-- Fila de chamados do pós-dado (chamados/index.html em modo embed). A altura do quadro acompanha o conteúdo, e os botões chDia e chReset do cartão acima clicam nos botões btnDia e btnReset de dentro dela. -->
     <iframe id="chamadosFrame" title="Chamados" data-src="chamados/index.html?embed=1"></iframe>
     </div></section>
+    <!-- Boas-vindas, Hoje e Rotas são páginas do backend no Railway, que o vercel.json repassa (rewrite) e que abrem aqui em iframe na primeira visita à aba. -->
     <section class="view hide" id="boas"><iframe id="boasFrame" title="Boas-vindas" data-src="/boas-vindas?embed=1" style="width:100%;height:100%;border:0;display:block"></iframe></section>
     <section class="view hide" id="hoje"><iframe id="hojeFrame" title="Hoje" data-src="/hoje?embed=1" style="width:100%;height:100%;border:0;display:block"></iframe></section>
     <section class="view hide" id="rotas"><iframe id="rotasFrame" title="Rotas" data-src="/rotas?embed=1" style="width:100%;height:100%;border:0;display:block"></iframe></section>
   </main>
 </div>
 
+<!-- Os cinco scripts abaixo recebem, no build.py, as bibliotecas de static/vendor do mvp1746: Leaflet (mapa), MapLibre GL e a ponte Leaflet-MapLibre (fundos vetoriais da MapTiler), Leaflet.heat (modo Calor) e Chart.js (gráficos). -->
 <script>/*LEAFLET_JS*/</script>
 <script>/*MAPLIBRE_JS*/</script>
 <script>/*MLLEAF_JS*/</script>
 <script>/*HEAT_JS*/</script>
 <script>/*CHART_JS*/</script>
 <script>
+/*
+ * Painel do site: troca de abas na barra lateral, mapa das ocorrências sintéticas da aba Chamados
+ * (bolhas por bairro, calor e pontos, com fichas de detalhe), camada das ocorrências ao vivo do
+ * pré-dado, gráficos (área oculta) e o chat, que segue no arquivo sem aba no menu.
+ */
 /* ================= DADOS (SINTÉTICOS) =================
    P: [lat, lon, subtipoIdx, statusIdx, fonteIdx, score*100, bairroIdx, mesIdx, raio_m, passTotal, passSinal]
 */
+/*
+ * D é o JSON que o build.py monta a partir da tabela ocorrencias de V1_Site/mvp1746/base1746.db
+ * (dados sintéticos, não as ocorrências do backend):
+ * - D.P: uma lista por ocorrência. Além dos índices 0 a 10 do bloco acima, o índice 11 é o dia da
+ *   primeira aparição e o 12 o dia da última, os dois contados a partir de D.DIA0. O índice 5 é o
+ *   score multiplicado por 100 e arredondado. O índice 12 é limitado a D.NDIAS - 1.
+ * - D.SUB: [subtipo, categoria, órgão sugerido]. D.B: [nome do bairro, AP (área de planejamento
+ *   da Prefeitura, de 1 a 5), lat, lon], com o ponto da bolha na ocorrência do bairro mais
+ *   próxima da média delas. D.CAT: categorias, da mais
+ *   frequente para a menos. D.ST e D.FO: nomes de status e de fonte. D.M: meses "AAAA-MM".
+ * - D.DIA0: primeiro dia ("AAAA-MM-DD"). D.NDIAS: dias de D.DIA0 até o último dia em que uma
+ *   ocorrência apareceu pela primeira vez, inclusive.
+ */
 const D=/*DATA*/;
+/** Atalho para document.getElementById: devolve o elemento ou null. */
 const $=id=>document.getElementById(id);
 const COR_CAT={}; const PAL=['#004a80','#0f5ca2','#00a0dc','#3ab8e8','#7cc6e8','#9fb7cc','#24313d','#5a7a96','#b5c0cb','#1f6fae','#6aa9d6','#8fa3b5'];
 D.CAT.forEach((c,i)=>COR_CAT[c]=PAL[i%PAL.length]);
 const COR_ST={nova:'#00a0dc',persistente:'#d1495b',sumiu:'#9aa7b4'};
+/** Formata um número no padrão brasileiro (ponto como separador de milhar). */
 const fmt=n=>n.toLocaleString('pt-BR');
 const REDUZ=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SPRING=getComputedStyle(document.documentElement).getPropertyValue('--spring').trim()||'cubic-bezier(.23,1,.32,1)';
 const ICON_X='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 /* etiqueta de status: texto sempre com contraste AA */
 const TAG={nova:'#0077a8',persistente:'#c23b4f',sumiu:'#e6eaee'};
+/**
+ * Monta o HTML da etiqueta de status de uma ocorrência, com a primeira letra maiúscula.
+ * @param {string} st Status: "nova", "persistente" ou "sumiu" ("sumiu" usa texto escuro).
+ * @returns {string} HTML de um span.tag.
+ */
 const tag=st=>'<span class="tag'+(st==='sumiu'?' claro':'')+'" style="background:'+(TAG[st]||'#004a80')+'">'+st[0].toUpperCase()+st.slice(1)+'</span>';
 
 /* ================= LOGIN / NAVEGAÇÃO ================= */
+/**
+ * Trata o envio do formulário #lform: exige usuário e senha preenchidos, apaga a senha do campo,
+ * guarda o usuário em sessionStorage ("usuario") e abre o app. A senha não sai do navegador.
+ * O formulário fica oculto, porque a página chama abrir() direto ao carregar.
+ * @param {Event} [e] Evento de submit, cancelado para a página não recarregar.
+ */
 function entrar(e){e&&e.preventDefault();const u=$('u').value.trim();
   if(!u||!$('p').value){$('lerro').textContent='Informe matrícula e senha para entrar.';(u?$('p'):$('u')).focus();return}
   $('p').value='';try{sessionStorage.setItem('usuario',u)}catch(_){}abrir(u,true)}
 $('lform').addEventListener('submit',entrar);
 ['u','p'].forEach(i=>$(i).addEventListener('input',()=>$('lerro').textContent=''));
-/* entrada do app: uma vez por carregamento, em cascata curta */
+/**
+ * Mostra o app e posiciona o indicador da aba ativa. Com animação (e sem movimento reduzido),
+ * a barra lateral entra em cascata curta, uma vez por carregamento, e a tela de login some.
+ * @param {string} u Nome do usuário; não é usado no corpo da função.
+ * @param {boolean} animar Se a entrada deve ser animada.
+ */
 function abrir(u,animar){const L=$('login'),A=$('app');A.classList.remove('hide');moveInd(true);
   if(animar&&!REDUZ){A.classList.add('chega');if(!L.classList.contains('hide')){L.classList.add('sai');setTimeout(()=>{L.classList.add('hide');L.classList.remove('sai')},320)}setTimeout(()=>A.classList.remove('chega'),1000)}
   else L.classList.add('hide');}
+/** Apaga o usuário de sessionStorage e recarrega a página. Nenhum botão da página chama esta função. */
 function sair(){try{sessionStorage.removeItem('usuario')}catch(_){}location.reload()}
 abrir('Servidor',true);setTimeout(()=>trocar('boas'),0); /* sem tela de login: entra direto */
 let mapaPronto=false;
 /* a lista de Chamados fica embutida abaixo do mapa; o quadro cresce com o conteúdo */
 (function(){const f=$('chamadosFrame');
+  /** Ajusta a altura do iframe à altura do conteúdo mais 40 px, com mínimo de 400 px. Ignora erro de acesso ao documento do iframe. */
   function aj(){try{const b=f.contentDocument.body;f.style.height=Math.max(400,Math.ceil(b.getBoundingClientRect().height)+40)+'px'}catch(_){}}
-  /* os botões da demonstração ficam no cartão do mapa; quem executa continua sendo a lista (iframe) */
+  /**
+   * Liga os botões da demonstração do cartão do mapa (chDia, chReset) aos da lista no iframe
+   * (btnDia, btnReset): o clique de fora clica no de dentro, e o estado disabled é copiado de
+   * dentro para fora sempre que muda. Quem executa continua sendo a lista.
+   */
   function ligar(){try{[['chDia','btnDia'],['chReset','btnReset']].forEach(([fora,dentro])=>{const a=$(fora),b=f.contentDocument.getElementById(dentro);if(!b)return;
+    /** Copia para o botão do cartão o estado disabled do botão do iframe. */
     const espelha=()=>{a.disabled=b.disabled};a.onclick=()=>b.click();espelha();new MutationObserver(espelha).observe(b,{attributes:true,attributeFilter:['disabled']})})}catch(_){}}
   f.addEventListener('load',()=>{aj();ligar();try{new ResizeObserver(aj).observe(f.contentDocument.body)}catch(_){}})})();
-/* troca de aba sem tela de carregamento: o indicador desliza e a vista entra com fade curto */
+/**
+ * Vai para a aba v e depois roda depois(). Se a aba já está ativa, só roda depois().
+ * @param {string} v Id da seção da aba ("boas", "hoje", "chamados", "dado", "rotas" ou "chat").
+ * @param {Function} [depois] Ação a rodar com a aba já aberta.
+ */
 function ir(v,depois){if(document.querySelector('nav .tab.on')?.dataset.v===v){depois&&depois();return}trocar(v);depois&&depois()}
+/**
+ * Leva o indicador deslizante (#ind) até a altura da aba ativa.
+ * @param {boolean} [sem] true para pular a transição e posicionar de uma vez.
+ */
 function moveInd(sem){const t=document.querySelector('nav .tab.on'),i=$('ind');if(!t||!i)return;
   if(sem)i.classList.add('sem');i.style.setProperty('--y',t.offsetTop+'px');if(sem){void i.offsetWidth;requestAnimationFrame(()=>i.classList.remove('sem'))}}
 /* o indicador se reposiciona se a barra mudar de tamanho (abrir/fechar, logo carregando) */
 addEventListener('load',()=>moveInd(true));
+/**
+ * Troca de aba sem tela de carregamento: marca o botão, mostra só a seção v (com fade curto,
+ * fora do modo de movimento reduzido) e faz o indicador deslizar. Na primeira visita, preenche o
+ * src do iframe da aba a partir do data-src. Em "chamados", inicia o mapa na primeira vez e, nas
+ * seguintes, só recalcula o tamanho dele.
+ * @param {string} v Id da seção da aba.
+ */
 function trocar(v){
   document.querySelectorAll('nav .tab').forEach(t=>{const on=t.dataset.v===v;t.classList.toggle('on',on);on?t.setAttribute('aria-current','page'):t.removeAttribute('aria-current')});moveInd();
   ['chat','dado','chamados','rotas','hoje','boas'].forEach(k=>{const el=$(k);el.classList.toggle('hide',k!==v);if(k===v&&!REDUZ){el.classList.remove('entra');void el.offsetWidth;el.classList.add('entra')}});if(v==='dado'){const f=$('cena');if(!f.getAttribute('src'))f.src=f.dataset.src;f.focus()}
@@ -621,19 +686,36 @@ function trocar(v){
 }
 
 /* ================= FILTRO ================= */
+/* Estado dos filtros feitos de botões: status marcados, AP (0 = todas) e fonte ("" = todas). */
 const FS={st:new Set(['nova','persistente','sumiu']),ap:0,fo:''};
+/**
+ * Lê os filtros da tela.
+ * @returns {{cat:string,or:string,sc:number,st:Set<string>,ap:number,fo:string}} Categoria,
+ *   órgão, confiança mínima na escala 0 a 95 (a mesma de p[5]), status, AP e fonte. Texto vazio
+ *   e AP 0 significam "sem filtro".
+ */
 function filtro(){return{cat:$('fCat').value,or:$('fOr').value,sc:+$('fSc').value*100,st:FS.st,ap:FS.ap,fo:FS.fo}}
+/**
+ * Diz se a ocorrência passa em todos os filtros.
+ * @param {Array} p Uma linha de D.P.
+ * @param {Object} f Filtros no formato de filtro().
+ * @returns {boolean}
+ */
 function passa(p,f){const S=D.SUB[p[2]];
   return !(f.cat&&S[1]!==f.cat||!f.st.has(D.ST[p[3]])||f.fo&&D.FO[p[4]]!==f.fo||f.ap&&D.B[p[6]][1]!==f.ap||f.or&&S[2]!==f.or||p[5]<f.sc)}
+/** Devolve as linhas de D.P que passam nos filtros f (por padrão, os da tela), na ordem original. */
 function filtrados(f=filtro()){return D.P.filter(p=>passa(p,f))}
 
 /* ================= MAPA ================= */
 const COR_ST2={nova:'#00a0dc',persistente:'#c23b4f',sumiu:'#b5c0cb'};Object.assign(COR_ST,COR_ST2);
 let map,camadaBase,lay,modo='bolhas',vis='map';
 const ESRI='https://server.arcgisonline.com/ArcGIS/rest/services/';
-// Fundo do mapa: MapTiler com a chave do time (sem chave, o mapa fica com fundo neutro e as ocorrências por cima).
-// A chave vem de MAPTILER_API_KEY no servir.py (rota /api/config) ou da constante abaixo.
+// Fundo do mapa: estilos da MapTiler com a chave do time. Sem chave, os fundos MapTiler não
+// carregam (o mapa fica com fundo neutro e as ocorrências por cima) e só a camada Satélite, da Esri, funciona.
+// A chave vem da rota /api/config (api/config.js no Vercel, servir.py localmente, as duas leem
+// MAPTILER_API_KEY) ou de um valor escrito na variável abaixo.
 let MAPTILER_KEY='';
+/** Devolve a URL do estilo MapTiler de id dado, com a chave atual. */
 const MT=(id)=>'https://api.maptiler.com/maps/'+id+'/style.json?key='+encodeURIComponent(MAPTILER_KEY);
 const ATR_MT='<a href="https://www.maptiler.com/copyright/" target="_blank" rel="noopener">© MapTiler</a>';
 const BASES={
@@ -643,10 +725,27 @@ const BASES={
   brilhante:{mt:'outdoor-v2'},
   satelite:{raster:ESRI+'World_Imagery/MapServer/tile/{z}/{y}/{x}',ref:ESRI+'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',atr:'Imagens © Esri'}};
 let baseAtual='padrao',refCamada;
+/**
+ * Mostra um aviso sobre o mapa por 12 s.
+ * @param {string} t HTML do aviso; vazio esconde o aviso.
+ */
 function aviso(t){const a=$('avisoMapa');a.innerHTML=t;a.classList.toggle('on',!!t);clearTimeout(aviso.t);if(t)aviso.t=setTimeout(()=>a.classList.remove('on'),12000)}
+/** Avisa que o fundo k não carregou, se k ainda for o fundo escolhido. */
 function falhou(k){if(baseAtual!==k)return;aviso('O mapa base não carregou. As ocorrências continuam visíveis; a camada <b>Satélite</b> funciona.')}
+/**
+ * Busca a chave da MapTiler em /api/config e guarda em MAPTILER_KEY (campo maptiler_api_key).
+ * Não faz nada se já houver chave ou se a página não foi aberta por http(s). Erros são ignorados.
+ * @returns {Promise<void>}
+ */
 async function lerChave(){if(MAPTILER_KEY||!location.protocol.startsWith('http'))return;
   try{const r=await fetch('/api/config');if(r.ok){const j=await r.json();MAPTILER_KEY=(j.maptiler_api_key||'').trim()}}catch(_){}}
+/**
+ * Troca o fundo do mapa e marca a opção no menu de camadas. A miniatura do botão "Camadas" mostra
+ * o satélite, ou o padrão quando o satélite está ativo. Fundo MapTiler sem chave: só mostra aviso.
+ * Considera que o fundo falhou com 3 erros antes de carregar ou 12 s sem carregar (MapTiler), ou
+ * com 6 ladrilhos com erro e nenhum carregado (Satélite, que ganha por cima a camada de nomes e limites).
+ * @param {string} k Chave em BASES: "padrao", "claro", "escuro", "brilhante" ou "satelite".
+ */
 function setBase(k){baseAtual=k;[camadaBase,refCamada].forEach(c=>c&&map.removeLayer(c));camadaBase=refCamada=null;
   document.querySelectorAll('#camLista button').forEach(b=>b.classList.toggle('on',b.dataset.b===k));
   $('camAtual').querySelector('.th').className='th th-'+(k==='satelite'?'padrao':'sat');
@@ -660,7 +759,14 @@ function setBase(k){baseAtual=k;[camadaBase,refCamada].forEach(c=>c&&map.removeL
   }else{let ok=0,erro=0;
     camadaBase=L.tileLayer(B.raster,{attribution:B.atr,maxZoom:19}).on('tileload',()=>ok++).on('tileerror',()=>{if(++erro===6&&!ok)falhou(k)}).addTo(map);
     refCamada=L.tileLayer(B.ref,{maxZoom:19}).addTo(map)}}
+/**
+ * Cria o mapa da aba Chamados, preso aos limites do município (com folga de 8%) e sem afastar
+ * além do zoom inicial. Preenche as listas de categoria e órgão, liga todos os filtros e
+ * controles, carrega a chave e o fundo padrão, pede as ocorrências ao vivo e desenha.
+ * Roda uma vez, na primeira visita à aba.
+ */
 function iniciarMapa(){
+  /** Preenche o select id com a opção vazia first seguida dos valores de arr. */
   const sel=(id,arr,first)=>$(id).innerHTML='<option value="">'+first+'</option>'+arr.map(x=>'<option>'+x+'</option>').join('');
   sel('fCat',D.CAT,'Todas');sel('fOr',[...new Set(D.SUB.map(s=>s[2]))].sort(),'Todos');
   const RIO=L.latLngBounds([-23.09,-43.80],[-22.74,-43.09]); /* município do Rio de Janeiro */
@@ -688,6 +794,13 @@ function iniciarMapa(){
   carregarAoVivo();
   atualizar();
 }
+/**
+ * Deixa arrastar o painel el pela alça, sem sair do elemento pai, e ajusta a altura máxima à
+ * posição. Clique em botão dentro da alça não inicia o arraste. Na aba Chamados o CSS desliga
+ * os eventos da alça (pointer-events:none), então lá o painel não se move.
+ * @param {HTMLElement} el Painel a mover.
+ * @param {HTMLElement} alca Área que se segura para arrastar.
+ */
 function arrastavel(el,alca){let sx,sy,ox,oy,ativo=false;
   alca.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;ativo=true;alca.setPointerCapture(e.pointerId);
     const r=el.getBoundingClientRect(),pr=el.parentElement.getBoundingClientRect();ox=r.left-pr.left;oy=r.top-pr.top;sx=e.clientX;sy=e.clientY});
@@ -695,14 +808,34 @@ function arrastavel(el,alca){let sx,sy,ox,oy,ativo=false;
     const x=Math.max(0,Math.min(pr.width-el.offsetWidth,ox+e.clientX-sx)),y=Math.max(0,Math.min(pr.height-40,oy+e.clientY-sy));
     el.style.left=x+'px';el.style.top=y+'px';el.style.maxHeight=(pr.height-y-16)+'px'});
   ['pointerup','pointercancel'].forEach(t=>alca.addEventListener(t,()=>ativo=false))}
+/** Marca, nos botões de região, a AP escolhida em FS.ap. */
 function marcaAp(){$('fAp').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.x===FS.ap))}
+/**
+ * Liga um controle segmentado: o botão clicado fica marcado e cb recebe o data-x dele.
+ * @param {string} id Id do contêiner dos botões.
+ * @param {function(string):void} cb Chamada com o valor do botão clicado.
+ */
 function seg(id,cb){$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{$(id).querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');cb(b.dataset.x)})}
+/** Marca no controle segmentado id o botão de data-x igual a v, sem chamar o callback. */
 function setSeg(id,v){$(id).querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.x===v))}
+/* Ocorrências que passam nos filtros, recalculadas a cada atualizar(). */
 let atual=[];
+/** Refiltra as ocorrências, atualiza os totais e redesenha o mapa (ou os gráficos, se a vista for "charts"). */
 function atualizar(){atual=filtrados();kpis();if(vis==='map')desenhar();else graficos()}
+/**
+ * Escreve no cartão o total filtrado (#kT), quantas não têm status "sumiu" (#kP, "ainda na via")
+ * e a confiança média de 0 a 1 em #kS, que fica oculto.
+ */
 function kpis(){const a=atual.filter(p=>D.ST[p[3]]!=='sumiu').length,s=atual.reduce((x,p)=>x+p[5],0)/Math.max(atual.length,1);
   $('kT').textContent=fmt(atual.length);$('kP').textContent=fmt(a);$('kS').textContent=(s/100).toFixed(2).replace('.',',')}
 const corAP={1:'#24313d',2:'#004a80',3:'#0f5ca2',4:'#00a0dc',5:'#7cc6e8'};
+/**
+ * Redesenha a camada das ocorrências filtradas no modo atual e troca a legenda e a dica de rodapé.
+ * "bolhas": um círculo por bairro, cor da AP e raio pela raiz do total do bairro em relação ao
+ * maior; clique abre fichaBairro. "calor": mapa de calor com peso que cresce com a confiança.
+ * "pontos": um ponto por ocorrência dentro da área visível, cor do status, até 5.000 pontos
+ * (acima disso, a dica pede para aproximar ou filtrar); clique abre fichaPonto.
+ */
 function desenhar(){lay.clearLayers();const z=map.getZoom();
   if(modo==='bolhas'){
     const n=new Array(D.B.length).fill(0),at=new Array(D.B.length).fill(0);
@@ -725,12 +858,39 @@ function desenhar(){lay.clearLayers();const z=map.getZoom();
     legenda([['Nova',COR_ST.nova],['Persistente',COR_ST.persistente],['Sumiu',COR_ST.sumiu]]);
     $('zhint').textContent=n>5000?'Muitos pontos: aproxime ou filtre para ver todos':fmt(n)+' ocorrências nesta área. Posições aproximadas';
   }}
+/**
+ * Escreve a legenda do mapa.
+ * @param {Array<[string,string]>} it Pares [rótulo, cor].
+ */
 function legenda(it){$('legend').innerHTML=it.map(([k,c])=>'<div><i style="background:'+c+'"></i>'+k+'</div>').join('')}
+/** Fecha a ficha de detalhe e tira do mapa o anel que destaca a ocorrência escolhida (marca). */
 let marca;function fechaFicha(){$('ficha').classList.remove('aberta');if(marca){map.removeLayer(marca);marca=null}}
+/**
+ * Abre a ficha de detalhe com o HTML dado e um botão de fechar, refazendo a animação de entrada.
+ * Dois quadros depois, as barras (.bar span) crescem até a largura guardada em data-w.
+ */
 function abreFicha(html){const f=$('ficha');f.innerHTML='<button class="x" title="Fechar" aria-label="Fechar detalhes" onclick="fechaFicha()">'+ICON_X+'</button>'+html;
   f.classList.remove('aberta');void f.offsetWidth;f.classList.add('aberta');
   requestAnimationFrame(()=>requestAnimationFrame(()=>f.querySelectorAll('.bar span').forEach(s=>s.style.transform='scaleX('+s.dataset.w+')')))}
+/**
+ * Monta o HTML de uma barra de progresso, que abreFicha anima depois.
+ * @param {number} pct Preenchimento de 0 a 100 (valores fora disso são limitados).
+ * @param {string} [cor] Cor da barra; o padrão é o azul da marca.
+ * @returns {string}
+ */
 const barra=(pct,cor)=>'<div class="bar"><span style="background:'+(cor||'var(--navy)')+'" data-w="'+(Math.max(0,Math.min(100,pct))/100).toFixed(3)+'"></span></div>';
+/**
+ * Abre a ficha de uma ocorrência sintética e centraliza o mapa nela, com um anel de destaque.
+ * Mostra status, subtipo, categoria, confiança, passagens com sinal, fonte, órgão, bairro, mês da
+ * primeira aparição e precisão em metros. Órgão e score vêm de base1746.db (gerada pelos scripts
+ * de V1_Site/mvp1746/), não de app.protocolos nem do calcular_score do backend. A ficha não traz
+ * o selo SIMULADO.
+ * O texto da decisão segue limiares fixos aqui: 0,75 ou mais "abre chamado", de 0,5 a 0,75
+ * "revisão humana", abaixo disso "só monitorar". O pós-dado (faixa_do_score em
+ * backend/app/pos_dado/agente.py) põe na faixa alta score de 0,75 ou mais com pelo menos
+ * 3 ônibus distintos, e na faixa média score de 0,45 ou mais.
+ * @param {Array} p Uma linha de D.P.
+ */
 function fichaPonto(p){const S=D.SUB[p[2]],st=D.ST[p[3]],fo=D.FO[p[4]],sc=p[5]/100;
   const decisao=sc>=.75?'Abre chamado automaticamente':sc>=.5?'Vai para revisão humana':'Abaixo do limite: só monitorar';
   const corSc=sc>=.75?'#004a80':sc>=.5?'#00a0dc':'#b5c0cb';
@@ -741,7 +901,14 @@ function fichaPonto(p){const S=D.SUB[p[2]],st=D.ST[p[3]],fo=D.FO[p[4]],sc=p[5]/1
     '<div class="met"><p>Passagens com sinal <b>'+p[10]+' de '+p[9]+'</b></p>'+barra(100*p[10]/p[9])+'</div>'+
     '<p class="motivo">Detectado por '+fonteTxt+' em '+p[10]+' das '+p[9]+' passagens de ônibus por este ponto.</p>'+
     '<dl class="dl"><dt>Órgão</dt><dd>'+S[2]+'</dd><dt>Bairro</dt><dd>'+D.B[p[6]][0]+' (AP'+D.B[p[6]][1]+')</dd><dt>Visto desde</dt><dd>'+mesTxt(D.M[p[7]])+'</dd><dt>Precisão</dt><dd>± '+p[8]+' m</dd></dl>')}
+/**
+ * Abre a ficha de resumo de um bairro com as ocorrências filtradas: total, quantas e que fração
+ * ainda estão na via, os 5 subtipos e os 3 órgãos mais frequentes. O botão do fim aproxima o mapa
+ * do bairro e passa para o modo Pontos.
+ * @param {number} i Índice do bairro em D.B.
+ */
 function fichaBairro(i){const B=D.B[i],r=atual.filter(p=>p[6]===i),at=r.filter(p=>D.ST[p[3]]!=='sumiu').length;
+  /** Conta as ocorrências do bairro pela chave fn(p) e devolve os n pares [chave, total] mais frequentes. */
   const top=(fn,n)=>{const m=new Map();r.forEach(p=>{const k=fn(p);m.set(k,(m.get(k)||0)+1)});return [...m].sort((a,b)=>b[1]-a[1]).slice(0,n)};
   const tt=top(p=>D.SUB[p[2]][0],5),mx=tt[0]?tt[0][1]:1;
   abreFicha('<span class="tag claro" style="background:#e6eaee">AP'+B[1]+'</span><h4>'+B[0]+'</h4><div class="cat">'+fmt(r.length)+' ocorrências, '+fmt(at)+' ainda na via</div>'+
@@ -750,14 +917,29 @@ function fichaBairro(i){const B=D.B[i],r=atual.filter(p=>p[6]===i),at=r.filter(p
     '<dl class="dl">'+top(p=>D.SUB[p[2]][2],3).map(([k,v])=>'<dt>'+k+'</dt><dd>'+fmt(v)+'</dd>').join('')+'</dl>'+
     '<button class="acao" onclick="map.flyTo(['+B[2]+','+B[3]+'],15);setSeg(\'segModo\',\'pontos\');modo=\'pontos\';fechaFicha()">Ver ocorrências do bairro</button>')}
 const MESES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+/** Converte um mês "AAAA-MM" em texto curto, como "mar/2026". */
 const mesTxt=m=>MESES[+m.slice(5)-1]+'/'+m.slice(0,4);
+/** Abre o chat e pergunta pelo resumo do bairro i de D.B. Nada na página chama esta função. */
 function perguntarSobre(i){ir('chat',()=>perguntar('Resumo de '+D.B[i][0]))}
+/** Volta todos os filtros ao padrão (tudo marcado, confiança mínima 0), fecha a ficha e redesenha. */
 function limpar(){$('fCat').value='';$('fOr').value='';$('fSc').value=0;$('vSc').textContent='0,00';
   FS.st=new Set(['nova','persistente','sumiu']);$('fSt').querySelectorAll('.pill').forEach(b=>b.classList.add('on'));
   FS.ap=0;marcaAp();FS.fo='';setSeg('fFo','');fechaFicha();atualizar()}
 
-/* ================= AO VIVO: ocorrências do backend do time (Railway) via servir.py ================= */
+/* ================= AO VIVO: ocorrências do pré-dado (backend no Railway) =================
+ * O navegador pede /api/ao-vivo/..., que vira /api/pre-dado/... no Railway: pelo rewrite do
+ * vercel.json em produção e pelo servir.py localmente. O proxy existe porque o Railway não libera
+ * CORS (o navegador não pode chamar outro domínio direto). Só leitura.
+ */
 let vivoLay=null,vivoVis=true,VIVO=[];
+/**
+ * Busca as ocorrências ao vivo (GET /api/ao-vivo/ocorrencias, campo "ocorrencias", com limite de
+ * 15 s) e põe no mapa uma camada com um círculo por ocorrência; o clique abre fichaVivo. Mostra o
+ * botão .vivo com o total e o texto fixo "linha 867"; o botão liga e desliga a camada e, ao ligar,
+ * enquadra as ocorrências. Na aba Chamados o CSS esconde esse botão, e a camada fica sempre visível.
+ * Fora de http(s), com erro, resposta não ok ou lista vazia, não faz nada.
+ * @returns {Promise<void>}
+ */
 async function carregarAoVivo(){if(!location.protocol.startsWith('http'))return;
   try{const c=new AbortController();setTimeout(()=>c.abort(),15000);const r=await fetch('/api/ao-vivo/ocorrencias',{signal:c.signal});if(!r.ok)return;
     const j=await r.json();VIVO=j.ocorrencias||[];}catch(_){return}
@@ -770,6 +952,13 @@ async function carregarAoVivo(){if(!location.protocol.startsWith('http'))return;
   $('vivoTxt').textContent=VIVO.length+' ocorrências ao vivo · linha 867';
   $('vivo').onclick=()=>{vivoVis=!vivoVis;vivoVis?vivoLay.addTo(map):vivoLay.remove();$('vivo').classList.toggle('off',!vivoVis);
     if(vivoVis)map.fitBounds(L.latLngBounds(VIVO.map(o=>[o.lat,o.lon])).pad(.4))}}
+/**
+ * Abre a ficha de uma ocorrência ao vivo do pré-dado, com o selo "ao vivo", e centraliza o mapa nela.
+ * A imagem principal é pedida pelo proxy (/api/pre-dado/ vira /api/ao-vivo/) e some se não
+ * carregar. Os textos vindos da API passam por esc(). O texto da decisão usa os mesmos limiares
+ * fixos de fichaPonto (0,75 e 0,5), não a faixa calculada pelo pós-dado.
+ * @param {Object} o Uma ocorrência como vem da API do pré-dado (campos da tabela ocorrencias).
+ */
 function fichaVivo(o){const sc=o.score||0,corSc=sc>=.75?'#004a80':sc>=.5?'#00a0dc':'#b5c0cb';
   const decisao=sc>=.75?'Abre chamado automaticamente':sc>=.5?'Vai para revisão humana':'Abaixo do limite: só monitorar';
   const st=o.status||'nova',img=o.imagem_principal_url?'/api/ao-vivo/'+o.imagem_principal_url.replace(/^\/api\/pre-dado\//,''):null;
@@ -784,30 +973,69 @@ function fichaVivo(o){const sc=o.score||0,corSc=sc>=.75?'#004a80':sc>=.5?'#00a0d
     '<dt>Visto desde</dt><dd>'+new Date(o.primeira_vez_em).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})+'</dd><dt>Id</dt><dd>'+esc(o.id)+'</dd></dl>')}
 
 /* ================= GRÁFICOS ================= */
+/* Gráficos Chart.js já criados, por id do canvas. A área de gráficos só é desenhada quando a vista
+ * vira "charts", e o seletor que faz isso (.topo) está oculto. */
 const CH={};
 Chart.defaults.locale='pt-BR';Chart.defaults.font.family='-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif';Chart.defaults.color='#5c6b7a';Chart.defaults.borderColor='#e6ebf0';
+/**
+ * Cria (ou recria, destruindo o anterior) o gráfico Chart.js do canvas id, com os padrões do
+ * painel: sem proporção fixa, legenda só em rosca e, em barras, eixos sem borda (horizontal
+ * quando indexAxis é "y"). Em barras, as escalas de cfg.options são substituídas.
+ * @param {string} id Id do canvas.
+ * @param {Object} cfg Configuração Chart.js.
+ */
 function g(id,cfg){if(CH[id])CH[id].destroy();cfg.options=Object.assign({maintainAspectRatio:false,animation:{duration:600},
   plugins:{legend:{display:cfg.type==='doughnut',position:'bottom',labels:{boxWidth:10,usePointStyle:true}},tooltip:{backgroundColor:'#24313d'}}},cfg.options||{});
   if(cfg.type==='bar'){const hz=cfg.options.indexAxis==='y';cfg.options.scales={x:{grid:{display:hz,color:'#eef1f4'},border:{display:false}},y:{grid:{display:!hz,color:'#eef1f4'},border:{display:false},ticks:{autoSkip:!hz}}}}
   CH[id]=new Chart($(id),cfg)}
+/** Conta as ocorrências de GD pela chave fn(p) e devolve pares [chave, total], do maior para o menor. */
 function conta(fn){const m=new Map();GD.forEach(p=>{const k=fn(p);m.set(k,(m.get(k)||0)+1)});return [...m].sort((a,b)=>b[1]-a[1])}
 /* ---- séries temporais com suavização (Normal, MM7, MM30, MM90, EWMA) ---- */
 const SUAV=[['n','Normal','Valor de cada dia'],['m7','Média 7 dias','Média móvel de 7 dias'],['m30','Média 30 dias','Média móvel de 30 dias'],['m90','Média 90 dias','Média móvel de 90 dias'],['ew','EWMA','Média móvel exponencial (peso maior nos dias recentes)']];
 const modoSerie={t1:'m7',t2:'n',t3:'m7'};
+/* Filtros próprios dos gráficos (período em dias, 0 = tudo; AP, 0 = cidade) e as ocorrências que passam neles. */
 const GF={per:0,ap:0};let GD=[];
+/**
+ * Suaviza uma série diária.
+ * @param {Array<?number>} v Valores por dia; null é dia sem dado.
+ * @param {string} m "n" devolve v; "ew" faz média exponencial com peso 0,2 para o dia novo (dia
+ *   null repete o valor anterior); "m7", "m30" e "m90" fazem a média dos valores não nulos dos
+ *   últimos 7, 30 ou 90 dias (null se todos forem nulos).
+ * @returns {Array<?number>} Série do mesmo tamanho.
+ */
 function suaviza(v,m){if(m==='n')return v;if(m==='ew'){const a=.2;let s=null;return v.map(x=>x==null?s:(s=s==null?x:a*x+(1-a)*s))}
   const k=+m.slice(1),o=[];let soma=0,n=0;const q=[];for(const x of v){q.push(x);if(x!=null){soma+=x;n++}if(q.length>k){const y=q.shift();if(y!=null){soma-=y;n--}}o.push(n?soma/n:null)}return o}
 const DIA0=new Date(D.DIA0+'T12:00:00');
+/** Devolve a data "dd/mm/aaaa" do dia i, contado a partir de D.DIA0. */
 const diaTxt=i=>{const d=new Date(DIA0.getTime()+i*864e5);return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear()};
+/**
+ * Desenha um gráfico de linha com a série suavizada no modo escolhido para id (modoSerie) e uma
+ * linha tracejada com a média dos valores originais não nulos.
+ * @param {string} id Id do canvas ("t1", "t2" ou "t3").
+ * @param {string[]} labels Datas do eixo x.
+ * @param {Array<?number>} valores Valor por dia.
+ * @param {string} cor Cor da linha, em hexadecimal.
+ * @param {string} nome Nome da série na legenda.
+ * @param {number} dec Casas decimais no tooltip.
+ * @param {boolean} [zero] true para o eixo y começar em zero.
+ */
 function serie(id,labels,valores,cor,nome,dec,zero){const m=modoSerie[id],y=suaviza(valores,m),val=valores.filter(x=>x!=null),media=val.reduce((a,b)=>a+b,0)/Math.max(val.length,1);
   g(id,{type:'line',data:{labels,datasets:[
     {label:nome,data:y,borderColor:cor,backgroundColor:cor+'22',fill:true,tension:.35,pointRadius:0,pointHoverRadius:4,pointBackgroundColor:cor,borderWidth:2.2,spanGaps:true},
     {label:'Média',data:labels.map(()=>media),borderColor:'#9aa7b4',borderDash:[5,4],borderWidth:1.2,pointRadius:0,fill:false}]},
     options:{interaction:{mode:'index',intersect:false},scales:{x:{grid:{display:false},ticks:{maxTicksLimit:id==='t1'?10:5,maxRotation:0}},y:{beginAtZero:!!zero,grid:{color:'#eef1f4'},border:{display:false}}},
       plugins:{legend:{display:true,position:'top',labels:{boxWidth:28,boxHeight:8}},tooltip:{callbacks:{label:c=>' '+c.dataset.label+': '+(c.raw==null?'–':(+c.raw).toLocaleString('pt-BR',{maximumFractionDigits:dec}))}}}}})}
+/** Cria em cada .sel os botões de suavização (SUAV); o clique troca o modo daquela série e redesenha as séries. */
 function botoesSuav(){document.querySelectorAll('.sel').forEach(s=>{const id=s.dataset.alvo;
   s.innerHTML=SUAV.map(([k,t,d])=>'<button data-k="'+k+'" title="'+d+'"'+(modoSerie[id]===k?' class="on"':'')+'>'+t+'</button>').join('');
   s.querySelectorAll('button').forEach(b=>b.onclick=()=>{modoSerie[id]=b.dataset.k;s.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));series()})})}
+/**
+ * Calcula e desenha as três séries diárias a partir das ocorrências filtradas do mapa (atual),
+ * limitadas à AP dos gráficos: novas detecções por dia da primeira aparição (p[11]); ocorrências
+ * ainda na via, somando 1 no dia da primeira aparição e tirando 1 no dia seguinte ao último
+ * avistamento (p[12]) quando o status é "sumiu"; e a confiança média das novas de cada dia.
+ * Com período escolhido, mostra só os últimos GF.per dias (cort).
+ */
 function series(){const N=D.NDIAS,lab=Array.from({length:N},(_,i)=>diaTxt(i));
   const novas=new Array(N).fill(0),somaSc=new Array(N).fill(0),dif=new Array(N+1).fill(0);
   const base=atual.filter(p=>!GF.ap||D.B[p[6]][1]===GF.ap);
@@ -817,11 +1045,24 @@ function series(){const N=D.NDIAS,lab=Array.from({length:N},(_,i)=>diaTxt(i));
   serie('t1',cort(lab),cort(novas),'#0f5ca2','Novas detecções',1,true);
   serie('t2',cort(lab),cort(ativas),'#004a80','Ainda na via',0,true);
   serie('t3',cort(lab),cort(conf),'#00a0dc','Confiança média',2)}
+/**
+ * Abre o cartão de gráfico em tela cheia, com véu por trás (on = true), ou o fecha, e
+ * redimensiona os gráficos logo depois.
+ */
 function ampliar(card,on){card.classList.toggle('cheio',on);$('veu').classList.toggle('on',on);card.querySelector('.exp').textContent=on?'✕':'⤢';
   setTimeout(()=>Object.values(CH).forEach(c=>c.resize()),30)}
 document.addEventListener('click',e=>{const b=e.target.closest('.exp');if(b){const c=b.closest('.gc');ampliar(c,!c.classList.contains('cheio'))}});
 $('veu').onclick=()=>{const c=document.querySelector('.gc.cheio');c&&ampliar(c,false)};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){const c=document.querySelector('.gc.cheio');c&&ampliar(c,false)}});
+/**
+ * Desenha a área de gráficos. GD fica com as ocorrências filtradas do mapa que apareceram pela
+ * primeira vez dentro do período escolhido e estão na AP escolhida; sem nenhuma, mostra a
+ * mensagem de vazio. Na primeira vez, liga os controles de período e região e cria os botões de
+ * suavização. Desenha as séries e os gráficos de categoria, status, 12 bairros com mais
+ * ocorrências, órgão e fonte a partir de GD. O histograma de confiança (c7) usa atual, sem o
+ * período e a região dos gráficos, em 10 faixas de 0,1; as faixas de 0,8 para cima ficam azul
+ * escuro, as de 0,5 a 0,8 ciano e as demais cinza.
+ */
 function graficos(){
   const ini=GF.per?D.NDIAS-GF.per:0;GD=atual.filter(p=>p[11]>=ini&&(!GF.ap||D.B[p[6]][1]===GF.ap));
   $('charts').classList.toggle('vazio',!GD.length);if(!GD.length)return;
@@ -842,13 +1083,32 @@ function graficos(){
 }
 
 
-/* ================= AGENTE (simulado, roda no navegador) ================= */
+/* ================= AGENTE (chat) =================
+ * Chat da seção #chat. A seção fica com hidden e a barra lateral não tem botão para ela, então
+ * estas funções só rodam se algo chamar ir('chat'). Só perguntarSobre e os itens da lista de
+ * conversas fazem isso, e nenhum dos dois é usado: perguntarSobre não tem chamador e #listaConv
+ * não existe na página. A resposta local é montada no navegador a partir de D (dados sintéticos);
+ * perguntar mostra a do servidor (viaClaude, POST /api/chat) quando ela vem, e a local quando não.
+ * Ficam em uso pelo resto da página: esc (fichaVivo), navAberta (barra lateral) e a sincronia de
+ * aria-pressed no fim do script.
+ */
+/** Normaliza texto para comparação: sem acentos e em minúsculas. */
 const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+/* Palavras da pergunta (já normalizadas) que levam a uma categoria e a uma AP. */
 const ALIAS_CAT={buraco:'Vias e Pavimentação',asfalto:'Vias e Pavimentação',calcada:'Vias e Pavimentação',bueiro:'Vias e Pavimentação',
   lixo:'Limpeza Urbana',entulho:'Limpeza Urbana',limpeza:'Limpeza Urbana',poste:'Iluminação Pública',luz:'Iluminação Pública',iluminacao:'Iluminação Pública',
   arvore:'Árvores e Áreas Verdes',poda:'Árvores e Áreas Verdes',semaforo:'Trânsito e Transporte',transito:'Trânsito e Transporte',placa:'Trânsito e Transporte',
   esgoto:'Água, Esgoto e Drenagem',alagamento:'Água, Esgoto e Drenagem',drenagem:'Água, Esgoto e Drenagem',encosta:'Defesa Civil e Áreas de Risco'};
 const ALIAS_AP={'centro':1,'zona sul':2,'tijuca':2,'zona norte':3,'barra':4,'jacarepagua':4,'zona oeste':5};
+/**
+ * Tira filtros de uma pergunta em texto livre, por regras fixas. Procura primeiro um bairro
+ * (nomes mais longos antes, seguidos de espaço, "?" ou ","); sem bairro, uma AP por ALIAS_AP.
+ * Pega a primeira categoria de ALIAS_CAT ("buraco" também filtra o subtipo), o status por
+ * radicais (persistent/ativ/abert = ativas, nova, sumi/resolv = sumiu), o órgão citado e se a
+ * pergunta pede ranking.
+ * @param {string} q Pergunta.
+ * @returns {{bairro?:number,ap?:number,cat?:string,sub?:string,st?:string,org?:string,ranking:boolean}}
+ */
 function entender(q){const t=' '+norm(q)+' ',f={};
   const bs=D.B.map((b,i)=>[norm(b[0]),i]).sort((a,b)=>b[0].length-a[0].length);
   for(const [n,i] of bs) if(t.includes(' '+n+' ')||t.includes(' '+n+'?')||t.includes(' '+n+',')){f.bairro=i;break}
@@ -857,6 +1117,14 @@ function entender(q){const t=' '+norm(q)+' ',f={};
   if(t.includes('persistent')||t.includes('ativ')||t.includes('abert'))f.st='ativas';else if(t.includes('nova'))f.st='nova';else if(t.includes('sumi')||t.includes('resolv'))f.st='sumiu';
   const org=[...new Set(D.SUB.map(s=>s[2]))].find(o=>t.includes(norm(o)));if(org)f.org=org;
   f.ranking=/(mais|ranking|top|piores|quais bairros)/.test(t);return f}
+/**
+ * Monta a resposta local a partir de D.P: total encontrado, bairros com mais casos (ou, com
+ * bairro escolhido e sem ranking, os tipos mais frequentes), os 3 órgãos mais citados e a
+ * ocorrência ativa de maior confiança.
+ * @param {string} q Pergunta.
+ * @param {Object} [fx] Filtros já prontos; sem eles, usa entender(q).
+ * @returns {{t:string,f?:Object}} t é o HTML da resposta; f, os filtros usados, só quando algo foi encontrado.
+ */
 function responder(q,fx){const f=fx||entender(q);
   let r=D.P.filter(p=>{const S=D.SUB[p[2]];
     if(f.bairro!==undefined&&p[6]!==f.bairro)return false;if(f.ap&&D.B[p[6]][1]!==f.ap)return false;
@@ -866,6 +1134,7 @@ function responder(q,fx){const f=fx||entender(q);
   const oque=f.sub?'buracos':f.cat?'ocorrências de '+f.cat:f.org?'ocorrências da '+f.org:'ocorrências';
   const est=f.st==='ativas'?(f.sub?' ativos (novos ou persistentes)':' ativas (novas ou persistentes)'):f.st?' com status "'+f.st+'"':'';
   if(!r.length)return{t:'Não encontrei '+oque+est+onde+' na base. Tente outro bairro ou categoria.'};
+  /** Conta as ocorrências encontradas pela chave fn(p) e devolve os n pares [chave, total] mais frequentes. */
   const top=(fn,n)=>{const m=new Map();r.forEach(p=>{const k=fn(p);m.set(k,(m.get(k)||0)+1)});return [...m].sort((a,b)=>b[1]-a[1]).slice(0,n)};
   let t='Encontrei <b>'+fmt(r.length)+'</b> '+oque+est+onde+'.\n';
   if(f.ranking||f.bairro===undefined) t+='\n<b>Bairros com mais casos:</b>\n'+top(p=>D.B[p[6]][0],5).map((x,i)=>(i+1)+'. '+x[0]+' — '+fmt(x[1])).join('\n');
@@ -874,40 +1143,75 @@ function responder(q,fx){const f=fx||entender(q);
   const ativos=r.filter(p=>D.ST[p[3]]!=='sumiu').sort((a,b)=>b[5]-a[5]);
   if(ativos.length){const p=ativos[0];t+='\n\n<b>Mais urgente ativo:</b> '+D.SUB[p[2]][0]+' · '+D.B[p[6]][0]+' · confiança '+(p[5]/100).toFixed(2).replace('.',',')+' ('+p[10]+' de '+p[9]+' passagens com sinal)'}
   return{t,f}}
+/**
+ * Acrescenta uma linha de mensagem em #msgs, com avatar e nome de quem fala.
+ * @param {string} html Conteúdo da bolha.
+ * @param {string} c "u" para o usuário, "a" para o agente.
+ * @returns {HTMLElement} A bolha criada.
+ */
 function linha(html,c){const r=document.createElement('div');r.className='row '+c;
   const u=c==='u',nome=u?(($('nomeUsuario')||{}).textContent||'Você'):'Olho na Pista';
   const av=u?'<span class="av" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg></span>'
     :'<span class="av" aria-hidden="true"><img src="'+document.querySelector('.marca img').src+'" alt=""></span>';
   r.innerHTML=(u?'':av)+'<div class="col"><div class="quem">'+esc(nome)+'</div><div class="b '+c+'"></div></div>'+(u?av:'');
   const b=r.querySelector('.b');b.innerHTML=html;$('msgs').append(r);return b}
+/** Sai do estado vazio do chat, acrescenta a mensagem (ver linha) e rola até ela; devolve a bolha. */
 function bolha(html,c){sairDoVazio();const d=linha(html,c);rolar();return d}
+/** Rola a conversa até a última mensagem (sem animação no modo de movimento reduzido). */
 function rolar(){const m=$('msgs');m.scrollTo({top:m.scrollHeight,behavior:REDUZ?'auto':'smooth'})}
-/* primeira mensagem: a barra de entrada desliza do centro para a base (FLIP com mola) */
+/**
+ * Na primeira mensagem, tira o chat do estado vazio, e a barra de entrada desliza do centro para a
+ * base (técnica FLIP: mede antes e depois e anima a diferença, com a curva de mola). Se o chat já
+ * tem mensagens, não faz nada.
+ */
 function sairDoVazio(){const ch=$('chat');if(!ch.classList.contains('vazio'))return;const ib=document.querySelector('.inbar'),a=ib.getBoundingClientRect().top;
   ch.classList.remove('vazio');if(REDUZ)return;const b=ib.getBoundingClientRect().top;
   ib.animate([{transform:'translateY('+(a-b)+'px)'},{transform:'none'}],{duration:640,easing:SPRING})}
+/** Habilita o botão de enviar só quando há texto ou foto anexada. */
 function estadoEnviar(){$('btnEnviar').disabled=!$('q').value.trim()&&!fotos.length}
+/** Escapa &, <, > e aspas duplas para pôr texto dentro de HTML. Espera uma string. */
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/** Escapa o texto e transforma **trecho** em negrito; é o único Markdown aceito. */
 const md=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
 let fotos=[];
 /* ---- histórico de conversas (fica só neste navegador) ---- */
 let HIST=[],CV=null;
 try{HIST=JSON.parse(localStorage.getItem('onp_conversas')||'[]')}catch(_){HIST=[]}
+/** Grava as 40 conversas mais recentes em localStorage ("onp_conversas"); erros de armazenamento são ignorados. */
 const salvar=()=>{try{localStorage.setItem('onp_conversas',JSON.stringify(HIST.slice(0,40)))}catch(_){}};
+/**
+ * Desenha a lista de conversas salvas em #listaConv, com botão de abrir e de apagar. A página não
+ * tem esse elemento, então a função volta sem fazer nada.
+ */
 function listarConv(){const L=$('listaConv');if(!L)return;
   if(!HIST.length){L.innerHTML='<div class="vazio2">Suas conversas aparecem aqui.</div>';return}
   L.innerHTML=HIST.map(c=>{const on=CV&&CV.id===c.id;return '<div class="row"><button class="item'+(on?' on':'')+'"'+(on?' aria-current="true"':'')+' data-id="'+c.id+'"><span>'+esc(c.titulo)+'</span></button>'+
     '<button class="del" title="Apagar conversa" aria-label="Apagar conversa: '+esc(c.titulo)+'" data-del="'+c.id+'">'+ICON_X+'</button></div>'}).join('');
   L.querySelectorAll('.item').forEach(el=>el.onclick=()=>ir('chat',()=>abrirConv(el.dataset.id)));L.querySelectorAll('.del').forEach(b=>b.onclick=()=>apagarConv(b.dataset.del))}
+/** Começa uma conversa nova: limpa mensagens, fotos e o contexto de continuação (ULT). */
 function novaConversa(){CV=null;ULT=null;fotos=[];renderAnexos();$('msgs').innerHTML='';$('chat').classList.add('vazio');$('q').focus();listarConv()}
+/** Reabre a conversa salva de id dado, sem animar as mensagens antigas; id desconhecido não faz nada. */
 function abrirConv(id){const c=HIST.find(x=>x.id===id);if(!c)return;CV=c;ULT=c.ult||null;$('msgs').innerHTML='';
   c.msgs.forEach(m=>linha(m.h,m.c).closest('.row').classList.add('velha'));
   $('chat').classList.remove('vazio');$('msgs').scrollTop=1e9;listarConv()}
+/** Apaga a conversa salva de id dado; se era a aberta, começa uma nova. */
 function apagarConv(id){HIST=HIST.filter(c=>c.id!==id);salvar();if(CV&&CV.id===id)novaConversa();else listarConv()}
+/**
+ * Guarda uma mensagem na conversa aberta (cria a conversa se não houver), põe a conversa no topo
+ * do histórico e salva.
+ * @param {string} c "u" ou "a".
+ * @param {string} h HTML da bolha.
+ * @param {string} t Texto puro, usado como histórico enviado ao servidor.
+ * @param {string} [titulo] Título de uma conversa nova (até 48 caracteres).
+ */
 function registrar(c,h,t,titulo){if(!CV){CV={id:String(Date.now()),titulo:(titulo||'Conversa').slice(0,48),msgs:[],ts:Date.now()};HIST.unshift(CV)}
   CV.msgs.push({c,h,t});CV.ult=ULT;CV.ts=Date.now();HIST=[CV,...HIST.filter(x=>x!==CV)];salvar();listarConv()}
 $('btnNovaTopo').onclick=novaConversa;
-/* barra lateral expansível (lembra a escolha neste navegador) */
+/**
+ * Abre (x = true) ou recolhe a barra lateral e lembra a escolha neste navegador
+ * (localStorage "onp_nav"). Reposiciona o indicador e, depois da transição, o mapa.
+ * Ao carregar, usa a escolha salva ou, sem ela, abre em telas de 1.100 px ou mais.
+ */
 function navAberta(x){$('nav').classList.toggle('aberta',x);$('app').classList.toggle('nav-aberta',x);requestAnimationFrame(()=>moveInd(true));try{localStorage.setItem('onp_nav',x?'1':'0')}catch(_){}setTimeout(()=>{try{map&&map.invalidateSize()}catch(_){}},260)}
 $('btnNav').onclick=()=>navAberta(false);$('navAbrir').onclick=()=>navAberta(true);
 (function(){let v=null;try{v=localStorage.getItem('onp_nav')}catch(_){}navAberta(v===null?innerWidth>=1100:v==='1')})();
@@ -916,25 +1220,52 @@ if('ResizeObserver' in window){const ro=new ResizeObserver(()=>moveInd(true));ro
 
 /* ---- conversa natural: cumprimentos, agradecimentos e perguntas fora dos dados ---- */
 let ULT=null; // últimos filtros usados, para perguntas de continuação ("e em Bangu?")
+/** Diz se os filtros f não têm bairro, AP, categoria, órgão, status nem subtipo. */
 const SEM_FILTRO=f=>f.bairro===undefined&&!f.ap&&!f.cat&&!f.org&&!f.st&&!f.sub;
+/* Radicais que indicam pergunta sobre os dados mesmo sem filtro reconhecido. */
 const PALAVRAS_DADOS=/(ocorrenc|quantas|quantos|total|cidade|ranking|bairro|buraco|lixo|arvore|alag|semaforo|poste|bueiro|calcada|resumo|urgente|score|chamado|orgao|comlurb|seconserva|rio-luz|geo-rio|cet-rio|defeito|problema|persistent|nova|resolvid)/;
+/** Devolve uma resposta pronta para cumprimento, agradecimento ou pedido de ajuda, ou null para outra pergunta. */
 function conversa(q){const t=norm(q);
   if(/^(oi|ola|opa|bom dia|boa tarde|boa noite|e ai|eae|hey|hello)\b/.test(t))return 'Olá! Sou o agente do Olho na Pista. Posso resumir ocorrências por bairro, área ou tipo de problema, mostrar o que é mais urgente e apontar o órgão responsável. O que você quer ver?';
   if(/(obrigad|valeu|brigad|thanks)/.test(t))return 'Por nada! Se quiser, posso olhar outro bairro ou tipo de problema.';
   if(/(quem (e|eh) voce|o que (voce|vc) faz|como funciona|ajuda|o que posso perguntar)/.test(t))return 'Eu leio as ocorrências que a frota de ônibus detecta (buracos, lixo, árvores caídas, bueiros, semáforos) e respondo com números por bairro, área e órgão responsável. Exemplos: "buracos em Bangu", "o que é mais urgente na Zona Oeste?" ou "quais bairros têm mais lixo?".';
   return null}
+/** Devolve um resumo em texto de toda a base: total, quantas ativas e os 3 bairros com mais ativas. */
 function visaoGeral(){const at=D.P.filter(p=>D.ST[p[3]]!=='sumiu');const m=new Map();at.forEach(p=>m.set(p[6],(m.get(p[6])||0)+1));
   const top=[...m].sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>D.B[x[0]][0]+' ('+fmt(x[1])+')').join(', ');
   return 'Visão geral da base: '+fmt(D.P.length)+' ocorrências, '+fmt(at.length)+' ativas. Bairros com mais casos ativos: '+top+'.'}
+/**
+ * Tira os filtros da pergunta e, numa continuação ("e em Bangu?": até 5 palavras ou começando com
+ * "e "), herda da pergunta anterior (ULT) categoria, subtipo, órgão e status que faltem. Só herda
+ * quando a pergunta nova tem algum filtro e nenhum de categoria, subtipo ou órgão.
+ * @returns {Object} Filtros no formato de entender().
+ */
 function preparar(q){let f=entender(q);const curta=norm(q).split(' ').length<=5||/^e\s/.test(norm(q));
   if(ULT&&curta&&!SEM_FILTRO(f)&&f.cat===undefined&&f.sub===undefined&&f.org===undefined){['cat','sub','org','st'].forEach(k=>{if(f[k]===undefined&&ULT[k]!==undefined)f[k]=ULT[k]})}
   return f}
+/**
+ * Pede a resposta ao servidor (POST /api/chat, limite de 25 s), enviando pergunta, contexto,
+ * histórico e as fotos anexadas em base64. Apesar do nome, quem responde depende de onde a página
+ * roda: no Vercel, api/chat.js; localmente, o servir.py.
+ * @param {string} q Pergunta.
+ * @param {string} contexto Resposta local em texto puro ou resumo da base, para apoiar a resposta.
+ * @param {Array<{role:string,content:string}>} hist Últimas mensagens da conversa.
+ * @returns {Promise<?Object>} O JSON da resposta quando traz "texto"; null fora de http(s), com
+ *   erro, tempo esgotado, resposta não ok ou sem corpo JSON.
+ */
 async function viaClaude(q,contexto,hist){
   if(!location.protocol.startsWith('http'))return null;
   try{const c=new AbortController();setTimeout(()=>c.abort(),25000);
     const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},signal:c.signal,
       body:JSON.stringify({pergunta:q,contexto,historico:hist,fotos:fotos.length?fotos.map(f=>f.dados):[]})});
     if(!r.ok)return null;const j=await r.json();return j.texto?j:null}catch(_){return null}}
+/**
+ * Envia uma pergunta no chat: mostra a mensagem e as fotos, monta a resposta local (papo pronto,
+ * pedido de esclarecimento ou consulta a D com responder) e tenta a resposta do servidor. Mostra
+ * a do servidor quando houver, senão a local, com "Ver no mapa" se a local consultou os dados.
+ * Guarda as duas mensagens no histórico e, no modo conversa, lê a resposta em voz alta.
+ * @param {string} [txt] Texto a enviar; sem ele, usa o campo #q.
+ */
 async function perguntar(txt){const q=(txt||$('q').value).trim();if(!q&&!fotos.length)return;$('q').value='';estadoEnviar();
   const env=fotos;const hist=(CV?CV.msgs:[]).slice(-10).map(m=>({role:m.c==='u'?'user':'assistant',content:m.t}));
   let html=env.map(f=>'<img class="foto" src="'+f.url+'" alt="foto enviada">').join('')+esc(q);bolha(html,'u');registrar('u',html,q||'Foto enviada',q||'Foto enviada');
@@ -955,8 +1286,14 @@ async function perguntar(txt){const q=(txt||$('q').value).trim();if(!q&&!fotos.l
   registrar('a',w.innerHTML,w.textContent.replace('Ver no mapa',''));
   falar(w.textContent.replace('Ver no mapa','').replace('Resposta da IA com base nos dados da plataforma',''));}
 /* ---- anexar fotos ---- */
+/** Redesenha as miniaturas das fotos anexadas, cada uma com botão de remover, e atualiza o botão de enviar. */
 function renderAnexos(){$('anexos').innerHTML=fotos.map((f,i)=>'<div class="anexo"><img src="'+f.url+'" alt=""><button title="Remover foto" aria-label="Remover foto" data-i="'+i+'">'+ICON_X.replace(/14/g,'12')+'</button></div>').join('');
   $('anexos').querySelectorAll('button').forEach(b=>b.onclick=()=>{fotos.splice(+b.dataset.i,1);renderAnexos()});estadoEnviar()}
+/**
+ * Anexa uma imagem: reduz para no máximo 1.024 px no lado maior, converte para JPEG (qualidade
+ * 0,82) e guarda a URL de dados e o base64. Ignora o que não for imagem e o que passar de 3 fotos.
+ * @param {File} file Arquivo escolhido, colado ou arrastado.
+ */
 function addFoto(file){if(!file||!file.type.startsWith('image/')||fotos.length>=3)return;
   const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const s=Math.min(1,1024/Math.max(img.width,img.height)),c=document.createElement('canvas');
     c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);const url=c.toDataURL('image/jpeg',.82);
@@ -972,7 +1309,14 @@ $('q').addEventListener('input',estadoEnviar);
 document.querySelectorAll('#chips .chip').forEach(b=>b.onclick=()=>perguntar(b.textContent));
 /* ---- voz: ditado (microfone) e modo conversa ---- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,ditando=false,conversando=false;
+/** Avisa no chat que o navegador não tem reconhecimento de voz. */
 function semVoz(){bolha('Este navegador não oferece reconhecimento de voz. Use o Chrome ou o Edge.'+(location.protocol==='file:'?' Se continuar sem funcionar, abra o site com <b>python servir.py</b>.':''),'a')}
+/**
+ * Começa a ouvir em pt-BR e escreve no campo #q o que for reconhecido. No modo conversa (auto),
+ * ao terminar envia o texto ou, se nada foi dito, volta a ouvir. Microfone bloqueado encerra tudo.
+ * @param {boolean} auto true no modo conversa.
+ * @returns {boolean} false se o navegador não tem reconhecimento de voz.
+ */
 function ouvir(auto){if(!SR){semVoz();return false}
   rec=new SR();rec.lang='pt-BR';rec.interimResults=true;rec.continuous=false;let final='';
   rec.onresult=e=>{let t='';for(const r of e.results){t+=r[0].transcript;if(r.isFinal)final=t}$('q').value=t;estadoEnviar()};
@@ -980,19 +1324,31 @@ function ouvir(auto){if(!SR){semVoz();return false}
   rec.onend=()=>{ditando=false;$('btnMic').classList.remove('ativo');$('btnMic').setAttribute('aria-pressed','false');
     if(auto&&conversando){const q=$('q').value.trim();if(q){$('convTxt').textContent='Pensando…';perguntar(q)}else if(conversando)ouvir(true)}};
   try{rec.start()}catch(_){}return true}
+/* Microfone: liga e desliga o ditado no campo; fica sem efeito durante o modo conversa. */
 $('btnMic').onclick=()=>{if(ditando){rec&&rec.stop();return}if(conversando)return;
   if(ouvir(false)){ditando=true;$('btnMic').classList.add('ativo');$('btnMic').setAttribute('aria-pressed','true');$('q').placeholder='Fale agora…'}};
+/**
+ * No modo conversa, lê em voz alta os primeiros 600 caracteres de t (voz em português, se houver)
+ * e volta a ouvir ao terminar. Fora do modo conversa, não faz nada; sem síntese de voz, só volta a ouvir.
+ */
 function falar(t){if(!conversando)return;if(!('speechSynthesis' in window)){ouvir(true);return}
   speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.slice(0,600));u.lang='pt-BR';u.rate=1.05;
   const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.startsWith('pt'));if(v)u.voice=v;
   $('convTxt').textContent='Falando…';u.onend=()=>{if(conversando){$('convTxt').textContent='Ouvindo…';$('q').value='';ouvir(true)}};speechSynthesis.speak(u)}
+/** Encerra o modo conversa: para de ouvir e de falar e restaura os botões e o texto de exemplo do campo. */
 function pararTudo(){conversando=false;rec&&rec.abort();if('speechSynthesis' in window)speechSynthesis.cancel();
   $('conversa').classList.remove('on');$('btnConversa').classList.remove('ativo');$('btnConversa').setAttribute('aria-pressed','false');$('q').placeholder='Ex.: buracos em Bangu'}
+/* Modo conversa: ouve, envia, lê a resposta em voz alta e volta a ouvir, até clicar de novo ou em "Encerrar". */
 $('btnConversa').onclick=()=>{if(conversando){pararTudo();return}if(!SR){semVoz();return}
   conversando=true;$('btnConversa').classList.add('ativo');$('btnConversa').setAttribute('aria-pressed','true');
   $('conversa').classList.add('on');$('convTxt').textContent='Ouvindo…';sairDoVazio();$('q').value='';ouvir(true)};
 $('convSair').onclick=pararTudo;
+/** Vai para a aba Chamados, rola até o mapa e aplica os filtros f de uma resposta do chat. */
 function verNoMapa(f){ir('chamados',()=>{$('cscroll').scrollTop=0;aplicaVer(f)})}
+/**
+ * Copia os filtros de uma resposta do chat para os controles do mapa (categoria, órgão, status e
+ * AP, que vem do bairro quando há bairro) e redesenha. Com bairro, aproxima e abre a ficha dele.
+ */
 function aplicaVer(f){$('fCat').value=f.cat||'';$('fOr').value=f.org||'';
   FS.st=new Set(f.st==='ativas'?['nova','persistente']:f.st?[f.st]:['nova','persistente','sumiu']);
   $('fSt').querySelectorAll('.pill').forEach(b=>b.classList.toggle('on',FS.st.has(b.dataset.x)));
@@ -1000,6 +1356,7 @@ function aplicaVer(f){$('fCat').value=f.cat||'';$('fOr').value=f.org||'';
   if(f.bairro!==undefined){map.setView([D.B[f.bairro][2],D.B[f.bairro][3]],14);fichaBairro(f.bairro)}}
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter')perguntar()});
 if('speechSynthesis' in window)speechSynthesis.getVoices();
+/* Acessibilidade: aria-pressed dos botões de alternar segue a classe "on", inclusive quando ela muda depois. */
 const ALT='.seg button,.pill,.aps button,.cam-lista button';
 document.querySelectorAll(ALT).forEach(b=>b.setAttribute('aria-pressed',b.classList.contains('on')));
 new MutationObserver(ms=>ms.forEach(m=>{const b=m.target;if(b.matches&&b.matches(ALT))b.setAttribute('aria-pressed',b.classList.contains('on'))})).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});

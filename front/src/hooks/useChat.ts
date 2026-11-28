@@ -1,17 +1,20 @@
-// Chat state: a pure reducer (events -> messages) plus a thin hook that runs turns.
+// Estado do chat do template: um reducer puro (eventos viram mensagens) e um hook fino que roda os
+// turnos, guarda o id da conversa no localStorage e restaura o histórico do servidor.
 import { useCallback, useEffect, useReducer, useRef } from 'react'
 import { ApiError, getChat, streamTurn, type ButtonAction, type ChatHistory } from '../api/client'
 import type { ChatEvent, DisplayPayload, SourceKind, StepStatus } from '../api/events'
 import { MAX_QUESTION_OPTIONS, MAX_SUGGESTIONS } from '../config'
 
-// ---------- state ----------
+// ---------- estado ----------
 
+/** Passo do agente, juntado por `id` (o último status recebido vale). */
 export interface Step {
   id: string
   label: string
   status: StepStatus
 }
 
+/** Fonte citada; `n` é o número que aparece como [n] no texto. */
 export interface Source {
   n: number
   title: string
@@ -25,6 +28,7 @@ export interface ToolDisplayItem {
   display: DisplayPayload
 }
 
+/** Pergunta do agente; `answered` fica verdadeiro quando o usuário responde ou começa outro turno. */
 export interface Question {
   id: string
   text: string
@@ -34,6 +38,7 @@ export interface Question {
 
 export type ProposalState = 'pending' | 'confirmed' | 'cancelled'
 
+/** Proposta de ação; `expiresAt` é a data e hora ISO 8601 do vencimento. */
 export interface Proposal {
   id: string
   summary: string
@@ -41,14 +46,15 @@ export interface Proposal {
   state: ProposalState
 }
 
+/** Custo do turno; `usdMicros` em milionésimos de dólar. */
 export interface Cost {
   usdMicros: number
   tokensIn: number
   tokensOut: number
 }
 
-// streaming: turn running; done: got `done`; dropped: stream closed early;
-// stopped: user aborted; failed: request rejected before streaming.
+// streaming: turno rodando; done: chegou `done`; dropped: o stream fechou antes;
+// stopped: o usuário interrompeu; failed: o pedido foi recusado antes do stream começar.
 export type AssistantStatus = 'streaming' | 'done' | 'dropped' | 'stopped' | 'failed'
 
 export interface UserMessage {
@@ -57,6 +63,10 @@ export interface UserMessage {
   text: string
 }
 
+/**
+ * Resposta do agente montada evento a evento.
+ * `lastSeq` é o maior `seq` já aplicado (-1 antes do primeiro evento); `sources` fica ordenada por `n`.
+ */
 export interface AssistantMessage {
   role: 'assistant'
   id: string
@@ -77,6 +87,7 @@ export interface AssistantMessage {
 
 export type ChatMessage = UserMessage | AssistantMessage
 
+/** Estado da tela: id da conversa (nulo antes do primeiro `turn.start`), mensagens e se há turno rodando. */
 export interface ChatState {
   chatId: string | null
   messages: ChatMessage[]
@@ -85,7 +96,7 @@ export interface ChatState {
 
 export const initialChatState: ChatState = { chatId: null, messages: [], busy: false }
 
-// ---------- actions ----------
+// ---------- ações do reducer ----------
 
 export type ChatAction =
   | { type: 'send'; userId: string; assistantId: string; text: string }
@@ -97,6 +108,7 @@ export type ChatAction =
   | { type: 'load'; history: ChatHistory }
   | { type: 'reset' }
 
+/** Cria uma resposta vazia em `streaming`, com `lastSeq` -1. */
 export function newAssistantMessage(id: string): AssistantMessage {
   return {
     role: 'assistant',
@@ -112,6 +124,7 @@ export function newAssistantMessage(id: string): AssistantMessage {
   }
 }
 
+/** Devolve uma lista nova com `item` no lugar do primeiro elemento em que `same` é verdadeiro, ou no fim se nenhum for. */
 function upsertBy<T>(list: T[], item: T, same: (a: T) => boolean): T[] {
   const i = list.findIndex(same)
   if (i === -1) return [...list, item]
@@ -120,9 +133,14 @@ function upsertBy<T>(list: T[], item: T, same: (a: T) => boolean): T[] {
   return next
 }
 
-/** Applies one SSE event to an assistant message (pure). */
+/**
+ * Aplica um evento SSE a uma resposta do agente, sem alterar a original (função pura).
+ * Passos, fontes e perguntas são juntados pelo id (fontes por `n`); opções e sugestões são cortadas
+ * em MAX_QUESTION_OPTIONS e MAX_SUGGESTIONS; `done` muda o status para `done`.
+ * @returns A resposta nova, ou a mesma `msg` quando o evento tem `seq` > 0 e não maior que `lastSeq`.
+ */
 export function applyEvent(msg: AssistantMessage, event: ChatEvent): AssistantMessage {
-  // Drop duplicates / out-of-order replays when the server numbers events.
+  // Descarta repetições e eventos fora de ordem quando o servidor numera os eventos.
   if (event.seq > 0 && event.seq <= msg.lastSeq) return msg
   const m: AssistantMessage = { ...msg, lastSeq: Math.max(msg.lastSeq, event.seq) }
   if (event.turn_id && !m.turnId) m.turnId = event.turn_id
@@ -180,6 +198,7 @@ export function applyEvent(msg: AssistantMessage, event: ChatEvent): AssistantMe
   }
 }
 
+/** Devolve as mensagens com `fn` aplicada só à resposta do agente de id `id`. */
 function mapAssistant(
   state: ChatState,
   id: string,
@@ -188,6 +207,10 @@ function mapAssistant(
   return state.messages.map((m) => (m.role === 'assistant' && m.id === id ? fn(m) : m))
 }
 
+/**
+ * Converte o histórico do servidor em mensagens da tela, com ids `h-<posição>`.
+ * Respostas do agente entram como `done`; fonte sem `n` recebe a posição + 1, e sem `kind` vira `doc`.
+ */
 function fromHistory(history: ChatHistory): ChatMessage[] {
   return history.messages.map((h, i): ChatMessage => {
     const id = `h-${i}`
@@ -207,10 +230,19 @@ function fromHistory(history: ChatHistory): ChatMessage[] {
   })
 }
 
+/**
+ * Reducer puro do chat: devolve o estado novo para cada ação.
+ * - `send`: acrescenta a mensagem do usuário e uma resposta vazia, e marca `busy`.
+ * - `event`: aplica o evento à resposta; `turn.start` define `chatId` e `done` libera `busy`.
+ * - `end`: libera `busy` e fecha a resposta ainda em `streaming` como `done`, `dropped` ou `stopped`.
+ * - `fail`: libera `busy` e marca a resposta como `failed` com o erro.
+ * - `proposal` e `answered`: mudam o estado da proposta ou marcam a pergunta como respondida.
+ * - `load`: troca tudo pelo histórico do servidor; `reset`: volta ao estado inicial.
+ */
 export function chatReducer(state: ChatState, action: ChatAction): ChatState {
   switch (action.type) {
     case 'send': {
-      // A new turn closes open questions/suggestions of older messages.
+      // Um turno novo fecha as perguntas e sugestões abertas das mensagens anteriores.
       const messages = state.messages.map((m) =>
         m.role === 'assistant' && (m.suggestions.length || m.questions.some((q) => !q.answered))
           ? { ...m, suggestions: [], questions: m.questions.map((q) => ({ ...q, answered: true })) }
@@ -283,11 +315,13 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
 
 // ---------- hook ----------
 
+/** Gera um UUID v4 com `crypto.randomUUID` ou, sem ele, preenchendo o modelo v4 à mão. */
 export function newId(): string {
   const c = globalThis.crypto
   if (c && typeof c.randomUUID === 'function') return c.randomUUID()
-  // Fallback for non-secure contexts (plain http on a LAN IP): fill a v4 template.
-  // 'x' = any nibble, 'y' = variant nibble (8, 9, a or b).
+  // Alternativa para contextos não seguros (http puro num IP da rede local): preenche um modelo v4.
+  // 'x' = qualquer dígito hexadecimal, 'y' = dígito da variante (8, 9, a ou b).
+  /** Sorteia um número de 0 a 15, com `getRandomValues` quando existe e `Math.random` senão. */
   const nibble = (): number => {
     if (c?.getRandomValues) return c.getRandomValues(new Uint8Array(1))[0] & 15
     return Math.floor(Math.random() * 16)
@@ -300,6 +334,7 @@ export function newId(): string {
 
 const CHAT_KEY = 'chat_id'
 
+/** Lê o id da última conversa no localStorage; `null` se não houver ou se o armazenamento estiver bloqueado. */
 function readStoredChatId(): string | null {
   try {
     return localStorage.getItem(CHAT_KEY)
@@ -308,19 +343,28 @@ function readStoredChatId(): string | null {
   }
 }
 
+/** Grava o id da conversa no localStorage, ou apaga quando `id` é nulo. */
 function storeChatId(id: string | null) {
   try {
     if (id) localStorage.setItem(CHAT_KEY, id)
     else localStorage.removeItem(CHAT_KEY)
   } catch {
-    // storage blocked: chat just won't survive a reload
+    // armazenamento bloqueado: a conversa só não sobrevive a recarregar a página
   }
 }
 
+/** Opções de `send`. */
 export interface SendOptions {
   action?: ButtonAction // forced by a button: "confirm" / "cancel"
 }
 
+/**
+ * Hook do chat: guarda o estado e expõe as ações que rodam turnos.
+ * @param opts.restore Quando verdadeiro (padrão), carrega do servidor a conversa cujo id está no
+ *   localStorage, desde que a tela ainda não tenha mensagens; um 404 apaga o id guardado.
+ * @returns O estado e as funções `send`, `stop`, `confirmProposal`, `cancelProposal`,
+ *   `answerQuestion`, `reload` e `reset`.
+ */
 export function useChat(opts: { restore?: boolean } = {}) {
   const restore = opts.restore ?? true
   const [state, dispatch] = useReducer(chatReducer, initialChatState)
@@ -328,7 +372,7 @@ export function useChat(opts: { restore?: boolean } = {}) {
   const stateRef = useRef(state)
   stateRef.current = state
 
-  // Restore the last chat from the server (history is the source of truth).
+  // Restaura a última conversa a partir do servidor (o histórico do servidor é a fonte da verdade).
   useEffect(() => {
     if (!restore) return
     const id = readStoredChatId()
@@ -344,12 +388,20 @@ export function useChat(opts: { restore?: boolean } = {}) {
     return () => ctrl.abort()
   }, [restore])
 
+  // Guarda o id da conversa no localStorage sempre que ele muda.
   useEffect(() => {
     if (state.chatId) storeChatId(state.chatId)
   }, [state.chatId])
 
+  // Ao desmontar, interrompe o turno em andamento.
   useEffect(() => () => abortRef.current?.abort(), [])
 
+  /**
+   * Envia uma mensagem e roda o turno até o fim. Não faz nada com texto vazio ou com outro turno rodando.
+   * Erro antes do stream vira resposta `failed` (motivo do servidor, ou `network` sem resposta);
+   * cancelar vira `stopped`.
+   * @param options.action Ação forçada por botão (`confirm` ou `cancel`), enviada no corpo do pedido.
+   */
   const send = useCallback(async (text: string, options: SendOptions = {}) => {
     const message = text.trim()
     if (!message || stateRef.current.busy) return
@@ -387,8 +439,10 @@ export function useChat(opts: { restore?: boolean } = {}) {
     }
   }, [])
 
+  /** Interrompe o turno em andamento, se houver. */
   const stop = useCallback(() => abortRef.current?.abort(), [])
 
+  /** Marca a proposta como confirmada na tela e envia "Confirmar" com a ação forçada `confirm`. */
   const confirmProposal = useCallback(
     (messageId: string, proposalId: string) => {
       dispatch({ type: 'proposal', messageId, proposalId, state: 'confirmed' })
@@ -397,6 +451,7 @@ export function useChat(opts: { restore?: boolean } = {}) {
     [send],
   )
 
+  /** Marca a proposta como cancelada na tela e envia "Cancelar" com a ação forçada `cancel`. */
   const cancelProposal = useCallback(
     (messageId: string, proposalId: string) => {
       dispatch({ type: 'proposal', messageId, proposalId, state: 'cancelled' })
@@ -405,6 +460,7 @@ export function useChat(opts: { restore?: boolean } = {}) {
     [send],
   )
 
+  /** Marca a pergunta como respondida e envia a resposta como mensagem comum. */
   const answerQuestion = useCallback(
     (messageId: string, questionId: string, answer: string) => {
       dispatch({ type: 'answered', messageId, questionId })
@@ -413,17 +469,21 @@ export function useChat(opts: { restore?: boolean } = {}) {
     [send],
   )
 
-  // After a dropped stream: reload what the server actually saved.
+  /**
+   * Depois de um stream que caiu, troca a conversa pelo que o servidor salvou de fato.
+   * Não faz nada sem `chatId` ou com turno rodando; se a busca falhar, mantém o estado local.
+   */
   const reload = useCallback(async () => {
     const id = stateRef.current.chatId
     if (!id || stateRef.current.busy) return
     try {
       dispatch({ type: 'load', history: await getChat(id) })
     } catch {
-      // keep the local state
+      // mantém o estado local
     }
   }, [])
 
+  /** Começa uma conversa nova: interrompe o turno, apaga o id guardado e limpa a tela. */
   const reset = useCallback(() => {
     abortRef.current?.abort()
     storeChatId(null)

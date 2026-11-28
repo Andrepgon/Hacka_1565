@@ -3,10 +3,14 @@
 NÃO TESTADO com o arquivo oficial (a rede do ambiente de desenvolvimento não alcança o Data.Rio).
 Por isso o mapeamento de colunas é por aliases e o script FALHA ALTO se faltar o essencial.
 Uso: python3 carregar_dados_reais.py chamados_1746.csv [--limite 200000]
+
+Grava em base1746.db do diretório atual, com protocolo "REAL-<id>" e origem "real". Nenhum outro
+arquivo chama este script e nenhum teste o cobre.
 """
 import csv, sqlite3, sys
 from bairros import achar_bairro_texto, bairro_mais_proximo
 
+# Campo interno -> nomes de coluna aceitos no CSV, na ordem de preferência.
 ALIAS = {
     "data": ["data_inicio", "data_abertura", "data", "dt_inicio"],
     "subtipo": ["subtipo", "nome_subtipo"], "tipo": ["tipo", "nome_tipo"], "categoria": ["categoria"],
@@ -18,6 +22,7 @@ ALIAS = {
 
 
 def achar(cols, chave):
+    """Devolve o primeiro nome de ALIAS[chave] presente nas colunas do CSV, ou None."""
     for a in ALIAS[chave]:
         if a in cols:
             return a
@@ -25,6 +30,20 @@ def achar(cols, chave):
 
 
 def main(path, limite=None):
+    """Lê o CSV e insere cada linha na tabela chamados de base1746.db; imprime o mapeamento e o total.
+
+    O bairro vem do centroide mais próximo quando a linha tem lat e lon; senão, da busca do nome na
+    coluna de bairro. A hora sai dos caracteres 11 e 12 da data, quando a data tem hora. Linhas com
+    protocolo repetido são ignoradas (INSERT OR IGNORE). subtipo_id, prazo e urgência ficam vazios.
+
+    Args:
+        path: Caminho do CSV (UTF-8, com ou sem BOM).
+        limite: Número máximo de linhas a carregar, ou None para todas.
+
+    Raises:
+        SystemExit: Faltam as colunas de data, subtipo ou órgão.
+        ValueError: Latitude ou longitude que não é número.
+    """
     con = sqlite3.connect("base1746.db")
     rd = csv.DictReader(open(path, encoding="utf-8-sig"))
     m = {k: achar(rd.fieldnames, k) for k in ALIAS}

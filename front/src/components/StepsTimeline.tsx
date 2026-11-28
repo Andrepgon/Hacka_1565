@@ -1,9 +1,11 @@
-// Agent steps, merged by id. Open while live; collapses into a summary button when the turn ends.
+// Passos do agente, juntados por id. Ficam abertos enquanto o turno roda e viram um botão de resumo
+// quando ele termina.
 import { useState } from 'react'
 import type { Step } from '../hooks/useChat'
 
 type Visual = Step['status'] | 'stopped'
 
+/** Ícone de um passo: giro (rodando), ✓ (feito), – (pulado), ! (erro) ou ■ (interrompido). */
 function StepIcon({ status }: { status: Visual }) {
   const base = 'mt-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-full text-[10px] font-bold'
   switch (status) {
@@ -28,11 +30,18 @@ const STATUS_TEXT: Record<Visual, string> = {
   stopped: 'interrompido',
 }
 
+/**
+ * Lista os passos do agente; não desenha nada sem passos.
+ * @param live Se o turno ainda está rodando: mostra o passo atual e a lista aberta.
+ */
 export function StepsTimeline({ steps, live }: { steps: Step[]; live: boolean }) {
   const [open, setOpen] = useState(false)
   if (!steps.length) return null
 
-  // "stopped" is derived: a step still running in a finished turn.
+  /**
+   * Estado mostrado do passo. `stopped` não vem do servidor: é um passo que ainda estava
+   * `running` quando o turno acabou.
+   */
   const visual = (s: Step): Visual => (!live && s.status === 'running' ? 'stopped' : s.status)
   const current = [...steps].reverse().find((s) => s.status === 'running')
   const expanded = live || open

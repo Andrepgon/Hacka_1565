@@ -6,6 +6,17 @@ e, se houver ANTHROPIC_API_KEY no ambiente, liga o chat ao Claude. Só usa a bib
     python servir.py                      # site + chat respondendo pelo Claude
 
 A chave fica só neste processo, no seu computador. Nunca vai para o navegador.
+
+Rotas além dos arquivos da pasta:
+    GET  /api/config      chave pública do mapa (MAPTILER_API_KEY), como faz api/config.js no Vercel.
+    GET  /api/ao-vivo/... encaminha, só para leitura, a /api/pre-dado/... do backend no Railway
+                          (RAILWAY_URL). Só passam os caminhos da lista PERMITIDO.
+    POST /api/chat        pergunta ao Claude pela API da Anthropic, chamada direto daqui (não passa
+                          pelo backend). Sem chave, responde 204 e o navegador usa o agente local.
+
+Qualquer outro POST, inclusive a revisão da tela Na rua (/api/ao-vivo/ocorrencias/<id>/revisao), que
+o vercel.json encaminha em produção, recebe 404 aqui. Variáveis: PORTA (8000), MODELO_CLAUDE,
+ANTHROPIC_API_KEY, MAPTILER_API_KEY e RAILWAY_URL. Escuta só em 127.0.0.1 e abre o navegador sozinho.
 """
 import json
 import os
@@ -38,6 +49,24 @@ SISTEMA = (
 
 
 def chamar_claude(pergunta, contexto, fotos, historico=()):
+    """Pergunta ao Claude com o contexto da plataforma e devolve o texto da resposta.
+
+    Monta uma mensagem com até 3 fotos e o texto "CONTEXTO ... PERGUNTA ...", depois do histórico,
+    com o prompt de sistema SISTEMA e no máximo 700 tokens de saída. Tempo-limite de 40 s.
+
+    Args:
+        pergunta: texto do usuário.
+        contexto: números da base que o navegador já calculou para a pergunta.
+        fotos: imagens JPEG em base64, sem o prefixo "data:"; só as 3 primeiras vão.
+        historico: mensagens anteriores no formato da API ({"role", "content"}).
+
+    Returns:
+        O texto da resposta, sem espaços nas pontas, ou None se não houver ANTHROPIC_API_KEY.
+
+    Raises:
+        urllib.error.URLError: falha de rede ou resposta de erro da API (HTTPError).
+        TimeoutError: a API não respondeu a tempo.
+    """
     chave = os.getenv("ANTHROPIC_API_KEY")
     if not chave:
         return None
@@ -53,14 +82,19 @@ def chamar_claude(pergunta, contexto, fotos, historico=()):
 
 
 class Handler(SimpleHTTPRequestHandler):
+    """Serve os arquivos desta pasta e as rotas /api/config, /api/ao-vivo/* e /api/chat."""
+
     def __init__(self, *a, **k):
+        """Prepara o handler servindo a pasta do site (PASTA), qualquer que seja a pasta atual."""
         super().__init__(*a, directory=PASTA, **k)
 
     def log_message(self, fmt, *args):
+        """Escreve no stderr só os pedidos a /api/, com o prefixo "[chat]"; os de arquivo ficam fora."""
         if args and "/api/" in str(args[0]):
             sys.stderr.write("[chat] " + (fmt % args) + "\n")
 
     def do_GET(self):
+        """Responde /api/config com a chave do mapa, encaminha /api/ao-vivo/* e serve o resto como arquivo."""
         if self.path == "/api/config":  # chave pública do mapa (MapTiler); restrinja o domínio no painel da MapTiler
             out = json.dumps({"maptiler_api_key": os.getenv("MAPTILER_API_KEY", "")}).encode()
             self.send_response(200); self.send_header("Content-Type", "application/json")
@@ -70,6 +104,12 @@ class Handler(SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def _ao_vivo(self):
+        """Encaminha um GET de /api/ao-vivo/<resto> para RAILWAY/api/pre-dado/<resto> e repassa a resposta.
+
+        Caminho fora de PERMITIDO recebe 404. O código e o corpo de um erro HTTP do Railway são
+        repassados como vieram; falha de rede ou tempo esgotado (15 s) vira 502 sem corpo. A
+        resposta vai com Cache-Control: no-store.
+        """
         if not PERMITIDO.match(self.path):
             self.send_error(404)
             return
@@ -90,6 +130,13 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(corpo)
 
     def do_POST(self):
+        """Responde POST /api/chat com {"texto", "modelo"}; outro caminho recebe 404.
+
+        O corpo JSON pode ter pergunta (até 2.000 caracteres), contexto (até 6.000), fotos (lista de
+        base64) e historico (as 10 últimas mensagens user/assistant, até 1.500 caracteres cada).
+        Qualquer erro (corpo acima de 8 MB, JSON inválido, falha de rede ou erro da API) vira 502 sem
+        corpo. Sem ANTHROPIC_API_KEY, responde 204 e o navegador usa o agente local.
+        """
         if self.path != "/api/chat":
             self.send_error(404)
             return

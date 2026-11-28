@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 
+// Tipos das variáveis VITE_* lidas em src/config.ts.
 interface ImportMetaEnv {
   readonly VITE_APP_NAME?: string
   readonly VITE_API_URL?: string

@@ -9,16 +9,36 @@ Os chamados continuam SINTÉTICOS; só a localização passa a cair em ruas exis
 Limites: bairro↔rua é por proximidade ao centroide (ruas na divisa podem ir para o bairro vizinho);
 número do imóvel não existe (logradouro = só o nome da rua).
 Teste offline: python3 ruas_reais.py --fixture tests/fixture_overpass.json
+
+Nenhum script da cadeia que gera o site chama este módulo; só o teste
+test_ruas_reais_ponto_cai_sobre_a_via o importa.
 """
 import argparse, csv, gzip, json, math, os, random, sqlite3, sys, time, urllib.parse, urllib.request
 from bairros import BAIRROS, bairro_mais_proximo
 
 OVERPASS = "https://overpass-api.de/api/interpreter"
+# Classes de via do OSM (tag highway) que são baixadas, com o peso que multiplica a extensão no sorteio.
 PESO_CLASSE = {"trunk": 3, "primary": 3, "secondary": 3, "tertiary": 3, "residential": 4, "unclassified": 2, "living_street": 1}
+# Caixa do município (os mesmos limites de bairros.BBOX) e tamanho de cada ladrilho, em graus.
 LAT0, LAT1, LON0, LON1, PASSO_LAT, PASSO_LON = -23.09, -22.74, -43.80, -43.09, 0.05, 0.10
 
 
 def _get_tile(s, w, n, e, cache):
+    """Devolve o JSON da Overpass com as vias nomeadas de um ladrilho, usando o cache em disco.
+
+    O arquivo de cache é <cache>/<s>_<w>.json. Sem cache, tenta a Overpass 4 vezes, esperando
+    10, 20, 30 e 40 s depois de cada falha.
+
+    Args:
+        s: Latitude sul do ladrilho, em graus.
+        w: Longitude oeste.
+        n: Latitude norte.
+        e: Longitude leste.
+        cache: Pasta do cache.
+
+    Raises:
+        SystemExit: As 4 tentativas falharam.
+    """
     f = os.path.join(cache, f"{s:.2f}_{w:.2f}.json")
     if os.path.exists(f):
         return json.load(open(f))
@@ -36,6 +56,15 @@ def _get_tile(s, w, n, e, cache):
 
 
 def carregar_vias(fixture=None, cache="ruas_cache"):
+    """Carrega as vias nomeadas e devolve {id da via no OSM: (nome, classe highway, [(lat, lon), ...])}.
+
+    Com fixture, lê só esse arquivo JSON, sem rede. Sem fixture, percorre a caixa do município em
+    ladrilhos (_get_tile). Ficam só as vias com pelo menos 2 pontos.
+
+    Args:
+        fixture: Caminho de um JSON no formato da Overpass, ou None para baixar.
+        cache: Pasta do cache dos ladrilhos.
+    """
     docs = [json.load(open(fixture))] if fixture else []
     if not fixture:
         lat = LAT0
@@ -55,11 +84,20 @@ def carregar_vias(fixture=None, cache="ruas_cache"):
 
 
 def _m(a, b):
+    """Devolve a distância aproximada em metros entre dois pontos (lat, lon)."""
     return math.hypot((b[1] - a[1]) * math.cos(math.radians(a[0])) * 111320, (b[0] - a[0]) * 110570)
 
 
 def indexar(vias):
-    """bairro -> lista de (nome, pontos, comprimentos acumulados, peso)."""
+    """Agrupa as vias por bairro e devolve {bairro: [(nome, pontos, comprimentos acumulados em m, peso), ...]}.
+
+    O bairro é o do centroide mais próximo do vértice do meio da via. Descarta via com menos de 15 m e
+    via cujo vértice do meio fica a mais de max(1,5 km, 3 × a dispersão do bairro) do centroide.
+    O peso é a extensão vezes PESO_CLASSE da classe (1 para classe fora da tabela).
+
+    Args:
+        vias: Saída de carregar_vias().
+    """
     por = {}
     for nome, hw, pts in vias.values():
         acum = [0.0]
@@ -76,6 +114,12 @@ def indexar(vias):
 
 
 def ponto_na_via(via, rng):
+    """Sorteia um ponto uniforme ao longo da via e devolve (nome, lat, lon).
+
+    Args:
+        via: Item de indexar(): (nome, pontos, comprimentos acumulados, peso).
+        rng: Gerador random.Random.
+    """
     nome, pts, acum, _ = via
     d = rng.uniform(0, acum[-1])
     for i in range(len(pts) - 1):
@@ -86,6 +130,17 @@ def ponto_na_via(via, rng):
 
 
 def ajustar(con, por_bairro, seed=1746):
+    """Põe cada chamado sintético sobre uma via do seu bairro e devolve (atualizados, sem via no bairro).
+
+    Cria a coluna precisao se faltar. Para cada chamado com origem "sintetico", sorteia uma via do
+    bairro com probabilidade proporcional ao peso e um ponto nela; grava lat, lon, logradouro (só o
+    nome da rua) e precisao = "osm_rua" e faz commit. Chamado de bairro sem via fica como estava.
+
+    Args:
+        con: Conexão aberta com base1746.db.
+        por_bairro: Saída de indexar().
+        seed: Semente do sorteio.
+    """
     if "precisao" not in {r[1] for r in con.execute("PRAGMA table_info(chamados)")}:
         con.execute("ALTER TABLE chamados ADD COLUMN precisao TEXT")
     rng = random.Random(seed)

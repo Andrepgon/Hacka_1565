@@ -1,6 +1,7 @@
 // Onde está o problema em cada quadro do banco: [x0, y0, x1, y1], de 0 a 1 (fração da largura e da altura).
 // É uma ANOTAÇÃO do banco de imagens, feita à mão. O detector de visão de hoje devolve só rótulo e confiança;
 // a cena usa esta anotação para desenhar a caixa quando o detector diz que viu aquele rótulo no quadro.
+// Quem lê: nascimento/index.html e na-rua/index.html. A chave é o nome do arquivo .jpg desta pasta.
 window.CAIXAS = {
   "buraco_01.jpg": { "rotulo": "buraco", "caixa": [0.455, 0.575, 0.615, 0.690] },
   "buraco_02.jpg": { "rotulo": "buraco", "caixa": [0.420, 0.580, 0.600, 0.670] },

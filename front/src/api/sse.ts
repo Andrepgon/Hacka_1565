@@ -1,5 +1,8 @@
-// Minimal SSE reader over a fetch body (POST works, unlike EventSource).
+// Leitor mínimo de SSE (Server-Sent Events, eventos enviados pelo servidor) sobre o corpo de um
+// fetch. Ao contrário do EventSource do navegador, aceita POST. Faz parte do chat React do
+// template, que não é tela do produto.
 
+/** Um bloco SSE completo: o nome do evento e o texto do campo `data`. */
 export interface SSEMessage {
   event: string // "message" when the server sends no `event:` line
   data: string
@@ -8,15 +11,20 @@ export interface SSEMessage {
 const LINE_BREAK = /\r\n|\r|\n/
 const FIELD_LINE = /^([^:]*)(?::(.*))?$/s
 
+/** Devolve o motivo do cancelamento do sinal, ou um `DOMException` AbortError quando o sinal não traz motivo. */
 function abortReason(signal: AbortSignal): unknown {
   return signal.reason ?? new DOMException('Aborted', 'AbortError')
 }
 
-/** Collects the fields of one block; a blank line hands back the message. */
+/** Junta os campos de um bloco SSE; a linha em branco fecha o bloco e devolve a mensagem. */
 class BlockBuilder {
   private name = ''
   private data: string[] = []
 
+  /**
+   * Recebe uma linha já sem a quebra de linha.
+   * @returns A mensagem quando a linha em branco fecha um bloco com `data`; `null` nos outros casos.
+   */
   feed(line: string): SSEMessage | null {
     if (line.length === 0) return this.flush()
     if (line[0] === ':') return null // comment / keepalive
@@ -24,10 +32,14 @@ class BlockBuilder {
     const value = raw.replace(/^ /, '') // the spec strips exactly one space
     if (key === 'data') this.data.push(value)
     else if (key === 'event') this.name = value
-    // id / retry are ignored: no automatic reconnection (the caller reloads history)
+    // `id` e `retry` são ignorados: não há reconexão automática (quem chama recarrega o histórico).
     return null
   }
 
+  /**
+   * Fecha o bloco atual e zera o estado.
+   * @returns A mensagem, com evento `message` quando o bloco não teve linha `event:`; `null` se o bloco não teve `data`.
+   */
   private flush(): SSEMessage | null {
     const out = this.data.length > 0 ? { event: this.name || 'message', data: this.data.join('\n') } : null
     this.name = ''
@@ -36,7 +48,7 @@ class BlockBuilder {
   }
 }
 
-/** A promise that rejects when the signal aborts (never resolves). */
+/** Devolve uma promise que rejeita com o motivo do cancelamento quando o sinal é abortado e nunca resolve. */
 function rejectOnAbort(signal: AbortSignal): Promise<never> {
   const p = new Promise<never>((_, reject) => {
     signal.addEventListener('abort', () => reject(abortReason(signal)), { once: true })
@@ -46,12 +58,14 @@ function rejectOnAbort(signal: AbortSignal): Promise<never> {
 }
 
 /**
- * Yields one SSEMessage per blank-line-terminated block.
- * - Handles LF, CRLF and CR. A CR at the end of a chunk is held back until the
- *   next chunk shows whether an LF follows it.
- * - Comments (`: ping`) and blocks without `data:` are ignored.
- * - A block cut by the end of the stream is dropped, never delivered truncated.
- * - Aborting the signal cancels the reader and rejects with the abort reason.
+ * Lê o corpo SSE e entrega uma SSEMessage por bloco terminado em linha em branco, na ordem do stream.
+ * - Aceita LF, CRLF e CR. Um CR no fim de um pedaço fica guardado até o próximo pedaço mostrar se
+ *   vem um LF depois dele.
+ * - Comentários (`: ping`) e blocos sem `data:` são ignorados.
+ * - Um bloco cortado pelo fim do stream é descartado, nunca entregue pela metade.
+ * - Abortar o sinal cancela o leitor e rejeita com o motivo do cancelamento.
+ * @param body Corpo da resposta do fetch, em bytes UTF-8.
+ * @param signal Sinal opcional para cancelar a leitura.
  */
 export async function* readSSE(
   body: ReadableStream<Uint8Array>,
@@ -79,17 +93,17 @@ export async function* readSSE(
       }
     }
     if (pending.endsWith('\r')) {
-      // The stream ended right after a CR: that line is complete.
+      // O stream terminou logo depois de um CR: essa linha está completa.
       const msg = block.feed(pending.slice(0, -1))
       if (msg) yield msg
     }
-    // Any other leftover (partial line or open block) is intentionally discarded.
+    // Qualquer outra sobra (linha incompleta ou bloco aberto) é descartada de propósito.
   } finally {
     if (signal?.aborted) await reader.cancel(abortReason(signal)).catch(() => {})
     try {
       reader.releaseLock()
     } catch {
-      // already released
+      // a trava já tinha sido liberada
     }
   }
 }

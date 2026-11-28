@@ -93,25 +93,65 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;p
   </section>
 </main>
 <script>
+/* Painel do MVP v0: simulador de WhatsApp (via /api/simular), indicadores, mapa de calor, gráficos e tabela de chamados ao vivo. */
+/**
+ * $: atalho para document.getElementById. TEL: telefone fictício sorteado ao abrir a página, que identifica a conversa simulada.
+ * FOTO: foto anexada em base64 (sem o prefixo data:) até o próximo envio; FOTOMIME: tipo dela.
+ */
 const $=id=>document.getElementById(id);let TEL='5521'+Math.floor(900000000+Math.random()*99999999);let FOTO=null,FOTOMIME='image/jpeg';
 const EXEMPLOS=['Buraco enorme na rua, já estragou meu pneu. Rua Barão de Mesquita, 120, Tijuca','O poste da minha rua está apagado há uma semana, Campo Grande','Sofá velho e entulho de obra na calçada em Bangu','Árvore caiu e fechou a rua, Botafogo','Estão assaltando uma loja agora!','Som alto de madrugada no bar, Lapa','Esgoto correndo na rua, Santa Cruz'];
+/* Um botão por frase de exemplo: clicar preenche a caixa de texto e envia. */
 EXEMPLOS.forEach(t=>{const b=document.createElement('button');b.className='g';b.textContent=t.length>34?t.slice(0,34)+'…':t;b.onclick=()=>{$('txt').value=t;enviar()};$('ex').append(b)});
+/**
+ * Acrescenta um balão à conversa e rola até o fim.
+ * @param t texto do balão
+ * @param c classe: 'u' para o cidadão, 'a' para o assistente
+ * @param img URL data: da foto, ou null
+ */
 function bolha(t,c,img){const d=document.createElement('div');d.className='b '+c;if(img){const i=document.createElement('img');i.src=img;d.append(i)}d.append(document.createTextNode(t||''));$('msgs').append(d);$('msgs').scrollTop=1e9}
+/**
+ * Lê a foto escolhida e guarda em FOTO (base64) e FOTOMIME até o próximo envio.
+ */
 foto.onchange=e=>{const f=e.target.files[0];if(!f)return;FOTOMIME=f.type;const r=new FileReader();r.onload=()=>{FOTO=r.result.split(',')[1];$('hint').textContent='📷 foto anexada — envie a mensagem';};r.readAsDataURL(f)};
+/**
+ * Envia a mensagem a /api/simular com o telefone desta página.
+ * @returns {Promise<object>} a resposta de processar_mensagem (resposta, protocolo, etapa...).
+ */
 async function post(body){const r=await fetch('/api/simular',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({telefone:TEL,...body})});return r.json()}
+/**
+ * Envia o texto digitado, a foto anexada e o pin, mostra a resposta e, se veio protocolo, recarrega tabela e painel.
+ * Sem texto, foto nem pin, não faz nada.
+ * @param pin {lat, lng} do centro do mapa, ou nada
+ */
 async function enviar(pin){const t=$('txt').value.trim();if(!t&&!FOTO&&!pin)return;
   bolha(t||(pin?'📍 Localização':''),'u',FOTO?'data:'+FOTOMIME+';base64,'+FOTO:null);
   const body={texto:t,mime:FOTOMIME};if(FOTO)body.imagem_base64=FOTO;if(pin){body.lat=pin.lat;body.lon=pin.lng}
   $('txt').value='';FOTO=null;$('hint').textContent='';
   const r=await post(body);bolha(r.resposta,'a');if(r.protocolo){carregarLive();carregar()}}
+/**
+ * Envia o centro do mapa como localização.
+ */
 function enviarPin(){const c=map.getCenter();enviar({lat:c.lat,lng:c.lng})}
 $('txt').addEventListener('keydown',e=>{if(e.key==='Enter')enviar()});
 
 const map=L.map('map').setView([-22.93,-43.35],10);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
+/* heat: camada de calor; pts: pontos individuais (com zoom 14 ou mais); charts: gráficos já criados, por id do canvas. */
 let heat=null,pts=L.layerGroup().addTo(map);
 const charts={};
+/**
+ * Cria ou recria um gráfico Chart.js no canvas id. Gráfico de barras com mais de 6 rótulos fica horizontal.
+ * @param extra opções extras do conjunto de dados (cor, preenchimento...)
+ */
 function grafico(id,tipo,labels,data,extra={}){if(charts[id])charts[id].destroy();charts[id]=new Chart($(id),{type:tipo,data:{labels,datasets:[{data,backgroundColor:'#0b5fa5',borderColor:'#0b5fa5',...extra}]},options:{indexAxis:tipo==='bar'&&labels.length>6?'y':'x',maintainAspectRatio:false,plugins:{legend:{display:false}},responsive:true,scales:{y:{ticks:{autoSkip:false,font:{size:11}}}}}})}
+/**
+ * Monta a query string com os filtros preenchidos (categoria, ap, dias, origem).
+ */
 function qs(){const p=new URLSearchParams();[['categoria','fCat'],['ap','fAp'],['dias','fDias'],['origem','fOri']].forEach(([k,i])=>{if($(i).value)p.set(k,$(i).value)});return p.toString()}
+/**
+ * Recarrega indicadores, gráficos e mapa com os filtros atuais.
+ * O "% no prazo" é a média de pct_no_prazo dos órgãos de /api/resumo, ponderada pelo número de chamados.
+ * Pede até 5.000 pontos para o calor e desenha até 800 deles como pontos quando o zoom é 14 ou mais.
+ */
 async function carregar(){
   const [r,m]=await Promise.all([fetch('/api/resumo?'+qs()).then(r=>r.json()),fetch('/api/mapa?'+qs()+'&limite=5000').then(r=>r.json())]);
   $('k1').textContent=r.total.toLocaleString('pt-BR');$('k2').textContent=r.ao_vivo.toLocaleString('pt-BR');
@@ -124,8 +164,14 @@ async function carregar(){
   heat=L.heatLayer(m.map(p=>[p[0],p[1],.5]),{radius:14,blur:18,maxZoom:14}).addTo(map);
   if(map.getZoom()>=14)m.slice(0,800).forEach(p=>L.circleMarker([p[0],p[1]],{radius:4,color:'#d1495b',weight:1}).bindPopup(`<b>${p[2]}</b><br>${p[3]} · ${p[4]}<br>${p[5]}`).addTo(pts));
 }
+/**
+ * Preenche a tabela com os 15 chamados mais recentes de origem WhatsApp (simulador ou webhook).
+ */
 async function carregarLive(){const r=await fetch('/api/chamados?origem=whatsapp&limite=15').then(r=>r.json());
   $('live').innerHTML=r.length?r.map(c=>`<tr><td>${c.protocolo}</td><td>${c.subtipo}</td><td><span class="pill">${c.orgao}</span></td><td>${c.logradouro?c.logradouro+', ':''}${c.bairro}</td><td><span class="pill u${c.urgencia}">${c.urgencia}</span></td><td>${c.duplicado_de?'duplicado de '+c.duplicado_de:(c.precisao==='bairro'?'local aprox.':'')}</td></tr>`).join(''):'<tr><td colspan=6 style="color:#667085">Nenhum ainda — use o simulador à esquerda.</td></tr>'}
+/**
+ * Carrega catálogo e estado do agente, liga filtros e zoom ao recarregamento e atualiza a tabela a cada 8 s.
+ */
 async function init(){
   const cat=await fetch('/api/catalogo').then(r=>r.json());$('k3').textContent=cat.length;
   [...new Set(cat.map(c=>c.categoria))].forEach(c=>{const o=document.createElement('option');o.value=o.textContent=c;$('fCat').append(o)});

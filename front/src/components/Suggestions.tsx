@@ -1,4 +1,4 @@
-// Next-step chips. Shown only on the last answer; clicking sends the text as a user message.
+// Botões de próximos passos. Aparecem só na última resposta; o clique envia o texto como mensagem do usuário.
 import { MAX_SUGGESTIONS } from '../config'
 
 interface Props {
@@ -7,6 +7,7 @@ interface Props {
   onPick: (text: string) => void
 }
 
+/** Desenha até MAX_SUGGESTIONS botões; não desenha nada sem sugestões. */
 export function Suggestions({ items, disabled, onPick }: Props) {
   if (!items.length) return null
   return (

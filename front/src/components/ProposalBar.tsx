@@ -1,5 +1,5 @@
-// Action that needs confirmation. Buttons send a turn with a forced action (confirm/cancel):
-// the server built the proposal, the client only confirms it.
+// Ação que precisa de confirmação. Os botões enviam um turno com ação forçada (confirm ou cancel):
+// quem monta a proposta é o servidor; o cliente só confirma ou cancela.
 import { useEffect, useState } from 'react'
 import type { Proposal } from '../hooks/useChat'
 
@@ -10,17 +10,29 @@ interface Props {
   onCancel: () => void
 }
 
+/**
+ * Calcula quanto falta para a proposta vencer.
+ * @param expiresAt Data e hora ISO 8601 do vencimento.
+ * @param now Instante atual em milissegundos desde 1970.
+ * @returns Os milissegundos restantes (negativo depois do vencimento), ou `null` se a data não puder ser lida.
+ */
 function remainingMs(expiresAt: string, now: number): number | null {
   const t = Date.parse(expiresAt)
   return Number.isFinite(t) ? t - now : null
 }
 
+/** Formata milissegundos como "M min SS s" ou, abaixo de um minuto, "S s" (arredonda para cima, nunca negativo). */
 function fmt(ms: number) {
   const s = Math.max(0, Math.ceil(ms / 1000))
   const m = Math.floor(s / 60)
   return m > 0 ? `${m} min ${String(s % 60).padStart(2, '0')} s` : `${s} s`
 }
 
+/**
+ * Mostra o resumo da proposta e, enquanto ela está pendente e no prazo, os botões Confirmar e
+ * Cancelar com a contagem regressiva (atualizada a cada segundo). Vencida, avisa que expirou.
+ * @param disabled Trava os botões (turno rodando ou mensagem que não é a última).
+ */
 export function ProposalBar({ proposal, disabled, onConfirm, onCancel }: Props) {
   const [now, setNow] = useState(() => Date.now())
   const pending = proposal.state === 'pending'

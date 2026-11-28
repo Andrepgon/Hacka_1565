@@ -1,4 +1,5 @@
 /// <reference types="vitest/config" />
+// Configuração do Vite (servidor de desenvolvimento e build) e do vitest para o chat do template.
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
@@ -10,14 +11,14 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      // SSE works through the proxy; same paths as production (same origin)
+      // O SSE passa pelo proxy; os caminhos são os mesmos da produção (mesma origem).
       '/api': { target: API_ORIGIN, changeOrigin: true },
       '/health': { target: API_ORIGIN, changeOrigin: true },
     },
   },
   build: {
-    // dist/ is the default output; the map library ships as its own lazy chunk,
-    // so a large chunk there is expected.
+    // A saída padrão é dist/. A biblioteca do mapa vai num pedaço próprio, carregado sob demanda,
+    // então um pedaço grande ali é esperado; o aviso só sai acima de 1200 KB.
     chunkSizeWarningLimit: 1200,
   },
   test: {

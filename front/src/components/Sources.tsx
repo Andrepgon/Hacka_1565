@@ -1,12 +1,17 @@
-// Numbered sources; [n] chips in the text scroll here and flash the item.
+// Lista numerada das fontes citadas; clicar em [n] no texto rola até aqui e faz o item piscar.
 import type { Source } from '../hooks/useChat'
 
 const KIND_LABEL: Record<Source['kind'], string> = { doc: 'documento', web: 'web', tool: 'ferramenta' }
 
+/** Devolve o id HTML do item da fonte `n` da mensagem, no formato `src-<mensagem>-<n>`. */
 export function sourceAnchorId(messageId: string, n: number) {
   return `src-${messageId}-${n}`
 }
 
+/**
+ * Valida a URL de uma fonte. Só aceita URL absoluta (não resolve caminho relativo).
+ * @returns A URL, se o protocolo for http ou https; `null` nos outros casos.
+ */
 function safeUrl(url?: string | null): string | null {
   if (!url) return null
   try {
@@ -17,6 +22,7 @@ function safeUrl(url?: string | null): string | null {
   }
 }
 
+/** Devolve o domínio da URL sem `www.`, ou a própria URL se ela não puder ser lida. */
 function hostOf(url: string) {
   try {
     return new URL(url).hostname.replace(/^www\./, '')
@@ -25,6 +31,10 @@ function hostOf(url: string) {
   }
 }
 
+/**
+ * Lista as fontes de uma mensagem; não desenha nada sem fontes.
+ * A lista começa aberta com até 3 fontes. Trecho de fonte web aparece sem aspas, os outros entre aspas.
+ */
 export function Sources({ messageId, sources }: { messageId: string; sources: Source[] }) {
   if (!sources.length) return null
   return (

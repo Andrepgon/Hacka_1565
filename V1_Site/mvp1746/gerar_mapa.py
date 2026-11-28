@@ -1,6 +1,20 @@
 """Gera mapa interativo HTML (1 arquivo): bolhas por bairro + CADA OCORRÊNCIA individual ao dar zoom (>=15).
+
 Uso: python3 gerar_mapa.py [--db base1746.db] [--saida mapa_interativo_DADOS_SINTETICOS.html]
-Se rodou ruas_reais.py, os pontos estão sobre ruas reais do OSM; senão o mapa avisa que são aproximados."""
+Se rodou ruas_reais.py, os pontos estão sobre ruas reais do OSM; senão o mapa avisa que são aproximados.
+O aviso de "ruas reais" aparece quando pelo menos metade dos chamados tem precisao = "osm_rua".
+
+É do MVP v0: o site atual é montado por ../site/build.py a partir de ../site/template.html.
+Lê bairros, subtipos e chamados de --db e, pelo caminho relativo, mapa_template.html e
+static/vendor/leaflet.*; por isso roda de dentro de mvp1746/. Os chamados entram pelo campo
+chamados.subtipo_id, que precisa existir na tabela subtipos.
+
+Dados embutidos no HTML (D), todos com índices em vez de nomes repetidos:
+    B: bairros [nome, ap, lat, lon]; S: subtipos [id, categoria, subtipo, órgão];
+    M: meses "AAAA-MM" em ordem; R: contagens [bairro, subtipo, mês, n];
+    P: pontos [lat, lon, subtipo, mês, bairro, rua], em ordem de latitude (o mapa faz busca binária);
+    RUAS: nomes de logradouro.
+"""
 import argparse, json, sqlite3
 
 ap = argparse.ArgumentParser(); ap.add_argument("--db", default="base1746.db"); ap.add_argument("--saida", default="mapa_interativo_DADOS_SINTETICOS.html"); a = ap.parse_args()

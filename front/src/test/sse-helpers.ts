@@ -1,11 +1,16 @@
-// Helpers to fake an SSE body in tests.
+// Funções de apoio para fingir um corpo SSE nos testes.
+
+/**
+ * Monta o texto SSE com um bloco `data:` por evento.
+ * @param keepalive Quando verdadeiro (padrão), põe um comentário `: ping` antes do segundo evento.
+ */
 export function sseBody(events: Array<Record<string, unknown>>, { keepalive = true } = {}): string {
   return events
     .map((e, i) => (keepalive && i === 1 ? ': ping\n\n' : '') + `data: ${JSON.stringify(e)}\n\n`)
     .join('')
 }
 
-/** Splits text into chunks of `size` BYTES (cuts multibyte chars on purpose). */
+/** Devolve um ReadableStream com o texto em pedaços de `size` BYTES (corta caracteres multibyte de propósito); sem `size`, um pedaço só. */
 export function streamOf(text: string, size = Infinity): ReadableStream<Uint8Array> {
   const bytes = new TextEncoder().encode(text)
   const chunks: Uint8Array[] = []
@@ -20,10 +25,12 @@ export function streamOf(text: string, size = Infinity): ReadableStream<Uint8Arr
 }
 
 let seq = 0
+/** Cria um evento do turno `t1` com `seq` crescente a cada chamada e os campos dados. */
 export function ev(type: string, fields: Record<string, unknown> = {}) {
   seq += 1
   return { type, seq, turn_id: 't1', ...fields }
 }
+/** Zera o contador de `seq` usado por `ev`. */
 export function resetSeq() {
   seq = 0
 }

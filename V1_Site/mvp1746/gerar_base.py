@@ -4,6 +4,16 @@ Todos os chamados gerados aqui têm origem='sintetico' e protocolo 'SYN-...'.
 NÃO são dados reais do 1746. Para dados reais, ver carregar_dados_reais.py (não testado com o arquivo oficial).
 
 Uso: python3 gerar_base.py [N_chamados]   (padrão 250000)
+
+Cria (ou recria do zero) base1746.db no diretório atual com as tabelas orgaos, subtipos, bairros,
+chamados e mensagens_teste. É o primeiro passo da cadeia que alimenta o site (depois vêm
+gerar_ocorrencias.py, corrigir_mar.py e ../site/build.py). No fim exporta cada tabela para
+data/<tabela>.csv: a pasta data/ precisa existir, senão o script para com erro depois de já ter
+gravado o banco.
+
+O volume de cada subtipo varia com chuva (meses e 14 dias de tempestade sorteados), verão, fim de
+semana e hora do dia; cada bairro tem um peso por população, viés da AP (Área de Planejamento) e
+ruído; cada órgão tem uma eficiência sorteada que muda a duração do atendimento. Semente fixa (1746).
 """
 import csv
 import json
@@ -20,6 +30,7 @@ from bairros import BAIRROS
 DB = "base1746.db"
 SEED = 1746
 INICIO, FIM = date(2025, 1, 1), date(2026, 11, 27)
+# Instante de referência: chamados cuja duração simulada passa dele continuam em aberto.
 AGORA = datetime(2026, 11, 28, 8, 0)
 
 SCHEMA = """
@@ -53,13 +64,16 @@ Prefeito Olímpio de Melo;Santa Alexandrina;Mem de Sá;Frei Caneca;do Catete;das
 Vinte e Quatro de Maio;Maranhão;Guaporé;Cesário de Melo;Manuel Vieira;da Paz;das Palmeiras;do Sol;das Acácias""".replace("\n", "").split(";")
 NOMES_RUA = [n.strip() for n in NOMES_RUA if n.strip()]
 
+# Canais e participação inicial; main() faz o WhatsApp crescer e o telefone cair ao longo do período.
 CANAIS = (["WhatsApp", "Aplicativo 1746", "Telefone 1746", "Portal 1746", "Van/Agência 1746"],
           [.36, .24, .22, .14, .04])
+# Peso de cada status. Os 5 primeiros valem para chamado encerrado; os 3 últimos, para chamado em aberto.
 RESP_STATUS = {
     "Fechado com solução": .52, "Fechado com providências": .14, "Fechado com informação": .05,
     "Sem possibilidade de atendimento": .06, "Não constatado": .05, "Em andamento": .10, "Pendente": .03, "Aberto": .05,
 }
 
+# Subtipos que sobem com chuva, no verão, no fim de semana e à noite (ver sazonal() e _hora_p()).
 CHUVA = {"Queda de árvore ou galho grande", "Árvore com risco de queda", "Alagamento ou enchente", "Bueiro ou galeria entupido",
          "Risco de deslizamento ou queda de encosta", "Imóvel com risco de desabamento", "Vistoria de imóvel após chuva ou evento",
          "Fiação exposta ou cabo caído", "Falta de energia elétrica", "Limpeza de rio, canal ou córrego (assoreamento, lixo)",
@@ -72,6 +86,18 @@ NOITE = {"Perturbação do sossego (som alto, festas, bares)", "Violência ou cr
 
 
 def sazonal(sub, d, tempestade):
+    """Devolve o fator que multiplica o volume do subtipo no dia.
+
+    Subtipos de CHUVA: fator por mês (dez 1,6; jan 2,0; fev 1,5; mar 2,2; abr 1,7; mai 0,9; demais
+    0,55), × 6 no dia de tempestade e × 2,8 nos dois dias seguintes. VERAO: fator por mês (dez a abr
+    maior, demais 0,8). Aglomeração em fevereiro e março: × 1,6. Sábado e domingo: × 1,5 para FDS e
+    × 0,6 para os demais.
+
+    Args:
+        sub: Subtipo do catálogo.
+        d: Dia (date).
+        tempestade: Conjunto de dias de tempestade sorteados.
+    """
     m = d.month
     f = 1.0
     if sub["subtipo"] in CHUVA:
@@ -90,7 +116,15 @@ def sazonal(sub, d, tempestade):
 
 
 def build_prob_bairro(sub, rng):
-    """Probabilidade por bairro: pop * viés AP * ruído lognormal (hotspots específicos)."""
+    """Devolve a probabilidade de cada bairro receber um chamado do subtipo, na ordem de BAIRROS.
+
+    Peso = população × viés da AP do subtipo × ruído lognormal (cria pontos quentes por subtipo),
+    normalizado para somar 1.
+
+    Args:
+        sub: Subtipo do catálogo.
+        rng: Gerador numpy (np.random.Generator).
+    """
     w = np.array([b[5] * sub["vies"].get(f"AP{b[1]}", 1.0) for b in BAIRROS], float)
     hot = rng.lognormal(0, 0.55, len(BAIRROS))
     w = w * hot
@@ -98,6 +132,16 @@ def build_prob_bairro(sub, rng):
 
 
 def descricao(sub, bairro, rng):
+    """Devolve uma descrição sintética do chamado, a partir de uma frase de exemplo do subtipo.
+
+    Em 25% dos casos a frase vai para minúsculas sem ponto final; em 10%, perde alguns acentos.
+    Depois ganha um complemento sorteado (às vezes vazio, às vezes citando o bairro).
+
+    Args:
+        sub: Subtipo do catálogo.
+        bairro: Nome do bairro.
+        rng: Gerador random.Random.
+    """
     base = rng.choice(sub["frases"])
     r = rng.random()
     if r < .25:
@@ -110,11 +154,25 @@ def descricao(sub, bairro, rng):
 
 
 def main(n_total=250_000):
+    """Gera base1746.db com catálogo, bairros, chamados sintéticos e mensagens de teste, e exporta os CSV.
+
+    Cada chamado sintético recebe protocolo "SYN-AAAAMMDD-NNNNNN", origem "sintetico", ponto
+    sorteado em volta do centroide do bairro (dispersão do bairro), logradouro inventado e status.
+    Subtipo externo fica "Encaminhado (externo)". Os demais ficam encerrados quando a duração
+    simulada termina antes de AGORA; senão ficam em aberto.
+    Imprime um resumo no fim.
+
+    Args:
+        n_total: Número esperado de chamados (o sorteio por dia é de Poisson, então o total varia).
+
+    Raises:
+        FileNotFoundError: A pasta data/ não existe (na exportação dos CSV, depois do commit).
+    """
     random.seed(SEED)
     rng = np.random.default_rng(SEED)
     py_rng = random.Random(SEED)
 
-    # eficiência por órgão (probabilidade de fechar no prazo)
+    # eficiência por órgão (0,35 a 0,97): quanto maior, menor a duração simulada do atendimento
     efic = {s: float(np.clip(rng.normal(.78, .12), .35, .97)) for s in ORGAOS}
 
     dias = [INICIO + timedelta(days=i) for i in range((FIM - INICIO).days + 1)]
@@ -122,8 +180,7 @@ def main(n_total=250_000):
 
     pesos_sub = np.array([s["peso"] for s in SUBTIPOS], float)
     prob_b = [build_prob_bairro(s, rng) for s in SUBTIPOS]
-    # tendência leve de crescimento do WhatsApp ao longo do tempo
-    # volume diário relativo
+    # volume diário relativo: dia útil 1,0, fim de semana 0,62, com alta linear de até 15% ao longo do período
     vol = np.array([(1.0 if d.weekday() < 5 else .62) * (1 + .15 * (i / len(dias))) for i, d in enumerate(dias)])
     vol = vol / vol.sum() * n_total
     contagens = rng.poisson(vol)
@@ -148,7 +205,7 @@ def main(n_total=250_000):
         w = np.array([pesos_sub[i] * sazonal(s, d, tempestade) for i, s in enumerate(SUBTIPOS)])
         w /= w.sum()
         subs = rng.choice(len(SUBTIPOS), size=n, p=w)
-        # canal: WhatsApp cresce
+        # canal: WhatsApp sobe de 0,22 para 0,52 e telefone cai de 0,30 para 0,16 ao longo do período (antes de normalizar)
         frac = (d - INICIO).days / len(dias)
         cp = canal_p.copy(); cp[0] = .22 + .30 * frac; cp[2] = max(.08, .30 - .14 * frac); cp /= cp.sum()
         canais_d = rng.choice(len(canais), size=n, p=cp)
@@ -204,11 +261,13 @@ def main(n_total=250_000):
     con.close()
 
 
+# Peso relativo de cada hora (0 a 23 h): _H para subtipos comuns, _HN para os de NOITE.
 _H = np.array([1, .6, .4, .3, .3, .6, 1.5, 3, 5, 6, 6.5, 6, 5.5, 5.5, 5.5, 5, 4.5, 4, 3.5, 3, 2.5, 2, 1.5, 1.2])
 _HN = np.array([4, 3.5, 3, 2.5, 1.5, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.2, 1.5, 2, 3, 4, 5, 5.5, 5])
 
 
 def _hora_p(noite):
+    """Devolve as 24 probabilidades de hora de abertura (somam 1); noite verdadeiro usa o perfil noturno."""
     h = _HN if noite else _H
     return h / h.sum()
 

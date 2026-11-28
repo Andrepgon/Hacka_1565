@@ -1,4 +1,4 @@
-// The agent asks the user something. Answering sends a normal turn with the answer as text.
+// Pergunta do agente ao usuário. Responder envia um turno comum com a resposta como texto.
 import { useState } from 'react'
 import { MAX_QUESTION_OPTIONS } from '../config'
 import type { Question } from '../hooks/useChat'
@@ -9,8 +9,15 @@ interface Props {
   onAnswer: (answer: string) => void
 }
 
+// Tamanho máximo da resposta livre, em caracteres; o excesso é cortado ao digitar.
 const MAX_ANSWER = 2000
 
+/**
+ * Mostra a pergunta com até MAX_QUESTION_OPTIONS botões de opção e um campo de resposta livre.
+ * Depois de respondida, mostra só a pergunta e "Respondida".
+ * @param disabled Trava os botões e o campo (por exemplo, com outro turno rodando).
+ * @param onAnswer Chamada com a opção clicada ou com o texto livre sem espaços nas pontas.
+ */
 export function AgentQuestion({ question, disabled, onAnswer }: Props) {
   const [text, setText] = useState('')
   const closed = question.answered || disabled

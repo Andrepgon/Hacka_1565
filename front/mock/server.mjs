@@ -1,13 +1,26 @@
-// Mock backend implementing the SSE contract (templates/CONTRATO.md) with no deps and no LLM.
-// Run: `pnpm mock` (port 8000), then `pnpm dev`. Lets the front be built before the backend exists.
-// Message keywords pick a scenario: "mapa", "pedido", "pergunta", "erro", "fora"; anything else = answer with sources.
+// Backend falso do chat do template, em Node puro, sem dependências e sem LLM (modelo de linguagem).
+// Imita /api/chat em SSE, GET /api/chats/{id} e GET /health. Só para uso local.
+// Rodar: `pnpm mock` (porta 8000) e depois `pnpm dev`. Permite montar o front sem o backend de pé.
+// É aproximado de propósito (docs/CONTRATO.md, "Vocabulário de reason"): usa ids de passo próprios,
+// o motivo `model_error`, que está fora do vocabulário, e não devolve 422 para `action` inválida.
+// A referência do contrato é o backend com LLM_FAKE=1.
+// Palavras na mensagem escolhem o cenário: "mapa", "pedido", "pergunta", "erro", "fora"; o resto
+// vira resposta com fontes.
 import { createServer } from 'node:http'
 import { randomUUID } from 'node:crypto'
 
 const PORT = Number(process.env.PORT || 8000)
 const chats = new Map() // chat_id -> [{role, content, sources?}]
+/** Devolve uma promise que resolve depois de `ms` milissegundos. */
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
+/**
+ * Escolhe o cenário do turno. A ação forçada vale primeiro; depois a primeira palavra-chave achada,
+ * nesta ordem: mapa, pedido, pergunta, erro, fora.
+ * @param {string} message Texto da mensagem.
+ * @param {string | undefined} action `confirm`, `cancel` ou nada.
+ * @returns {{kind: string}} O tipo de cenário.
+ */
 function scenario(message, action) {
   const text = message.toLowerCase()
   if (action === 'confirm') return { kind: 'confirmed' }
@@ -20,16 +33,26 @@ function scenario(message, action) {
   return { kind: 'answer' }
 }
 
+/**
+ * Escreve na resposta os eventos de um turno inteiro, de `turn.start` a `done`, e fecha a resposta.
+ * Guarda a mensagem do usuário e o texto da resposta no histórico em memória da conversa.
+ * Todo turno termina com um `cost` de valor sorteado entre 1800 e 2700 milionésimos de dólar.
+ * @param {import('node:http').ServerResponse} res Resposta já aberta como text/event-stream.
+ * @param {{chat_id?: string, message?: string, action?: string}} body Corpo do POST /api/chat; sem `chat_id`, cria uma conversa nova.
+ */
 async function runTurn(res, body) {
   const chatId = body.chat_id || randomUUID()
   const turnId = randomUUID()
   let seq = 0
+  /** Escreve um bloco SSE `data:` com o tipo, o próximo `seq`, o id do turno e os campos dados. */
   const send = (type, fields = {}) => res.write(`data: ${JSON.stringify({ type, seq: ++seq, turn_id: turnId, ...fields })}\n\n`)
+  /** Envia o passo como `running`, espera `ms` milissegundos e o envia como `done`. */
   const step = async (id, label, ms = 350) => {
     send('step', { id, label, status: 'running' })
     await sleep(ms)
     send('step', { id, label, status: 'done' })
   }
+  /** Envia o texto palavra por palavra em eventos `text.delta`, com 25 ms entre eles. */
   const stream = async (text) => {
     for (const piece of text.match(/\S+\s*/g) ?? []) {
       send('text.delta', { text: piece })
@@ -129,11 +152,14 @@ async function runTurn(res, body) {
   res.end()
 }
 
+/** Responde com o status dado e o objeto em JSON. */
 function json(res, status, obj) {
   res.writeHead(status, { 'Content-Type': 'application/json' })
   res.end(JSON.stringify(obj))
 }
 
+// Rotas: GET /health, GET /api/chats/{id} (404 se a conversa não existe na memória), POST /api/chat
+// (422 para JSON inválido; senão SSE com `: ping` a cada 15 s) e 404 para o resto.
 createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`)
   if (req.method === 'GET' && url.pathname === '/health') return json(res, 200, { status: 'ok', checks: { mock: true } })

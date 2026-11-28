@@ -2,6 +2,8 @@
 // A tela "Na rua" toca o clipe do quadro que o detector marcou na passagem; se aquele quadro não tem clipe,
 // toca um do mesmo rótulo. É só ilustração: rótulo, confiança e acelerômetro vêm do backend.
 // Caminho do vídeo relativo a esta pasta. Para gerar mais: node ../gerar_videos.mjs <quadro>.
+// O clipe de buraco_01 aponta para o vídeo de abertura da cena (../abertura.mp4), que não sai do gerar_videos.mjs.
+// Quem lê: na-rua/index.html (clipeDe), que procura primeiro o quadro exato e depois o mesmo rótulo.
 window.VIDEOS = [
   { "quadro": "buraco_02.jpg", "rotulo": "buraco", "video": "buraco_02.mp4" },
   { "quadro": "buraco_01.jpg", "rotulo": "buraco", "video": "../abertura.mp4" },

@@ -7,6 +7,9 @@
 //
 // Precisa do CLI `higgsfield` logado. O primeiro quadro (normal_01) é a referência de enquadramento
 // dos outros: passe o id do job em REF.
+// Grava cada quadro como <nome>.png. O site e o gerar_videos.mjs usam <nome>.jpg; este script não
+// converte. Sem argumentos, pula os nomes que já têm .png ou .jpg na pasta. Nome fora de QUADROS é
+// ignorado. Uma falha imprime FALHA e o script segue com os outros.
 import { spawn } from 'node:child_process';
 import { existsSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -30,7 +33,7 @@ const QUADROS = {
   arvore_caida_01: 'A large tree has fallen across the road about 15 meters ahead, with the trunk and leafy branches blocking most of both lanes.',
   fio_caido_01: 'A loose black utility cable has fallen from a pole and hangs low across the road about 10 meters ahead, sagging down until it touches the asphalt on the right lane.',
   semaforo_apagado_01: 'An intersection about 20 meters ahead with a traffic light on a pole with a mast arm over the road. All the lamps of the traffic light are off (dark, unlit). The cross street is visible.',
-  // Segunda leva (28/11, tarde): mais variedade para a tela "Na rua". O simulador sorteia entre os quadros do mesmo rótulo.
+  // Mais variedade para a tela "Na rua": o simulador sorteia entre os quadros do mesmo rótulo.
   normal_04: 'Ordinary street with nothing wrong with the road: low walls painted in faded colors, a tall utility pole on the right, a motorcycle parked by the curb. The asphalt is fine.',
   normal_05: 'Ordinary avenue with two lanes in each direction and a narrow median with small trees. Light traffic far ahead, no road problems.',
   buraco_03: 'A wide shallow pothole filled with rain water in the middle of the bus lane about 10 meters ahead, with crumbling edges and asphalt pieces scattered around. Wet road after rain.',
@@ -46,6 +49,12 @@ const QUADROS = {
   lombada_02: 'A speed bump made of asphalt, with faded white painted stripes, crosses the whole road about 12 meters ahead, with a yellow warning sign on a pole by the curb (no readable text).',
 };
 
+/**
+ * Gera um quadro pelo CLI do Higgsfield (GPT Image 2.5, 16:9, 1k, com REF como referência) e grava
+ * quadros/<nome>.png. O prompt é ANTES + a descrição em QUADROS + DEPOIS.
+ * @param {string} nome chave de QUADROS, por exemplo "buraco_01".
+ * @returns {Promise<void>} resolve sempre, também quando falha (a falha só é impressa).
+ */
 function gerar(nome) {
   return new Promise(resolve => {
     // O prompt vai pela entrada padrão: no Windows o shell quebraria o texto nos espaços.
@@ -69,4 +78,5 @@ function gerar(nome) {
 
 const pedidos = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(QUADROS).filter(n => !existsSync(join(PASTA, n + '.png')) && !existsSync(join(PASTA, n + '.jpg')));
 const fila = pedidos.filter(n => QUADROS[n]);
+// Cinco gerações em paralelo, tirando nomes da mesma fila.
 await Promise.all(Array.from({ length: 5 }, async () => { while (fila.length) await gerar(fila.shift()); }));

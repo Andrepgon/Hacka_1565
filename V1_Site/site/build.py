@@ -1,3 +1,30 @@
+"""Gera olho_na_pista.html, o site num arquivo só, a partir de template.html e da base sintética.
+
+    python build.py        (na pasta V1_Site/site)
+
+Troca cada marcador de template.html (/*LEAFLET_CSS*/, /*LEAFLET_JS*/, /*HEAT_JS*/,
+/*MAPLIBRE_JS*/, /*MAPLIBRE_CSS*/, /*MLLEAF_JS*/, /*CHART_JS*/, /*LOGO*/, /*LAND*/, /*DATA*/) pelo
+conteúdo das bibliotecas de ../mvp1746/static/vendor/, de logo.b64, de land_dots.json e dos dados.
+Os dados saem das tabelas bairros e ocorrencias de ../mvp1746/base1746.db, que não está no git e
+é gerada por gerar_base.py, gerar_ocorrencias.py e corrigir_mar.py (ver V1_Site/README.md). As
+ocorrências são sintéticas; os bairros têm nome real e centro aproximado.
+
+O marcador /*DATA*/ vira o objeto D, compacto para caber no HTML:
+    DIA0, NDIAS: primeiro dia e número de dias do período.
+    B: bairros como [nome, ap, lat, lon], com o centro trocado pela ocorrência mais perto da média.
+    SUB: combinações [subtipo, categoria, orgao_sugerido] que aparecem, em ordem alfabética.
+    CAT: categorias da mais frequente para a menos frequente.
+    ST, FO: listas fixas de status e de fontes. M: meses (AAAA-MM) da primeira detecção.
+    P: uma lista por ocorrência, com índices para essas listas:
+        [lat, lon, i_SUB, i_ST, i_FO, score em %, i_B, i_M, raio_m, passagens_total,
+         passagens_com_sinal, dia da primeira detecção, dia da última detecção]
+    (dias contados a partir de DIA0).
+
+NDIAS vai do menor ao maior primeira_vez_em: o d1 calculado com ultima_vez_em é sobrescrito na
+mesma linha. O dia da última detecção é cortado em NDIAS - 1. Um status fora de ST ou uma fonte
+fora de FO levanta ValueError. Sem o arquivo base1746.db, o sqlite3 cria um vazio e a primeira
+consulta falha com sqlite3.OperationalError.
+"""
 import json, os, sqlite3
 AQUI=os.path.dirname(os.path.abspath(__file__)); os.chdir(AQUI)
 V="../mvp1746/static/vendor/"
@@ -7,6 +34,14 @@ B=list(c.execute("select nome,ap,lat,lon from bairros order by id"))
 _pts={}
 for n,la,lo in c.execute("select bairro,lat,lon from ocorrencias"): _pts.setdefault(n,[]).append((la,lo))
 def _centro(b):
+    """Devolve o bairro com o centro trocado pela ocorrência mais perto da média das ocorrências dele.
+
+    Args:
+        b: linha (nome, ap, lat, lon) da tabela bairros.
+
+    Returns:
+        (nome, ap, lat, lon) com o novo centro, ou `b` sem mudança se o bairro não tem ocorrência.
+    """
     p=_pts.get(b[0])
     if not p: return b
     ml=sum(x[0] for x in p)/len(p); mo=sum(x[1] for x in p)/len(p)
