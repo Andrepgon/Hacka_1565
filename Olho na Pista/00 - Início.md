@@ -68,6 +68,7 @@ Nome provisório. Usuário principal: **a Prefeitura do Rio** (Secretaria Munici
 - [[Decisão - 1746 ou Conservação direto]]
 - [[Ideia descartada - Comlurb]]
 - [[Sistemas da Prefeitura (stack)]]
+- [[Seconserva - Relatório de Gestão 2024]]
 
 ## Notas anteriores do time
 - [[Análise do problema (notas)]]
