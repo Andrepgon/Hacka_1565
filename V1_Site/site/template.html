@@ -582,7 +582,7 @@ function abrir(u,animar){const L=$('login'),A=$('app');A.classList.remove('hide'
   if(animar&&!REDUZ){A.classList.add('chega');if(!L.classList.contains('hide')){L.classList.add('sai');setTimeout(()=>{L.classList.add('hide');L.classList.remove('sai')},320)}setTimeout(()=>A.classList.remove('chega'),1000)}
   else L.classList.add('hide');}
 function sair(){try{sessionStorage.removeItem('usuario')}catch(_){}location.reload()}
-abrir('Servidor',true);setTimeout(()=>trocar('chamados'),0); /* sem tela de login: entra direto */
+abrir('Servidor',true);setTimeout(()=>trocar('boas'),0); /* sem tela de login: entra direto */
 let mapaPronto=false;
 /* a lista de Chamados fica embutida abaixo do mapa; o quadro cresce com o conteúdo */
 (function(){const f=$('chamadosFrame');

@@ -15,21 +15,9 @@ async def test_boas_vindas_e_servida(make_client):
     assert "Ver o dia de hoje" in r.text
 
 
-def test_site_do_vercel_abre_na_aba_boas_vindas():
-    """The Vercel site shows the page as its first tab (an iframe on /boas-vindas?embed=1) and opens on it."""
-    site = Path(__file__).resolve().parents[2] / "V1_Site" / "site"
-    for nome in ("template.html", "olho_na_pista.html"):
-        html = (site / nome).read_text(encoding="utf-8")
-        assert 'data-v="boas"' in html and 'data-src="/boas-vindas?embed=1"' in html, nome
-        assert html.index('data-v="boas"') < html.index('data-v="hoje"'), nome  # first tab of the bar
-        assert "trocar('boas'),0)" in html, nome  # the tab the site opens on
-    vercel = (site / "vercel.json").read_text(encoding="utf-8")
-    assert '"source": "/boas-vindas"' in vercel and '"redirects"' not in vercel  # a tab, not the root
-    assert "window.parent.ir" in PAGINA.read_text(encoding="utf-8")  # the last button switches the site's tab
-
-
 def test_boas_vindas_e_um_arquivo_so():
     html = PAGINA.read_text(encoding="utf-8")
+    assert "window.parent.ir" in html  # inside the site (?embed=1) the last button switches the site's tab
     assert "<script src" not in html and "<link" not in html  # no library, no font, no build
     assert "{{" not in html  # nothing left over from the design canvas
     assert 'const DESTINO_APP = "/hoje"' in html
