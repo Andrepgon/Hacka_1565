@@ -38,3 +38,11 @@ Voltar para [[00 - Início]]. Impacta [[Arquitetura técnica]] e [[Tabela ocorre
 
 ## Pitch
 "Construímos no padrão da IplanRio: Python no dado, React no front, JWT do Identidade Carioca e MCP para o eAí. Para ir para produção, é deploy no barramento, não reescrita."
+
+## Adendo: Carta de Serviços da Casa Civil
+- **A Casa Civil é a dona da Central 1746.** Ela cuida das reclamações sobre o atendimento, do suporte ao app e ao portal e das gravações. É o patrocinador institucional de um "chamado aberto por máquina".
+- **O cidadão entra com Gov.br** (pref.rio, Oportunidades Cariocas; o SEI exige nível Prata ou Ouro). Identidade Carioca/Keycloak é o login de sistemas e servidores. Na nossa demo: cidadão = Gov.br (futuro), operador = Keycloak.
+- **Chamado anônimo existe no 1746.** O chamado aberto pelo ônibus entra como solicitante "sistema/anônimo", sem dado pessoal.
+- **Processos formais** ficam no processo.rio (`SMF-PRO-2023/00001`) e no SEI.rio (`000100.000001/2026-00`). Reparo reprovado pelo pós-dado pode virar **evidência num processo de fiscalização do contrato**.
+- **Push Processo** (e-mail a cada movimentação). Ideia: avisar quem reclamou quando o buraco for **confirmado consertado pelos ônibus**.
+- **Participa.Rio roda em ArcGIS Hub**, e os logradouros também estão no ArcGIS. Ideia: publicar as ocorrências como **GeoJSON / camada ArcGIS**.
