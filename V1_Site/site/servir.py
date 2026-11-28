@@ -23,7 +23,7 @@ MODELO = os.getenv("MODELO_CLAUDE", "claude-haiku-5-5")
 PASTA = os.path.dirname(os.path.abspath(__file__))
 # Backend do time no Railway (pré-dado). Só leitura: o site busca por aqui porque o Railway não libera CORS.
 RAILWAY = os.getenv("RAILWAY_URL", "https://app-production-58520846.up.railway.app").rstrip("/")
-PERMITIDO = re.compile(r"^/api/ao-vivo/(ocorrencias(/[A-Za-z0-9_-]+)?|mundo|capturas/[A-Za-z0-9_.-]+|eventos/[A-Za-z0-9_.-]+|imagens/[A-Za-z0-9_.-]+)(\?[A-Za-z0-9_=&.-]*)?$")
+PERMITIDO = re.compile(r"^/api/ao-vivo/(ocorrencias(/[A-Za-z0-9_-]+)?|mundo|viagem|capturas/[A-Za-z0-9_.-]+|eventos/[A-Za-z0-9_.-]+|imagens/[A-Za-z0-9_.-]+)(\?[A-Za-z0-9_=&.-]*)?$")
 
 SISTEMA = (
     "Você é o agente do Olho na Pista, ferramenta da Prefeitura do Rio para servidores acompanharem defeitos na via "

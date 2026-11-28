@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Na rua · replay do dia simulado</title>
+<!-- Tela "Na rua": o que os ônibus estão sentindo. Mostra o agente de percepção (pré-dado).
+     Só lê o backend do Railway (pelo túnel /api/ao-vivo/* do Vercel ou do servir.py): não roda dia, não grava nada.
+     Desenho de referência: design/claude-design/na-rua.html. Tudo aqui é SIMULADO, menos o trajeto (GTFS SMTR). -->
+<style>
+:root{
+  --bg:#f4f6f8;--card:#fff;--line:#e3e8ee;--line2:#cfd8e1;--ink:#1b2430;--ink2:#33414f;--mute:#5c6b7a;
+  --pri:#004a80;--pri-soft:#e8f1fa;--sim-bg:#fff4d6;--sim-bd:#e9a820;--sim-ink:#4a3600;
+  --nova:#d9480f;--persistente:#b02a37;--verif:#1971c2;--sumiu:#868e96;--desc:#adb5bd;
+  --ease-out:cubic-bezier(.23,1,.32,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);
+  font:14px/1.47 -apple-system,BlinkMacSystemFont,'Segoe UI Variable Text','Segoe UI',system-ui,Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased}
+.wrap{max-width:1440px;margin:0 auto;padding:24px 28px 40px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px 24px;margin-bottom:16px}
+h1{margin:0;font-size:28px;line-height:1.15;font-weight:650;letter-spacing:-.02em}
+.sub{margin:4px 0 0;font-size:15px;color:var(--mute)}
+.hdr-r{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:8px;background:var(--card);
+  border:1px solid var(--line);font-size:13px;color:var(--mute);white-space:nowrap}
+.chip b{color:var(--ink);font-weight:600}
+.sim{background:var(--sim-bg);border-color:var(--sim-bd);color:var(--sim-ink);font-size:12px;font-weight:700;letter-spacing:.08em}
+.clock{font-variant-numeric:tabular-nums;font-size:15px;color:var(--ink);font-weight:650;min-width:72px}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:8px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:none;height:30px;padding:0 10px;font:inherit;font-size:13px;color:var(--ink2);cursor:pointer;
+  transition:background-color .15s ease,color .15s ease}
+.seg button[aria-pressed="true"]{background:var(--pri);color:#fff}
+.btn{height:32px;padding:0 14px;border-radius:8px;border:1px solid var(--line2);background:var(--card);color:var(--ink);
+  font:inherit;font-weight:600;cursor:pointer;transition:transform .16s var(--ease-out),background-color .15s ease}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}
+.btn:active,.seg button:active{transform:scale(.97)}
+.btn:focus-visible,.seg button:focus-visible,tr:focus-visible,.bus:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.timeline{display:flex;align-items:center;gap:12px;margin:0 0 16px;padding:10px 14px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.timeline input{flex:1;accent-color:var(--pri)}
+.timeline small{color:var(--mute);font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:16px;align-items:start}
+@media (max-width:1100px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.card h2{margin:0;font-size:15px;font-weight:650;letter-spacing:-.01em}
+.card .hint{margin:2px 0 12px;font-size:12.5px;color:var(--mute)}
+.col{display:flex;flex-direction:column;gap:16px}
+/* mapa */
+.map-h{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.map-h .stats{margin-left:auto;font-size:12.5px;color:var(--mute)}
+#map{width:100%;height:440px;display:block;border-radius:8px;background:#eef2f6}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:12px;color:var(--mute)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.bus{cursor:pointer}
+.bus-body{transition:transform .25s var(--ease-out)}
+/* tabela */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-weight:600;color:var(--mute);font-size:12px;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr{transition:background-color .2s ease}
+tbody tr.perto{background:#fff8e6}
+td .small{display:block;color:var(--mute);font-size:12px}
+.num{font-variant-numeric:tabular-nums;text-align:right}
+.st{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;color:#fff;white-space:nowrap}
+.tbl-h{display:flex;align-items:baseline;gap:12px}
+.tbl-h .btn{margin-left:auto}
+.code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;background:#f1f3f5;padding:1px 5px;border-radius:4px}
+/* câmera + acelerômetro */
+.cam{position:relative;border-radius:8px;overflow:hidden;background:#0d1117;aspect-ratio:16/9}
+.cam img{width:100%;height:100%;object-fit:cover;display:block}
+.cam .box{position:absolute;border:2px solid #ffd43b;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+.cam .box span{position:absolute;left:-2px;top:-22px;background:#ffd43b;color:#1b2430;font-size:11px;font-weight:700;padding:1px 6px;border-radius:3px;white-space:nowrap}
+.cam .tag{position:absolute;left:8px;bottom:8px;background:rgba(13,17,23,.72);color:#fff;font-size:11px;padding:2px 8px;border-radius:4px}
+.cam .tag.r{left:auto;right:8px}
+.cam .tag.t{bottom:auto;top:8px}
+.bus-h{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.bus-h b{font-size:15px}
+.bus-h span{color:var(--mute);font-size:12.5px;font-variant-numeric:tabular-nums}
+#acc{width:100%;height:150px;display:block;margin-top:12px}
+.acc-l{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:12px}
+/* log */
+.who{display:inline-block;font-size:11px;font-weight:600;color:var(--mute);background:#f1f3f5;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:1px}
+#log{list-style:none;margin:0;padding:0;max-height:360px;overflow:auto}
+#log li{padding:10px 0;border-bottom:1px solid var(--line);font-size:13px;color:var(--ink2);
+  transition:opacity .2s var(--ease-out),transform .2s var(--ease-out)}
+@starting-style{#log li{opacity:0;transform:translateY(-6px)}}
+#log li .meta{display:block;font-size:11.5px;color:var(--mute);font-variant-numeric:tabular-nums;margin-bottom:2px}
+#log li b{color:var(--ink)}
+#log li .kind{font-weight:700;font-size:11px;letter-spacing:.04em;text-transform:uppercase;margin-right:6px}
+#log .empty{color:var(--mute)}
+/* placar */
+.score{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px}
+.score div{background:#f8f9fb;border:1px solid var(--line);border-radius:8px;padding:10px}
+.score b{display:block;font-size:24px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}
+.score span{font-size:12px;color:var(--mute)}
+.funnel{margin:12px 0 0;padding:0;list-style:none;font-size:13px}
+.funnel li{display:flex;gap:8px;padding:4px 0;color:var(--ink2)}
+.funnel li b{min-width:34px;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
+.note{font-size:12px;color:var(--mute);margin:10px 0 0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.err{display:none;margin:0 0 16px;padding:12px 14px;border-radius:8px;background:#fff1f0;border:1px solid #ffc9c9;color:#8a1c1c;font-size:13px}
+.loading{color:var(--mute);font-size:13px}
+@media (prefers-reduced-motion:reduce){
+  .bus-body,#log li,tbody tr,.btn{transition:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Na rua</h1>
+      <p class="sub">O que os ônibus estão sentindo? O <b>agente de percepção</b> transforma solavanco e câmera em uma linha por problema.</p>
+    </div>
+    <div class="hdr-r">
+      <span class="chip">Replay do dia simulado</span>
+      <span class="chip">Linha&nbsp;<b>867</b>&nbsp;· trajeto real (GTFS SMTR)</span>
+      <span class="chip sim" title="Ônibus, sensores e chamados são simulados"><svg aria-hidden="true" width="10" height="9" viewBox="0 0 10 9"><path d="M5 0l5 9H0z" fill="#c98500"/></svg>SIMULADO</span>
+    </div>
+  </header>
+
+  <p class="err" id="err" role="alert"></p>
+
+  <div class="timeline" aria-label="Controles do replay">
+    <button class="btn pri" id="play" type="button" aria-label="Pausar">❚❚ Pausar</button>
+    <span class="clock" id="clock" aria-live="off">--:--:--</span>
+    <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Hora do replay">
+    <small id="dur">carregando…</small>
+    <div class="seg" role="group" aria-label="Velocidade do replay">
+      <button type="button" data-v="1" aria-pressed="false">1×</button>
+      <button type="button" data-v="10" aria-pressed="true">10×</button>
+      <button type="button" data-v="60" aria-pressed="false">60×</button>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="col">
+      <section class="card" aria-labelledby="t-map">
+        <div class="map-h">
+          <h2 id="t-map">Linha 867 · Barra de Guaratiba – Terminal Campo Grande</h2>
+          <span class="stats" id="mapStats"></span>
+        </div>
+        <p class="hint">Trajeto real (GTFS da SMTR). Ônibus e sensores simulados. Clique num ônibus para ver o que ele sente.</p>
+        <svg id="map" role="img" aria-label="Mapa esquemático da linha 867 com ônibus e ocorrências"></svg>
+        <div class="legend">
+          <span><i style="background:var(--nova)"></i>nova</span>
+          <span><i style="background:var(--persistente)"></i>persistente</span>
+          <span><i style="background:var(--verif)"></i>em verificação</span>
+          <span><i style="background:var(--sumiu)"></i>sumiu</span>
+          <span><i style="background:#2b8a3e;border-radius:2px;width:12px;height:4px;vertical-align:2px"></i>lombada conhecida</span>
+          <span><i style="background:#fab005;width:8px;height:8px"></i>semáforo</span>
+          <span><i style="background:var(--pri);border-radius:2px;width:14px;height:4px;vertical-align:2px"></i>percorrido pelo ônibus selecionado</span>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="t-oc">
+        <div class="tbl-h">
+          <div>
+            <h2 id="t-oc">Ocorrências</h2>
+            <p class="hint" id="ocHint">Uma linha por problema, gravada pelo agente de percepção. Todas levam <span class="code">simulado = true</span>.</p>
+          </div>
+          <button class="btn" id="toChamados" type="button">Abrir em Chamados →</button>
+        </div>
+        <div style="overflow:auto">
+          <table>
+            <thead><tr><th>ID</th><th>O quê</th><th>Onde</th><th class="num">Score</th><th class="num">Com sinal</th><th class="num">Ônibus</th><th>Estado</th></tr></thead>
+            <tbody id="ocBody"><tr><td colspan="7" class="loading">Carregando as ocorrências do backend…</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="card" aria-labelledby="t-bus">
+        <h2 id="t-bus" class="sr">Ônibus selecionado</h2>
+        <div class="bus-h"><b id="busName">—</b><span id="busInfo"></span></div>
+        <div class="cam" id="cam">
+          <img id="camImg" alt="Quadro da câmera frontal do ônibus selecionado">
+          <span class="tag t">CÂMERA FRONTAL</span>
+          <span class="tag" id="camMeta"></span>
+          <span class="tag r">Imagem de banco simulado</span>
+        </div>
+        <div class="acc-l"><span>Acelerômetro vertical, por metro percorrido</span><span id="accPeak"></span></div>
+        <svg id="acc" role="img" aria-label="Gráfico do acelerômetro vertical por metro"></svg>
+        <p class="note">Faixa cinza: o normal do trecho (p95 de todas as passagens). Pontos vermelhos: eventos de sinal que o detector marcou.</p>
+      </section>
+
+      <section class="card" aria-labelledby="t-log">
+        <h2 id="t-log">O que o agente está fazendo <span class="who">regras no código, sem LLM</span></h2>
+        <p class="hint">Cada sinal que o ônibus sente, e o que o agente de percepção fez com ele.</p>
+        <ul id="log"><li class="empty">Os ônibus estão saindo do terminal…</li></ul>
+      </section>
+
+      <section class="card" aria-labelledby="t-score">
+        <h2 id="t-score">Placar contra o gabarito do simulador</h2>
+        <p class="hint">O gabarito (onde o simulador escondeu os problemas) só é lido pelo simulador e por este placar.</p>
+        <div class="score">
+          <div><b id="sEnc">–</b><span>encontrados</span></div>
+          <div><b id="sPer">–</b><span>perdidos</span></div>
+          <div><b id="sFal">–</b><span>alarmes falsos</span></div>
+        </div>
+        <ul class="funnel" id="funnel"></ul>
+        <p class="note" id="scoreNote"></p>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script src="../nascimento/quadros/caixas.js"></script>
+<script>
+(() => {
+'use strict';
+const API = '/api/ao-vivo';
+const SEEDS = [1, 2, 3];              // três viagens simuladas da linha 867
+const OFFSET_S = 300;                 // cada viagem sai 5 min depois da anterior
+const RAIO_M = 60;                    // ponto do evento ↔ ocorrência / gabarito
+const REDUZ = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+const COR = {nova:'var(--nova)', persistente:'var(--persistente)', em_verificacao:'var(--verif)', sumiu:'var(--sumiu)', descartada:'var(--desc)'};
+const ROT_ST = {nova:'nova', persistente:'persistente', em_verificacao:'em verificação', sumiu:'sumiu', descartada:'descartada'};
+const TIPO = {impacto_vertical:'Pico vertical', desvio_lateral:'Desvio lateral', lentidao_anomala:'Lentidão anômala',
+  semaforo_sem_parada:'Semáforo sem parada', semaforo_parada_longa:'Parada longa no semáforo'};
+const fmtM = m => Math.round(m).toLocaleString('pt-BR');
+const fmtN = (x, d = 2) => Number(x).toLocaleString('pt-BR', {minimumFractionDigits: d, maximumFractionDigits: d});
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+let mundo, ocs = [], trips = [], normal, cum = [], T = 0, Tmax = 1, speed = 10, playing = !REDUZ, sel = 0, inicio;
+const logged = new Set();
+
+async function get(path) {
+  const r = await fetch(API + path, {headers: {Accept: 'application/json'}});
+  if (!r.ok) throw new Error(path + ' → HTTP ' + r.status);
+  return r.json();
+}
+
+// ---------- geometria da rota ----------
+function hav(a, b) {
+  const R = 6371000, toR = Math.PI / 180;
+  const dLa = (b[0] - a[0]) * toR, dLo = (b[1] - a[1]) * toR;
+  const s = Math.sin(dLa / 2) ** 2 + Math.cos(a[0] * toR) * Math.cos(b[0] * toR) * Math.sin(dLo / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(s));
+}
+function metroDe(lat, lon) {            // projeta um ponto na rota: metro mais próximo
+  const p = mundo.rota.pontos; let best = 0, bd = Infinity;
+  for (let i = 0; i < p.length; i++) { const d = hav(p[i], [lat, lon]); if (d < bd) { bd = d; best = i; } }
+  const escala = mundo.rota.extensao_m / cum[cum.length - 1];
+  return {m: cum[best] * escala, dist: bd};
+}
+
+// ---------- mapa (SVG esquemático, sem servidor de mapas) ----------
+let proj, W = 1000, H = 440;
+function montarMapa() {
+  const svg = $('map'), p = mundo.rota.pontos;
+  const r = svg.getBoundingClientRect(); W = Math.max(400, r.width); H = r.height || 440;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const lats = p.map(x => x[0]), lons = p.map(x => x[1]);
+  const la0 = Math.min(...lats), la1 = Math.max(...lats), lo0 = Math.min(...lons), lo1 = Math.max(...lons);
+  const k = Math.cos((la0 + la1) / 2 * Math.PI / 180), pad = 36;
+  const sx = (W - 2 * pad) / ((lo1 - lo0) * k), sy = (H - 2 * pad) / (la1 - la0), s = Math.min(sx, sy);
+  const ox = (W - (lo1 - lo0) * k * s) / 2, oy = (H - (la1 - la0) * s) / 2;
+  proj = (lat, lon) => [ox + (lon - lo0) * k * s, oy + (la1 - lat) * s];
+  const d = p.map((q, i) => (i ? 'L' : 'M') + proj(q[0], q[1]).map(v => v.toFixed(1)).join(' ')).join('');
+  let h = `<rect width="${W}" height="${H}" fill="#eef2f6"/>`;
+  h += `<path d="${d}" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>`;
+  h += `<path d="${d}" fill="none" stroke="#9aa7b4" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`;
+  h += `<path id="done" d="" fill="none" stroke="#004a80" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`;
+  for (const l of mundo.lombadas_conhecidas || []) { const [x, y] = proj(l.lat, l.lon);
+    h += `<rect x="${x - 7}" y="${y - 2.5}" width="14" height="5" rx="2" fill="#2b8a3e"><title>Lombada conhecida · metro ${fmtM(l.posicao_m)}</title></rect>`; }
+  for (const sm of mundo.semaforos || []) { const [x, y] = proj(sm.lat, sm.lon);
+    h += `<circle cx="${x}" cy="${y}" r="4" fill="#fab005" stroke="#fff" stroke-width="1.5"><title>Semáforo · metro ${fmtM(sm.posicao_m)}</title></circle>`; }
+  for (const o of ocs) { const [x, y] = proj(o.lat, o.lon);
+    h += `<g><circle cx="${x}" cy="${y}" r="9" fill="${COR[o.status] || COR.nova}" fill-opacity=".18"/>`
+      + `<circle cx="${x}" cy="${y}" r="5.5" fill="${COR[o.status] || COR.nova}" stroke="#fff" stroke-width="1.5"/>`
+      + `<text x="${x + 9}" y="${y - 8}" font-size="11" font-weight="600" fill="#33414f">${esc(o.id)}</text>`
+      + `<title>${esc(o.id)} · ${esc(o.subtipo)} · ${esc(ROT_ST[o.status] || o.status)}</title></g>`; }
+  const [ta, tb] = [proj(p[0][0], p[0][1]), proj(p[p.length - 1][0], p[p.length - 1][1])];
+  h += `<text x="${ta[0] + 10}" y="${ta[1] + 4}" font-size="11" fill="#5c6b7a">início</text>`;
+  h += `<text x="${tb[0] + 10}" y="${tb[1] + 4}" font-size="11" fill="#5c6b7a">fim</text>`;
+  h += `<g transform="translate(${W - 30},30)"><path d="M0 -14 L6 4 L0 0 L-6 4Z" fill="#33414f"/><text y="18" text-anchor="middle" font-size="11" font-weight="700" fill="#33414f">N</text></g>`;
+  h += `<g id="buses"></g>`;
+  svg.innerHTML = h;
+  const g = $('buses');
+  trips.forEach((tr, i) => {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    el.setAttribute('class', 'bus'); el.setAttribute('tabindex', '0'); el.setAttribute('role', 'button');
+    el.setAttribute('aria-label', 'Selecionar ' + tr.nome);
+    el.innerHTML = `<g class="bus-body"><circle r="11" fill="#fff" stroke="#004a80" stroke-width="2"/><path d="M0 -7 L5 4 L0 1.5 L-5 4Z" fill="#004a80"/></g><text y="-15" text-anchor="middle" font-size="11" font-weight="700" fill="#004a80">${i + 1}</text>`;
+    el.addEventListener('click', () => selecionar(i));
+    el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selecionar(i); } });
+    tr.el = el; g.appendChild(el);
+  });
+}
+
+// ---------- estado de cada viagem no tempo T ----------
+function amostraEm(tr, tLocal) {
+  const a = tr.amostras; if (tLocal <= a[0].t) return {...a[0], antes: true};
+  if (tLocal >= a[a.length - 1].t) return {...a[a.length - 1], fim: true};
+  let lo = 0, hi = a.length - 1;
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; (a[mid].t <= tLocal ? lo = mid : hi = mid); }
+  const f = (tLocal - a[lo].t) / (a[hi].t - a[lo].t || 1), A = a[lo], B = a[hi];
+  return {t: tLocal, posicao_m: A.posicao_m + f * (B.posicao_m - A.posicao_m), latitude: A.latitude + f * (B.latitude - A.latitude),
+    longitude: A.longitude + f * (B.longitude - A.longitude), velocidade_kmh: A.velocidade_kmh, idx: lo,
+    rumo: Math.atan2(B.longitude - A.longitude, B.latitude - A.latitude)};
+}
+
+// ---------- tabela ----------
+function tabela(destaque) {
+  const b = $('ocBody');
+  if (!ocs.length) { b.innerHTML = '<tr><td colspan="7" class="loading">Nenhuma ocorrência gravada ainda. Rode um dia de ônibus na aba Chamados e volte aqui.</td></tr>'; return; }
+  b.innerHTML = ocs.map(o => `<tr data-id="${esc(o.id)}" class="${destaque.has(o.id) ? 'perto' : ''}">
+      <td><b>${esc(o.id)}</b></td>
+      <td>${esc(o.subtipo)}<span class="small">${esc(o.orgao_sugerido || '')}</span></td>
+      <td>${esc(o.logradouro || 'endereço não resolvido')}<span class="small">${esc(o.bairro || '')} · metro ${fmtM(o.metro)}</span></td>
+      <td class="num">${fmtN(o.score)}</td>
+      <td class="num">${o.passagens_com_sinal} de ${o.passagens_total}</td>
+      <td class="num">${o.veiculos_distintos}</td>
+      <td><span class="st" style="background:${COR[o.status] || COR.nova}">${esc(ROT_ST[o.status] || o.status)}</span>${o.status === 'em_verificacao' ? `<span class="small">${o.passagens_sem_sinal_desde_reparo} passagens sem sinal</span>` : ''}</td>
+    </tr>`).join('');
+}
+
+// ---------- log do agente ----------
+function hora(seg) {
+  const d = new Date(inicio.getTime() + seg * 1000);
+  return d.toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit', second: '2-digit'});
+}
+function maisPerto(lista, m, campo = 'metro') {
+  let best = null, bd = Infinity;
+  for (const x of lista) { const d = Math.abs(x[campo] - m); if (d < bd) { bd = d; best = x; } }
+  return bd <= RAIO_M ? best : null;
+}
+function registrar(html, quando) {
+  const ul = $('log'); const e = ul.querySelector('.empty'); if (e) e.remove();
+  const li = document.createElement('li'); li.innerHTML = `<span class="meta">${hora(quando)}</span>${html}`;
+  ul.prepend(li); while (ul.children.length > 40) ul.lastChild.remove();
+}
+function verEventos() {
+  trips.forEach((tr, i) => {
+    const tLocal = T - tr.offset;
+    for (const ev of tr.eventos) {
+      if (ev.tLocal > tLocal || logged.has(ev.id_evento)) continue;
+      logged.add(ev.id_evento);
+      const oc = maisPerto(ocs, ev.posicao_m);
+      const un = ev.evento_tipo === 'lentidao_anomala' ? '' : ' g';
+      let h = `<span class="kind" style="color:#b02a37">sinal</span><b>${esc(tr.nome)}</b> · ${TIPO[ev.evento_tipo] || esc(ev.evento_tipo)} de <b>${fmtN(ev.intensidade_valor)}${un}</b> no metro ${fmtM(ev.posicao_m)}, a ${fmtN(ev.velocidade_kmh, 0)} km/h. Saiu do normal do trecho: virou evento de sinal.`;
+      if (oc) h += `<br><span class="kind" style="color:#004a80">ocorrência</span>Mesmo ponto da <b>${esc(oc.id)}</b> (${esc(oc.subtipo)}, ${esc(ROT_ST[oc.status] || oc.status)}). Motivo gravado pelo agente: “${esc(oc.motivo)}”`;
+      else h += `<br><span class="kind" style="color:#868e96">candidato</span>Nenhuma ocorrência gravada neste ponto: sinal sem confirmação suficiente de outros ônibus ou da câmera.`;
+      registrar(h, tr.offset + ev.tLocal);
+    }
+    for (const l of mundo.lombadas_conhecidas || []) {
+      const key = tr.nome + '-lomb-' + l.posicao_m;
+      if (logged.has(key)) continue;
+      const s = amostraEm(tr, tLocal); if (s.antes || s.posicao_m < l.posicao_m) continue;
+      logged.add(key);
+      registrar(`<span class="kind" style="color:#2b8a3e">lombada</span><b>${esc(tr.nome)}</b> passou pela lombada conhecida do metro ${fmtM(l.posicao_m)}. O impacto ali é esperado: <b>não vira evento</b>.`, tr.offset + s.t);
+    }
+  });
+}
+
+// ---------- câmera + acelerômetro do ônibus selecionado ----------
+function painel() {
+  const tr = trips[sel], tLocal = T - tr.offset, s = amostraEm(tr, tLocal);
+  $('busName').textContent = tr.nome;
+  $('busInfo').textContent = s.antes ? 'ainda no terminal' : s.fim ? `chegou · ${fmtM(mundo.rota.extensao_m)} m percorridos`
+    : `metro ${fmtM(s.posicao_m)} de ${fmtM(mundo.rota.extensao_m)} · ${fmtN(s.velocidade_kmh, 0)} km/h`;
+  // quadro mais recente
+  let q = null; for (const x of tr.quadros) { if (x.t <= Math.max(tLocal, tr.quadros[0].t)) q = x; else break; }
+  if (q && q.imagem !== tr.ultimaImg) {
+    tr.ultimaImg = q.imagem; $('camImg').src = '../nascimento/quadros/' + q.imagem;
+    document.querySelectorAll('#cam .box').forEach(b => b.remove());
+    const c = (window.CAIXAS || {})[q.imagem];
+    if (c && c.caixa) {
+      const [x0, y0, x1, y1] = c.caixa, b = document.createElement('div'); b.className = 'box';
+      Object.assign(b.style, {left: x0 * 100 + '%', top: y0 * 100 + '%', width: (x1 - x0) * 100 + '%', height: (y1 - y0) * 100 + '%'});
+      b.innerHTML = `<span>${esc(c.rotulo.replace(/_/g, ' '))}</span>`; $('cam').appendChild(b);
+    }
+  }
+  if (q) $('camMeta').textContent = `quadro do metro ${fmtM(q.posicao_m)} · ${hora(tr.offset + q.t)} · ${fmtN(q.velocidade_kmh, 0)} km/h`;
+  // gráfico: últimos 600 m
+  const svg = $('acc'), w = svg.getBoundingClientRect().width || 400, h = 150, padL = 30, padB = 18;
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  const fim = Math.max(600, s.posicao_m), ini = fim - 600, gmax = 1.6;
+  const X = m => padL + (m - ini) / 600 * (w - padL - 6), Y = g => (h - padB) - Math.min(g, gmax) / gmax * (h - padB - 8);
+  let out = '';
+  for (const g of [0, .5, 1, 1.5]) out += `<line x1="${padL}" x2="${w - 6}" y1="${Y(g)}" y2="${Y(g)}" stroke="#eef1f4"/><text x="${padL - 6}" y="${Y(g) + 4}" font-size="10" text-anchor="end" fill="#5c6b7a">${fmtN(g, 1)}</text>`;
+  const cel = normal.celula_m, band = [];
+  for (let m = Math.floor(ini / cel) * cel; m <= fim; m += cel) { const v = normal.vertical_p95[Math.round(m / cel)]; if (v != null) band.push([X(Math.max(m, ini)), Y(v)]); }
+  if (band.length) out += `<path d="M${X(ini)} ${Y(0)} ${band.map(p => 'L' + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ')} L${X(fim)} ${Y(0)}Z" fill="#dee2e6" fill-opacity=".7"/>`;
+  const pts = [];
+  if (!s.antes) for (let i = 0; i <= (s.idx ?? tr.amostras.length - 1); i++) { const a = tr.amostras[i]; if (a.posicao_m >= ini) pts.push(`${X(a.posicao_m).toFixed(1)},${Y(a.pico_vertical_g).toFixed(1)}`); }
+  if (pts.length) out += `<polyline points="${pts.join(' ')}" fill="none" stroke="#004a80" stroke-width="1.6" stroke-linejoin="round"/>`;
+  let pico = null;
+  for (const ev of tr.eventos) if (ev.tLocal <= tLocal && ev.posicao_m >= ini && ev.evento_tipo === 'impacto_vertical') {
+    out += `<circle cx="${X(ev.posicao_m)}" cy="${Y(ev.intensidade_valor)}" r="4.5" fill="#e03131" stroke="#fff" stroke-width="1.5"/>`;
+    pico = ev;
+  }
+  [ini, ini + 200, ini + 400, fim].forEach((m, k) => { out += `<text x="${X(m)}" y="${h - 4}" font-size="10" text-anchor="${k === 0 ? 'start' : k === 3 ? 'end' : 'middle'}" fill="#5c6b7a">${k === 3 ? 'metro ' : ''}${fmtM(m)}</text>`; });
+  svg.innerHTML = out;
+  $('accPeak').textContent = pico ? `pico ${fmtN(pico.intensidade_valor)} g · metro ${fmtM(pico.posicao_m)}` : '';
+}
+
+function selecionar(i) { sel = i; trips.forEach((t, j) => t.el.querySelector('circle').setAttribute('stroke-width', j === i ? 3.5 : 2)); trips[i].ultimaImg = null; painel(); }
+
+// ---------- placar ----------
+function placar() {
+  const gab = (mundo.gabarito?.problemas || []).map(g => ({...g, metro: g.posicao_m}));
+  const vivas = ocs.filter(o => o.status !== 'descartada');
+  const enc = gab.filter(g => maisPerto(vivas, g.metro)), per = gab.length - enc.length;
+  const fal = vivas.filter(o => !maisPerto(gab, o.metro));
+  $('sEnc').textContent = gab.length ? `${enc.length} de ${gab.length}` : '–';
+  $('sPer').textContent = gab.length ? per : '–';
+  $('sFal').textContent = gab.length ? fal.length : '–';
+  const evs = trips.reduce((n, t) => n + t.eventos.length, 0), cnt = s => ocs.filter(o => o.status === s).length;
+  $('funnel').innerHTML = [
+    [evs, `eventos de sinal nas ${trips.length} viagens deste replay`],
+    [ocs.length, 'ocorrências gravadas pelo agente no banco'],
+    [cnt('nova') + cnt('persistente'), 'ativas (nova ou persistente)'],
+    [cnt('em_verificacao'), 'em verificação depois do reparo'],
+    [cnt('sumiu'), 'sumiram (5 passagens sem sinal: reparo confirmado)'],
+  ].map(([n, t]) => `<li><b>${n}</b><span>${t}</span></li>`).join('');
+  $('scoreNote').textContent = gab.length ? `Uma ocorrência conta como encontrada se estiver a até ${RAIO_M} m de um problema do gabarito. Mude o gabarito (PUT /api/pre-dado/mundo), rode outro dia e o placar muda: o resultado não está fixo no código.` : 'Sem gabarito disponível.';
+}
+
+// ---------- laço ----------
+let last = 0;
+function quadro(now) {
+  const dt = last ? Math.min(.25, (now - last) / 1000) : 0; last = now;
+  if (playing) { T = Math.min(Tmax, T + dt * speed); if (T >= Tmax) parar(true); }
+  desenhar(); requestAnimationFrame(quadro);
+}
+function desenhar() {
+  $('clock').textContent = hora(T);
+  $('scrub').value = Math.round(T / Tmax * 1000);
+  const perto = new Set(); let ativos = 0;
+  trips.forEach((tr, i) => {
+    const s = amostraEm(tr, T - tr.offset), [x, y] = proj(s.latitude, s.longitude);
+    tr.el.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)})`);
+    tr.el.style.opacity = s.antes ? .35 : 1;
+    if (s.rumo != null) tr.el.querySelector('.bus-body').setAttribute('transform', `rotate(${(s.rumo * 180 / Math.PI).toFixed(1)})`);
+    if (!s.antes && !s.fim) { ativos++; const o = maisPerto(ocs, s.posicao_m); if (o) perto.add(o.id); }
+    if (i === sel) {
+      const p = mundo.rota.pontos, alvo = s.antes ? 0 : s.posicao_m / mundo.rota.extensao_m * cum[cum.length - 1];
+      let d = ''; for (let k = 0; k < p.length && cum[k] <= alvo; k++) d += (k ? 'L' : 'M') + proj(p[k][0], p[k][1]).map(v => v.toFixed(1)).join(' ');
+      if (!s.antes) d += 'L' + x.toFixed(1) + ' ' + y.toFixed(1);
+      $('done').setAttribute('d', d);
+    }
+  });
+  const chave = [...perto].sort().join(',');
+  if (chave !== desenhar.chave) { desenhar.chave = chave; document.querySelectorAll('#ocBody tr[data-id]').forEach(r => r.classList.toggle('perto', perto.has(r.dataset.id))); }
+  $('mapStats').textContent = `${ativos} ônibus na rota · ${ocs.length} ocorrências`;
+  verEventos(); painel();
+}
+function parar(fim) {
+  playing = false; $('play').textContent = fim ? '↺ Ver o dia de novo' : '▶ Continuar'; $('play').setAttribute('aria-label', fim ? 'Ver o dia de novo' : 'Continuar');
+  if (fim) registrar('<span class="kind" style="color:#004a80">fim do replay</span>As três viagens chegaram ao fim da linha. Veja o placar abaixo.', Tmax);
+}
+$('play').onclick = () => {
+  if (playing) return parar(false);
+  if (T >= Tmax) { T = 0; logged.clear(); $('log').innerHTML = '<li class="empty">Os ônibus estão saindo do terminal…</li>'; }
+  playing = true; $('play').textContent = '❚❚ Pausar'; $('play').setAttribute('aria-label', 'Pausar');
+};
+$('scrub').oninput = e => { T = e.target.value / 1000 * Tmax; logged.clear(); $('log').innerHTML = '<li class="empty">Replay reposicionado.</li>'; };
+document.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
+  speed = +b.dataset.v; document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b));
+});
+$('toChamados').onclick = () => { try { if (parent && parent !== window && parent.ir) return parent.ir('chamados'); } catch (e) {} location.href = '../chamados/index.html'; };
+addEventListener('resize', () => { if (mundo) { montarMapa(); selecionar(sel); } });
+
+// ---------- carga ----------
+(async () => {
+  try {
+    const [m, o, ...vs] = await Promise.all([get('/mundo'), get('/ocorrencias'), ...SEEDS.map(s => get('/viagem?seed=' + s))]);
+    mundo = m; const p = mundo.rota.pontos;
+    cum = [0]; for (let i = 1; i < p.length; i++) cum.push(cum[i - 1] + hav(p[i - 1], p[i]));
+    ocs = (o.ocorrencias || []).map(x => ({...x, metro: metroDe(x.lat, x.lon).m})).sort((a, b) => a.metro - b.metro);
+    normal = vs[0].normal; inicio = new Date(vs[0].viagem.inicio);
+    trips = vs.map((v, i) => {
+      const t0 = new Date(v.viagem.inicio).getTime();
+      return {nome: `Ônibus ${i + 1}`, id: v.viagem.id_veiculo, offset: i * OFFSET_S, amostras: v.viagem.amostras, quadros: v.viagem.quadros,
+        eventos: v.eventos.map(e => ({...e, tLocal: (new Date(e.evento_datahora).getTime() - t0) / 1000})).sort((a, b) => a.tLocal - b.tLocal)};
+    });
+    Tmax = Math.max(...trips.map(t => t.offset + t.amostras[t.amostras.length - 1].t));
+    $('dur').textContent = `${hora(0)} – ${hora(Tmax)}`;
+    tabela(new Set()); montarMapa(); selecionar(0); placar();
+    if (REDUZ) { $('play').textContent = '▶ Continuar'; }
+    requestAnimationFrame(quadro);
+  } catch (e) {
+    const el = $('err'); el.style.display = 'block';
+    el.textContent = 'Não consegui ler os dados do backend agora (' + e.message + '). A tela só lê o pré-dado no Railway; tente recarregar em alguns segundos.';
+    $('ocBody').innerHTML = '<tr><td colspan="7" class="loading">Sem dados do backend.</td></tr>';
+  }
+})();
+})();
+</script>
+</body>
+</html>

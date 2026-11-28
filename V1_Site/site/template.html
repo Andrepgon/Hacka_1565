@@ -124,7 +124,7 @@ nav.aberta :is(.marca .tx,.tab .lbl,.eu .nome,.sair .lbl,.navhist){animation:vis
 main{position:relative;overflow:hidden}
 .view{position:absolute;inset:0}
 .view.entra{animation:vista 260ms var(--ease-out) both}
-#dado iframe{width:100%;height:100%;border:0;display:block;background:#0d0d0d}
+#dado iframe{width:100%;height:100%;border:0;display:block;background:#f4f6f8}
 /* entrada do app: uma vez por carregamento, em cascata curta */
 #app.chega nav>*{animation:entra 420ms var(--ease-out) both}
 #app.chega nav>:nth-child(2){animation-delay:30ms}#app.chega nav>:nth-child(3){animation-delay:60ms}#app.chega nav>:nth-child(4){animation-delay:80ms}#app.chega nav>:nth-child(5){animation-delay:100ms}
@@ -406,7 +406,7 @@ main{position:relative;overflow:hidden}
     <span class="ind sem" id="ind" aria-hidden="true"></span>
     <button id="navAbrir" title="Expandir barra lateral" aria-label="Expandir barra lateral"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>
     <button class="tab on" data-v="mapa" data-tip="Mapa" aria-label="Mapa" aria-current="page" onclick="ir('mapa')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3 3 6v15l6-3 6 3 6-3V3l-6 3-6-3z"/><path d="M9 3v15M15 6v15"/></svg><span class="lbl">Mapa</span></button>
-    <button class="tab" data-v="dado" data-tip="Como nasce o dado" aria-label="Como nasce o dado" onclick="ir('dado')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l3-8 5 16 3-8h5"/></svg><span class="lbl">Como nasce o dado</span></button>
+    <button class="tab" data-v="dado" data-tip="Na rua" aria-label="Na rua" onclick="ir('dado')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l3-8 5 16 3-8h5"/></svg><span class="lbl">Na rua</span></button>
     <button class="tab" data-v="chamados" data-tip="Chamados" aria-label="Chamados" onclick="ir('chamados')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg><span class="lbl">Chamados</span></button>
     <div class="sp"></div>
   </nav>
@@ -439,7 +439,7 @@ main{position:relative;overflow:hidden}
     </section>
 
     <!-- COMO NASCE O DADO: a cena de nascimento/ dentro do site -->
-    <section class="view hide" id="dado"><iframe id="cena" title="Como nasce o dado" data-src="nascimento/index.html" allow="autoplay; fullscreen"></iframe></section>
+    <section class="view hide" id="dado"><iframe id="cena" title="Na rua" data-src="na-rua/index.html" allow="autoplay; fullscreen"></iframe></section>
 
     <!-- MAPA / GRÁFICOS -->
     <section class="view hide" id="chamados"><iframe id="chamadosFrame" title="Chamados" data-src="chamados/index.html" style="width:100%;height:100%;border:0;display:block"></iframe></section>
