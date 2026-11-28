@@ -103,6 +103,10 @@ select{min-height:44px;padding:0 10px;border:1px solid var(--rule2);border-radiu
 .foto figcaption{margin-top:6px;font-size:12px;color:var(--mut)}
 .detalhes dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);align-content:start;gap:6px 16px}
 .detalhes dt{color:var(--mut)}.detalhes dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.obs-agente{grid-column:1/-1;padding:12px 14px;background:var(--sheet);border:1px solid var(--rule2);border-radius:var(--r)}
+.obs-agente h4{margin:0 0 4px;font-size:13px}
+.item .obs-agente p{margin:0}
+.item .obs-agente small{display:block;margin-top:4px;color:var(--mut)}
 @media(max-width:760px){.detalhes{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:420px){.detalhes{padding:10px}.detalhes dl{grid-template-columns:minmax(0,1fr);gap:0}.detalhes dd{margin-bottom:8px}}
 
@@ -268,6 +272,25 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
       '<figcaption>Imagem da câmera do ônibus (simulada)</figcaption>';
   }
 
+  // observação do agente sobre a imagem que está na tela (uma chamada por foto, guardada enquanto a aba estiver aberta)
+  var OBS = {};
+  function pedirObs(nome){
+    if(!OBS[nome]) OBS[nome]=fetch("/api/observacao?foto="+encodeURIComponent(nome))
+      .then(function(r){ if(r.status!==200) throw new Error(r.status); return r.json(); })
+      .catch(function(e){ delete OBS[nome]; throw e; });
+    return OBS[nome];
+  }
+  function observar(img){
+    var det=img.closest(".detalhes"); if(!det||det.hidden) return;
+    var m=(img.getAttribute("src")||"").match(/\/(chamados\/fotos|api\/ao-vivo\/imagens)\/([a-z0-9_]+)\.jpg$/); if(!m) return;
+    var caixa=det.querySelector(".obs-agente"), p=caixa.querySelector("p"), nota=caixa.querySelector("small");
+    p.textContent="O agente está olhando a imagem…"; nota.textContent="";
+    pedirObs(m[2]).then(function(r){
+      p.textContent=r.texto;
+      nota.textContent="Gerada por IA sobre a imagem acima"+(m[1]==="chamados/fotos"?", que é ilustrativa e não mostra o local.":".")+" Confira antes de decidir.";
+    }).catch(function(){ p.textContent="Observação indisponível agora. Feche e abra os detalhes para tentar de novo."; });
+  }
+
   function $(id){return document.getElementById(id);}
   function esc(v){return String(v == null ? "" : v).replace(/[&<>"']/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
   function n(v,d){return Number(v).toLocaleString("pt-BR",{minimumFractionDigits:d||0,maximumFractionDigits:d||0});}
@@ -341,7 +364,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
       par("Coordenadas",o.lat!=null?o.lat.toFixed(5)+", "+o.lon.toFixed(5):"")+
       par("Detectado por",fonte)+par("Linhas de ônibus",o.linhas_distintas)+
       par("Visto pela primeira vez",quando(o.primeira_vez_em))+par("Visto pela última vez",quando(o.ultima_vez_em))+
-      '</dl></div>';
+      '</dl><div class="obs-agente" aria-live="polite"><h4>Observação</h4><p>'+(foto(o).indexOf("<img")===0?"":"Sem imagem para o agente analisar.")+'</p><small></small></div></div>';
   }
   function fila(){
     $("filaN").textContent=S.fila.length;
@@ -460,7 +483,9 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
     var t=e.target.closest("button,tr[data-ch]"); if(!t) return;
     if(t.dataset.f){S.filtro=t.dataset.f;gravarHash();desenhar();return;}
     if(t.dataset.det){var painelDet=$("det-"+t.dataset.det), abrir=painelDet.hidden;
-      painelDet.hidden=!abrir; t.setAttribute("aria-expanded",abrir); S.abertos[t.dataset.det]=abrir; return;}
+      painelDet.hidden=!abrir; t.setAttribute("aria-expanded",abrir); S.abertos[t.dataset.det]=abrir;
+      var jaCarregada=painelDet.querySelector(".foto img"); if(abrir&&jaCarregada&&jaCarregada.complete&&jaCarregada.naturalWidth) observar(jaCarregada);
+      return;}
     if(t.dataset.ch){detalhe(t.dataset.ch);return;}
     if(t.dataset.pedir){var c=$("conf-"+t.dataset.pedir);c.hidden=false;t.hidden=true;c.querySelector("button").focus();return;}
     if(t.dataset.cancelar){var c2=$("conf-"+t.dataset.cancelar);c2.hidden=true;var b=c2.parentNode.querySelector("[data-pedir]");b.hidden=false;b.focus();return;}
@@ -477,9 +502,13 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
   });
   document.addEventListener("change",function(e){if(e.target.id==="selOrg"){S.orgao=e.target.value;gravarHash();desenhar();}});
   addEventListener("hashchange",function(){lerHash();desenhar();});
-  // erro de imagem não borbulha: escuta na captura e troca a foto que falhou pela ilustrativa
+  // load e error de imagem não borbulham: escuta na captura
+  document.addEventListener("load",function(e){ if(e.target.tagName==="IMG") observar(e.target); },true);
   document.addEventListener("error",function(e){
-    var img=e.target; if(img.tagName==="IMG"&&img.dataset.sub!=null) img.parentNode.innerHTML=ilustrativa(img.dataset.sub);
+    var img=e.target; if(img.tagName!=="IMG"||img.dataset.sub==null) return;
+    var det=img.closest(".detalhes"), figura=img.parentNode;
+    figura.innerHTML=ilustrativa(img.dataset.sub);   // a imagem do backend falhou: entra a ilustrativa
+    if(det&&!figura.querySelector("img")) det.querySelector(".obs-agente p").textContent="Sem imagem para o agente analisar.";
   },true);
 
   lerHash(); carregar();
