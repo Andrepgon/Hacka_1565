@@ -20,6 +20,7 @@ IMAGENS_DIR = DATA_DIR / "imagens"
 VERTICAL = {"buraco", "tampao_bueiro", "obra_concessionaria_mal_fechada"}  # bump on the vertical axis
 ZONA_LENTA = {"alagamento"}  # the bus crawls through it
 OBSTACULO = {"arvore_caida", "entulho"}  # the bus slows down and swerves
+DESVIAVEL = {"buraco"}  # the driver sees it and swerves around it; only some wheels go in
 
 
 class Problema(BaseModel):

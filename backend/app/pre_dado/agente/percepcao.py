@@ -373,8 +373,9 @@ class AgentePercepcao:
             viagens_sinal = {v.id_viagem for v in passagens}
         olhadas = [c for c in analisadas
                    if haversine_m(c.latitude, c.longitude, grupo.lat, grupo.lon) <= raio + self.politica.alcance_camera_m]
-        impactos = [o.intensidade for o in sinal
-                    if o.tipo_evento in ("impacto_vertical", "desvio_lateral") and o.intensidade is not None]
+        verticais = [o.intensidade for o in sinal if o.tipo_evento == "impacto_vertical" and o.intensidade is not None]
+        laterais = [o.intensidade for o in sinal if o.tipo_evento == "desvio_lateral" and o.intensidade is not None]
+        impactos = verticais or laterais  # one axis per median: a swerve and an impact are different measures
         velocidades = [o.velocidade_kmh for o in grupo.obs if o.velocidade_kmh is not None]
         return {
             "total": max(len(passagens), com_sinal),
@@ -390,6 +391,7 @@ class AgentePercepcao:
             "intensidade": round(statistics.median(impactos), 2) if impactos else None,
             "velocidade": round(sum(velocidades) / len(velocidades), 1) if velocidades else None,
             "tipos_evento": sorted({o.tipo_evento for o in sinal if o.tipo_evento}),
+            "desvios": len({o.id_viagem for o in sinal if o.tipo_evento == "desvio_lateral"}),
             "do_dia": do_dia.extra if do_dia else None,
             "capturas": [o.ref for o in camera],
             "eventos": [o.ref for o in sinal],
@@ -422,6 +424,8 @@ class AgentePercepcao:
         if m["intensidade"] is not None:
             eixo = "vertical" if "impacto_vertical" in m["tipos_evento"] else "lateral"
             partes.append(f"pico {eixo} mediano de {m['intensidade']:.2f} g")
+            if eixo == "vertical" and m["desvios"]:
+                partes.append(f"ônibus desviou em {m['desvios']} passagem(ns)")
         if "lentidao_anomala" in m["tipos_evento"]:
             partes.append("ônibus muito abaixo da velocidade normal do trecho")
         rotulo = NOME_CURTO[ROTULO_POR_SUBTIPO[id_subtipo]]

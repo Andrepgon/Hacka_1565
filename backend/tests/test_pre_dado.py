@@ -67,10 +67,14 @@ def test_trip_is_deterministic_and_frames_carry_no_label(cena):
 
 
 def test_signal_finds_potholes_and_ignores_speed_bumps(cena):
-    # Severe pothole at 820 m: almost every driver hits it.
-    hits = sum(any(e.evento_tipo == "impacto_vertical" and abs(e.posicao_m - 820) <= 20
-                   for e in _eventos(cena, _viagem(cena, seed=s))) for s in range(10))
-    assert hits >= 7
+    # Severe pothole at 820 m: drivers see it and swerve; only some wheels go in. Either way the
+    # signal marks the spot: a lateral swerve or a vertical impact within the GPS error.
+    def passou_com(tipo: str, seed: int) -> bool:
+        return any(e.evento_tipo == tipo and abs(e.posicao_m - 820) <= 20 for e in _eventos(cena, _viagem(cena, seed=seed)))
+
+    desvios = sum(passou_com("desvio_lateral", s) for s in range(10))
+    batidas = sum(passou_com("impacto_vertical", s) for s in range(10))
+    assert desvios + batidas >= 9 and desvios > batidas
     for seed in range(10):
         for e in _eventos(cena, _viagem(cena, seed=seed)):
             if e.evento_tipo == "impacto_vertical":
@@ -139,7 +143,7 @@ async def test_day_writes_rows_for_the_hidden_problems(cena):
     assert buraco.score >= 0.7 and buraco.passagens_com_accel >= 7 and buraco.passagens_com_camera >= 1
     assert await store.obter_captura(buraco.evidencias["capturas"][0])
     evento = await store.obter_evento(buraco.evidencias["eventos"][0])
-    assert evento.evento_tipo == "impacto_vertical" and evento.janela_serie
+    assert evento.evento_tipo in ("impacto_vertical", "desvio_lateral") and evento.janela_serie
     # No row for the speed bumps, known or not.
     for oc in resumo.ocorrencias:
         assert not any(_perto(cena, oc, pos, raio=25) for pos in (1100, 2600, 4100)), oc.motivo

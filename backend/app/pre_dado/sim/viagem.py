@@ -9,10 +9,11 @@ from datetime import datetime, timedelta
 
 from app.pre_dado.geo import Rota
 from app.pre_dado.models import Amostra, Quadro, Viagem
-from app.pre_dado.sim.mundo import OBSTACULO, VERTICAL, ZONA_LENTA, BancoImagens, Mundo
+from app.pre_dado.sim.mundo import DESVIAVEL, OBSTACULO, VERTICAL, ZONA_LENTA, BancoImagens, Mundo
 
 ESPACO_QUADROS_M = 20.0  # one frame every 20 m
 ERRO_GPS_M = 3.0
+CHANCE_DE_PEGAR_BURACO = 0.25  # a driver who sees a pothole swerves; one in four fails to dodge it
 
 
 def simular_viagem(
@@ -28,9 +29,13 @@ def simular_viagem(
     rng = random.Random(seed)
     fim = min(mundo.extensao_m, rota.comprimento_m)
     cruzeiro = rng.uniform(28, 38) / 3.6  # m/s; each driver has a pace
-    # Red lights this trip hits (seconds still to wait) and potholes this driver fails to dodge.
+    # Red lights this trip hits (seconds still to wait) and the vertical problems the wheel goes over.
+    # A pothole is seen and dodged most of the time; a manhole cover or a badly closed trench is not.
     espera = {i: rng.uniform(8, 40) for i, s in enumerate(mundo.semaforos) if not s.apagado and rng.random() < 0.55}
-    acerta = {p.id: rng.random() < 0.5 + 0.45 * p.severidade for p in mundo.problemas if p.rotulo in VERTICAL}
+    acerta = {
+        p.id: rng.random() < (CHANCE_DE_PEGAR_BURACO if p.rotulo in DESVIAVEL else 0.5 + 0.45 * p.severidade)
+        for p in mundo.problemas if p.rotulo in VERTICAL
+    }
 
     id_viagem = f"{id_veiculo}-{inicio:%Y%m%d%H%M}"
     s, v, t = 0.0, 0.0, 0.0
@@ -71,8 +76,11 @@ def simular_viagem(
             if p.rotulo in VERTICAL:
                 if acerta[p.id]:
                     pico_v = max(pico_v, (0.55 + 0.9 * p.severidade) * min(1.0, kmh / 25) + rng.gauss(0, 0.07))
+                elif p.rotulo in DESVIAVEL:
+                    # Swerved around it: the lateral axis feels the manoeuvre (wider for a bigger hole).
+                    pico_l = max(pico_l, 0.36 + 0.2 * p.severidade + rng.gauss(0, 0.04))
                 else:
-                    pico_l = max(pico_l, rng.uniform(0.15, 0.3))  # dodged it
+                    pico_l = max(pico_l, rng.uniform(0.15, 0.3))  # the wheel missed it by chance
             elif p.rotulo in OBSTACULO:
                 pico_l = max(pico_l, 0.4 + 0.3 * p.severidade + rng.gauss(0, 0.04))
         for lomb in mundo.lombadas:
