@@ -61,8 +61,8 @@ primeiro. Exemplo completo e v√°lido em `docs/contrato-rotas.exemplo.json` (a p√
       "aprovada_por": null
     }
   ],
-  "adiadas": [ {"chamado_id": "CH-0004", "orgao": "SECONSERVA", "motivo": "passou do limite de 4 paradas; prazo ainda dentro"} ],
-  "fora_da_prefeitura": [ {"chamado_id": "CH-0011", "responsavel": "Light", "motivo": "fio da rede de energia"} ]
+  "adiadas": [ {"chamado_id": "CH-0004", "servico": "...", "orgao": "SECONSERVA", "motivo": "passou do limite de 4 paradas; prazo ainda dentro"} ],
+  "fora_da_prefeitura": [ {"chamado_id": "CH-0011", "servico": "...", "responsavel": "Light", "motivo": "fio da rede de energia"} ]
 }
 ```
 

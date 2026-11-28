@@ -41,6 +41,7 @@ h1{margin:0;font-size:28px;line-height:1.15;font-weight:650;letter-spacing:-.02e
 .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;box-shadow:0 1px 2px rgba(16,40,70,.05);padding:16px 18px}
 button{font:inherit;cursor:pointer;border-radius:10px;min-height:44px;padding:0 16px}
 .lin{font-size:13.5px;margin-top:2px;color:var(--tx)}
+.sub-t{margin:10px 0 2px;font-size:13px;color:var(--mut);font-weight:600}
 .chid{font-size:11.5px;color:var(--mut);margin-left:4px}
 .porque{margin-top:6px}.porque summary{cursor:pointer;font-size:12.5px;color:var(--mut)}.porque .motivo{margin-top:4px}
 button.pri{border:0;background:var(--pri);color:#fff;font-weight:600}
@@ -126,14 +127,11 @@ footer{margin-top:24px;font-size:12.5px;color:var(--mut)}
         <div class="leg" id="legenda"></div>
         <div class="meta" style="margin-top:6px">Traçado real da linha 867 (GTFS da SMTR) em cinza. Clique numa parada para ver o detalhe. Distâncias e tempos pelo trajeto nas ruas.</div>
       </section>
-      <section class="card" aria-label="Ficaram para depois">
-        <h2 style="margin:0 0 4px;font-size:15px">Ficaram para depois</h2>
-        <ul class="lista" id="adiadas"></ul>
-      </section>
-      <section class="card" aria-label="Fora das rotas da Prefeitura">
-        <h2 style="margin:0 0 4px;font-size:15px">Fora das rotas da Prefeitura</h2>
-        <p class="meta" style="margin:0 0 4px">Não vão em rota de equipe municipal: o protocolo manda para outro responsável.</p>
-        <ul class="lista" id="fora"></ul>
+      <section class="card" aria-label="Fora do plano de hoje" id="foraPlano" hidden>
+        <h2 style="margin:0 0 8px;font-size:15px">Fora do plano de hoje</h2>
+        <div id="blocoAdiadas"><h3 class="sub-t">Ficaram para depois</h3><ul class="lista" id="adiadas"></ul></div>
+        <div id="blocoFora"><h3 class="sub-t">Não são da Prefeitura</h3>
+          <p class="meta" style="margin:0 0 4px">O protocolo manda para outro responsável.</p><ul class="lista" id="fora"></ul></div>
       </section>
     </div>
 
@@ -344,10 +342,10 @@ function render(){
       rode um dia em <a href="/chamados">Chamados</a>.</div>`;
 
   const ad = plano?.adiadas || [], fo = plano?.fora_da_prefeitura || [];
-  $("#adiadas").innerHTML = ad.length ? ad.map(a => `<li><b>${esc(a.chamado_id)}</b> · ${esc(a.orgao)}<div class="meta">${esc(a.motivo)}</div></li>`).join("")
-                                      : `<li class="meta">Nada ficou para depois.</li>`;
-  $("#fora").innerHTML = fo.length ? fo.map(a => `<li><b>${esc(a.chamado_id)}</b> · ${esc(a.responsavel)}<div class="meta">${esc(a.motivo)}</div></li>`).join("")
-                                   : `<li class="meta">Nenhum.</li>`;
+  const item = (a, quem) => `<li><b>${esc(a.servico || a.chamado_id)}</b> · ${esc(quem)} <span class="chid">${esc(a.chamado_id)}</span><div class="meta">${esc(a.motivo)}</div></li>`;
+  $("#adiadas").innerHTML = ad.map(a => item(a, a.orgao)).join("");
+  $("#fora").innerHTML = fo.map(a => item(a, a.responsavel)).join("");
+  $("#blocoAdiadas").hidden = !ad.length; $("#blocoFora").hidden = !fo.length; $("#foraPlano").hidden = !(ad.length || fo.length);
   desenharMapa();
 }
 

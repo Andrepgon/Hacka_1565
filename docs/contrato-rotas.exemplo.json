@@ -228,6 +228,7 @@
   "adiadas": [
     {
       "chamado_id": "CH-0004",
+      "servico": "Reparo de buraco, deformação ou afundamento na pista",
       "orgao": "SECONSERVA",
       "motivo": "passou do limite de paradas; prazo ainda dentro (01/12)"
     }
@@ -235,6 +236,7 @@
   "fora_da_prefeitura": [
     {
       "chamado_id": "CH-0011",
+      "servico": "Remoção de árvore caída",
       "responsavel": "COR",
       "motivo": "árvore caída: o COR mobiliza a equipe (sem prazo fixo)"
     }

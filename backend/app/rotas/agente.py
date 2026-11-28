@@ -215,7 +215,7 @@ async def classificar(pre: PreDadoStore, pos: MemoryPosDadoStore, hoje: date) ->
         especial = via_especial(ch.logradouro)
         if especial or ch.orgao.upper().startswith(FORA_PREFIXOS):
             responsavel, nota = especial or (ch.orgao, "via concedida: o reparo é da concessionária")
-            fora.append({"chamado_id": ch.id, "responsavel": responsavel.split(" ")[0], "motivo": nota})
+            fora.append({"chamado_id": ch.id, "servico": ch.servico, "responsavel": responsavel.split(" ")[0], "motivo": nota})
             continue
         oc = await pre.obter_ocorrencia(ch.ocorrencia_id)
         prot: Protocolo | None = None
@@ -227,11 +227,11 @@ async def classificar(pre: PreDadoStore, pos: MemoryPosDadoStore, hoje: date) ->
         orgao = prot.orgao if prot else ch.orgao
         if orgao in ORGAOS_FORA:
             servico = (prot.servico_oficial if prot else ch.servico).lower()
-            fora.append({"chamado_id": ch.id, "responsavel": orgao,
+            fora.append({"chamado_id": ch.id, "servico": ch.servico, "responsavel": orgao,
                          "motivo": f"{servico}: o COR mobiliza a equipe (sem prazo fixo)"})
             continue
         if orgao not in CORES:  # utilities (Light etc.) or anything outside the city's teams
-            fora.append({"chamado_id": ch.id, "responsavel": orgao,
+            fora.append({"chamado_id": ch.id, "servico": ch.servico, "responsavel": orgao,
                          "motivo": "responsável fora das equipes da Prefeitura"})
             continue
         por_orgao.setdefault(orgao, []).append(_parada(ch, prot, hoje))
@@ -252,7 +252,7 @@ def limitar(por_orgao: dict[str, list[dict]], max_paradas: int) -> tuple[dict[st
                 situacao = f"prazo ainda dentro ({_data(p['prazo_em'])})"
             else:
                 situacao = "sem prazo fixo"
-            adiadas.append({"chamado_id": p["chamado_id"], "orgao": orgao,
+            adiadas.append({"chamado_id": p["chamado_id"], "servico": p.get("servico"), "orgao": orgao,
                             "motivo": f"passou do limite de {max_paradas} paradas; {situacao}"})
     return dentro, adiadas
 
