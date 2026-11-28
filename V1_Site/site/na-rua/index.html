@@ -11,83 +11,89 @@
      Ao rever o trecho de uma anomalia, a câmera toca o "vídeo da passagem" quando há clipe (../nascimento/videos/videos.js):
      vídeo curto GERADO POR IA a partir do quadro do agente. É ilustração; rótulo e confiança vêm do detector. -->
 <style>
-:root{--bg:#0f1115;--panel:#161a20;--line:#262c35;--ink:#e8ecf1;--ink2:#b9c2cd;--mute:#7d8794;--pri:#4dabf7;
-  --pink:#e64980;--ok:#40c057;--bad:#fa5252;--warn:#fab005;--cand:#868e96;--ease-out:cubic-bezier(.23,1,.32,1)}
+/* Tema claro com os mesmos tokens da tela Hoje (backend/app/static/hoje.html), como Rotas e Chamados. */
+:root{--bg:#f4f6f8;--card:#fff;--tx:#1b2430;--mut:#5c6b7a;--bd:#e3e8ee;--line:#edf0f4;--pri:#004a80;--pri-h:#003a66;--pri-tx:#fff;
+  --pri-claro:#cfe0ef;--bad:#b42318;--bad-bg:#fde7e5;--warn:#4a3600;--warn-bg:#fff4d6;--warn-bd:#e9a820;--ok:#0f6b3a;--ok-bg:#e3f4ea;--chip:#eef2f6;
+  --ink2:#33414f;--pink:#d6336c;--ease-out:cubic-bezier(.23,1,.32,1)}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:13px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:13px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI Variable Text','Segoe UI',system-ui,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 .app{display:grid;grid-template-rows:auto 1fr;height:100vh;min-height:720px}
-header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px 16px;border-bottom:1px solid var(--line)}
-h1{margin:0;font-size:19px;font-weight:700;letter-spacing:-.01em}
-h1 small{font-weight:400;color:var(--mute);font-size:13px;margin-left:6px}
-.sim{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--warn);color:var(--warn);border-radius:4px;padding:2px 7px;font-size:11px;font-weight:700;letter-spacing:.06em}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:14px 18px;background:var(--card);border-bottom:1px solid var(--bd)}
+h1{margin:0;font-size:22px;font-weight:650;letter-spacing:-.02em}
+h1 small{font-weight:400;color:var(--mut);font-size:13.5px;margin-left:8px;letter-spacing:0}
+.sim{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:8px;background:var(--warn-bg);border:1px solid var(--warn-bd);color:var(--warn);font-size:11px;font-weight:700;letter-spacing:.08em}
 .ctl{display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap}
-label.f{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:12px}
-select{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;height:30px;padding:0 8px;font:inherit}
+label.f{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:12px}
+select{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:8px;height:32px;padding:0 8px;font:inherit}
 select:disabled{opacity:.6}
-.btn{height:30px;padding:0 12px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-weight:600;cursor:pointer;
-  transition:transform .16s var(--ease-out),background-color .15s ease}
+.btn{height:32px;padding:0 13px;border-radius:8px;border:1px solid #cfd8e1;background:var(--card);color:var(--tx);font:inherit;font-weight:600;cursor:pointer;
+  transition:transform .16s var(--ease-out),background-color .15s ease,border-color .15s ease}
+@media (hover:hover) and (pointer:fine){.btn:hover:not(:disabled){background:var(--chip)}}
 .btn:active{transform:scale(.97)}
-.btn.pri{background:#1c4f7a;border-color:#1c4f7a}
-.btn.ok{background:#1f5f2c;border-color:#2b8a3e}
-.btn.bad{border-color:var(--bad);color:#ffa8a8}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:var(--pri-tx)}
+@media (hover:hover) and (pointer:fine){.btn.pri:hover:not(:disabled){background:var(--pri-h)}}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+@media (hover:hover) and (pointer:fine){.btn.ok:hover:not(:disabled){background:#0b5530}}
+.btn.bad{background:var(--card);border-color:var(--bad);color:var(--bad)}
+@media (hover:hover) and (pointer:fine){.btn.bad:hover:not(:disabled){background:var(--bad-bg)}}
 .btn:disabled{opacity:.5;cursor:default;transform:none}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
-.seg button{background:var(--panel);color:var(--ink2);border:0;height:28px;padding:0 9px;font:inherit;cursor:pointer}
-.seg button[aria-pressed="true"]{background:#1c4f7a;color:#fff}
-.clock{font-variant-numeric:tabular-nums;font-weight:700;font-size:14px;min-width:66px}
+.seg{display:inline-flex;border:1px solid var(--bd);border-radius:8px;overflow:hidden;background:var(--card)}
+.seg button{background:none;color:var(--ink2);border:0;height:30px;padding:0 10px;font:inherit;cursor:pointer;transition:background-color .15s ease,color .15s ease}
+.seg button[aria-pressed="true"]{background:var(--pri);color:var(--pri-tx)}
+.clock{font-variant-numeric:tabular-nums;font-weight:700;font-size:15px;min-width:70px}
 :focus-visible{outline:2px solid var(--pri);outline-offset:2px}
-main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(360px,1fr);grid-template-rows:minmax(0,1.15fr) minmax(0,1fr);gap:10px;padding:10px;min-height:0}
-.p{background:var(--panel);border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
-.p>h2{margin:0;padding:8px 12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line)}
-.p>h2 span{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:500;color:var(--ink2)}
-#map{flex:1;min-height:0;background:#0b0d10}
-.cam{position:relative;flex:1;min-height:0;background:#000;border:3px solid transparent;transition:border-color .2s ease}
+main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(360px,1fr);grid-template-rows:minmax(0,1.15fr) minmax(0,1fr);gap:12px;padding:12px;min-height:0}
+.p{background:var(--card);border:1px solid var(--bd);border-radius:10px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.p>h2{margin:0;padding:9px 14px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line)}
+.p>h2 span{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:500;color:var(--mut)}
+#map{flex:1;min-height:0;background:#eef2f6}
+.cam{position:relative;flex:1;min-height:0;background:#0d1117;border:3px solid transparent;transition:border-color .2s ease}
 .cam.analisado{border-color:var(--pink)}
 .cam img{width:100%;height:100%;object-fit:cover;display:block}
-.cam .tag{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.72);color:#fff;font-size:11px;padding:3px 8px;border-radius:4px}
+.cam .tag{position:absolute;left:8px;bottom:8px;background:rgba(13,17,23,.75);color:#fff;font-size:11px;padding:3px 8px;border-radius:4px}
 .cam .tag.t{bottom:auto;top:8px}.cam .tag.r{left:auto;right:8px}
 .cam .box{position:absolute;border:2px solid #ffd43b;border-radius:3px}
 .cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .cam video[hidden]{display:none}
 .cam.video .box{display:none}
-.cam .box span{position:absolute;left:-2px;top:-21px;background:#ffd43b;color:#111;font-size:11px;font-weight:700;padding:1px 6px;border-radius:3px;white-space:nowrap}
+.cam .box span{position:absolute;left:-2px;top:-21px;background:#ffd43b;color:#1b2430;font-size:11px;font-weight:700;padding:1px 6px;border-radius:3px;white-space:nowrap}
 #acc{flex:1;min-height:0;width:100%;display:block;cursor:pointer}
-.legend{display:flex;gap:12px;flex-wrap:wrap;padding:6px 12px;font-size:11px;color:var(--ink2);border-bottom:1px solid var(--line)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;padding:7px 14px;font-size:11.5px;color:var(--ink2);border-bottom:1px solid var(--line)}
 .legend i{display:inline-block;width:12px;height:3px;vertical-align:3px;margin-right:4px}
 .tabs{display:flex;border-bottom:1px solid var(--line)}
-.tabs button{flex:1;background:none;border:0;color:var(--mute);padding:8px;font:inherit;font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border-bottom:2px solid transparent}
-.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--pri)}
+.tabs button{flex:1;background:none;border:0;color:var(--mut);padding:9px;font:inherit;font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border-bottom:2px solid transparent;transition:color .15s ease}
+.tabs button[aria-selected="true"]{color:var(--tx);border-bottom-color:var(--pri)}
 .scroll{flex:1;min-height:0;overflow:auto}
-.an{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-bottom:1px solid var(--line);cursor:pointer;transition:background-color .15s ease}
-@media (hover:hover) and (pointer:fine){.an:hover{background:#1b2028}}
-.an.sel{background:#1a2733}
+.an{display:flex;gap:10px;align-items:flex-start;padding:9px 14px;border-bottom:1px solid var(--line);cursor:pointer;transition:background-color .15s ease}
+@media (hover:hover) and (pointer:fine){.an:hover{background:#f8f9fb}}
+.an.sel{background:#e8f1fa}
 .an .dot{flex:0 0 10px;height:10px;border-radius:50%;margin-top:4px}
-.an b{color:var(--ink)}
-.an .s{display:block;color:var(--mute);font-size:12px}
-.chip{display:inline-block;font-size:11px;font-weight:700;padding:0 7px;border-radius:999px;margin-left:6px;vertical-align:1px}
-.det{padding:12px;border-bottom:1px solid var(--line);background:#121820}
-.det h3{margin:0 0 4px;font-size:14px}
+.an b{color:var(--tx)}
+.an .s{display:block;color:var(--mut);font-size:12px}
+.chip{display:inline-block;font-size:11px;font-weight:700;padding:0 8px;border-radius:999px;margin-left:6px;vertical-align:1px}
+.det{padding:14px;border-bottom:1px solid var(--line);background:#f8fafc}
+.det h3{margin:0 0 4px;font-size:14.5px;letter-spacing:-.01em}
 .det p{margin:6px 0;color:var(--ink2)}
 .det .frames{display:flex;gap:6px;margin:8px 0;overflow-x:auto}
 .det .frames button{flex:0 0 auto;width:70px;padding:0;border:2px solid transparent;border-radius:4px;background:none;cursor:pointer;position:relative}
 .det .frames button[aria-current="true"]{border-color:var(--pink)}
 .det .frames img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;border-radius:2px}
-.det .frames em{position:absolute;left:2px;bottom:2px;font-style:normal;font-size:10px;font-weight:700;background:#ffd43b;color:#111;padding:0 3px;border-radius:2px}
-.det textarea{width:100%;min-height:44px;background:#0f1115;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit;resize:vertical}
+.det .frames em{position:absolute;left:2px;bottom:2px;font-style:normal;font-size:10px;font-weight:700;background:#ffd43b;color:#1b2430;padding:0 3px;border-radius:2px}
+.det textarea{width:100%;min-height:46px;background:var(--card);color:var(--tx);border:1px solid #cfd8e1;border-radius:8px;padding:7px 9px;font:inherit;resize:vertical}
 .det .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-.msg{margin-top:8px;padding:7px 10px;border-radius:6px;font-size:12px;display:none}
-.msg.on{display:block}.msg.ok{background:#173d22;color:#b2f2bb}.msg.bad{background:#47191b;color:#ffc9c9}
+.msg{margin-top:8px;padding:8px 11px;border-radius:8px;font-size:12px;display:none}
+.msg.on{display:block}.msg.ok{background:var(--ok-bg);color:var(--ok)}.msg.bad{background:var(--bad-bg);color:var(--bad)}
 #log{list-style:none;margin:0;padding:0}
-#log li{padding:5px 12px;border-bottom:1px solid #1d222a;color:var(--ink2);font-size:12px;transition:opacity .2s var(--ease-out),transform .2s var(--ease-out)}
+#log li{padding:6px 14px;border-bottom:1px solid var(--line);color:var(--ink2);font-size:12px;transition:opacity .2s var(--ease-out),transform .2s var(--ease-out)}
 @starting-style{#log li{opacity:0;transform:translateY(-4px)}}
-#log li time{color:var(--mute);font-variant-numeric:tabular-nums;margin-right:6px}
+#log li time{color:var(--mut);font-variant-numeric:tabular-nums;margin-right:6px}
 #log .k{font-weight:700;margin-right:5px}
-.foot{padding:8px 12px;border-top:1px solid var(--line);color:var(--ink2);font-size:12px}
-.foot b{color:var(--ink)}
-.err{color:#ffc9c9;padding:12px}
+.foot{padding:9px 14px;border-top:1px solid var(--line);color:var(--ink2);font-size:12px;background:var(--card)}
+.foot b{color:var(--tx)}
+.err{color:var(--bad);padding:12px}
 .maplibregl-ctrl-attrib{font-size:10px}
 @media (max-width:1000px){main{grid-template-columns:1fr;grid-template-rows:auto}.p{min-height:320px}}
-@media (prefers-reduced-motion:reduce){.btn,.an,.cam,#log li{transition:none}}
+@media (prefers-reduced-motion:reduce){.btn,.an,.cam,#log li,.seg button,.tabs button{transition:none}}
 </style>
 </head>
 <body>
@@ -126,10 +132,10 @@ main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(360px,1fr);grid-
     <section class="p" aria-label="Acelerômetro">
       <h2>Acelerômetro <span id="accInfo">clique no gráfico para pular para aquele ponto</span></h2>
       <div class="legend">
-        <span><i style="background:#4dabf7"></i>pico vertical (solavanco)</span>
-        <span><i style="background:#ff922b"></i>pico lateral (desvio)</span>
+        <span><i style="background:#1c7ed6"></i>pico vertical (solavanco)</span>
+        <span><i style="background:#e8590c"></i>pico lateral (desvio)</span>
         <span><i style="background:#868e96;height:1px;border-top:1px dashed #868e96"></i>limite do trecho</span>
-        <span><b style="color:#fa5252">●</b> virou ocorrência</span><span><b style="color:#40c057">●</b> descartada (não tinha nada)</span><span><b style="color:#868e96">●</b> candidata</span>
+        <span><b style="color:#e03131">●</b> virou ocorrência</span><span><b style="color:#2f9e44">●</b> descartada (não tinha nada)</span><span><b style="color:#868e96">●</b> candidata</span>
       </div>
       <svg id="acc" role="img" aria-label="Acelerômetro ao longo da viagem"></svg>
     </section>
@@ -160,7 +166,7 @@ const fN = (x, d = 2) => Number(x).toLocaleString('pt-BR', {minimumFractionDigit
 const fM = m => Math.round(m).toLocaleString('pt-BR');
 const TIPO = {impacto_vertical:'solavanco (pico vertical)', desvio_lateral:'desvio lateral', lentidao_anomala:'lentidão anômala',
   semaforo_sem_parada:'passou no semáforo sem parar', semaforo_parada_longa:'parada longa no semáforo'};
-const RES = {oc:{cor:'#fa5252', txt:'virou ocorrência'}, desc:{cor:'#40c057', txt:'descartado'}, cand:{cor:'#868e96', txt:'candidato'}};
+const RES = {oc:{cor:'#e03131', tx:'#b42318', txt:'virou ocorrência'}, desc:{cor:'#2f9e44', tx:'#0f6b3a', txt:'descartado'}, cand:{cor:'#868e96', tx:'#5c6b7a', txt:'candidato'}};
 if (!R) { document.body.innerHTML = '<p class="err">Não achei os dados da viagem (../nascimento/replay.js).</p>'; return; }
 
 // ---------- índices ----------
@@ -214,24 +220,24 @@ function carregar(src, css) { return new Promise((ok, no) => { const el = docume
 async function montarMapa() {
   const key = await chave();
   await Promise.all([carregar('https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css', true), carregar('https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js')]);
-  const style = key ? `https://api.maptiler.com/maps/streets-v2-dark/style.json?key=${encodeURIComponent(key)}`
-    : {version: 8, sources: {}, layers: [{id: 'bg', type: 'background', paint: {'background-color': '#0b0d10'}}]};
+  const style = key ? `https://api.maptiler.com/maps/streets-v2/style.json?key=${encodeURIComponent(key)}`
+    : {version: 8, sources: {}, layers: [{id: 'bg', type: 'background', paint: {'background-color': '#eef2f6'}}]};
   const b = R.rota.reduce((a, p) => [[Math.min(a[0][0], p[0]), Math.min(a[0][1], p[1])], [Math.max(a[1][0], p[0]), Math.max(a[1][1], p[1])]], [[180, 90], [-180, -90]]);
   map = new maplibregl.Map({container: 'map', style, bounds: b, fitBoundsOptions: {padding: 30}, attributionControl: {compact: true}});
   map.addControl(new maplibregl.NavigationControl({showCompass: false}), 'top-right');
   map.on('load', () => {
     map.addSource('rota', {type: 'geojson', data: {type: 'Feature', geometry: {type: 'LineString', coordinates: R.rota}}});
-    map.addLayer({id: 'rota', type: 'line', source: 'rota', paint: {'line-color': '#5c7cfa', 'line-width': 4, 'line-opacity': .55}, layout: {'line-cap': 'round', 'line-join': 'round'}});
+    map.addLayer({id: 'rota', type: 'line', source: 'rota', paint: {'line-color': '#7a96b8', 'line-width': 4, 'line-opacity': .7}, layout: {'line-cap': 'round', 'line-join': 'round'}});
     map.addSource('feito', {type: 'geojson', data: {type: 'Feature', geometry: {type: 'LineString', coordinates: []}}});
-    map.addLayer({id: 'feito', type: 'line', source: 'feito', paint: {'line-color': '#e8ecf1', 'line-width': 4}, layout: {'line-cap': 'round', 'line-join': 'round'}});
+    map.addLayer({id: 'feito', type: 'line', source: 'feito', paint: {'line-color': '#004a80', 'line-width': 4.5}, layout: {'line-cap': 'round', 'line-join': 'round'}});
     map.addSource('anom', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
     map.addLayer({id: 'anom', type: 'circle', source: 'anom', paint: {'circle-radius': ['case', ['get', 'sel'], 9, 6], 'circle-color': ['get', 'cor'],
-      'circle-stroke-color': '#0f1115', 'circle-stroke-width': 2}});
+      'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2}});
     map.on('click', 'anom', e => { const id = e.features[0].properties.id; const k = fila.findIndex(x => x.id === id); if (k >= 0) abrir(k); });
     map.on('mouseenter', 'anom', () => map.getCanvas().style.cursor = 'pointer');
     map.on('mouseleave', 'anom', () => map.getCanvas().style.cursor = '');
     const el = document.createElement('div');
-    el.style.cssText = 'width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid #4dabf7;box-shadow:0 0 0 4px rgba(77,171,247,.25)';
+    el.style.cssText = 'width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid #004a80;box-shadow:0 0 0 4px rgba(0,74,128,.22),0 1px 3px rgba(0,0,0,.3)';
     busMk = new maplibregl.Marker({element: el}).setLngLat([V.lon[0], V.lat[0]]).addTo(map);
     pintarAnomalias(); desenhar(true);
   });
@@ -248,17 +254,17 @@ function grafico(i) {
   svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
   const L = R.meta.extensao_m, gmax = 1.6, X = m => pl + m / L * (w - pl - 8), Y = g => (h - pb) - Math.min(g, gmax) / gmax * (h - pb - pt);
   let o = '';
-  for (const g of [0, .5, 1, 1.5]) o += `<line x1="${pl}" x2="${w - 8}" y1="${Y(g)}" y2="${Y(g)}" stroke="#222831"/><text x="${pl - 6}" y="${Y(g) + 4}" fill="#7d8794" font-size="10" text-anchor="end">${fN(g, 1)}</text>`;
-  for (const k of [0, 1000, 2000, 3000, 4000, 5000, 6000]) o += `<text x="${X(k)}" y="${h - 5}" fill="#7d8794" font-size="10" text-anchor="middle">${k ? fM(k) + ' m' : '0'}</text>`;
-  for (const l of lombadas) o += `<line x1="${X(l.m)}" x2="${X(l.m)}" y1="${pt}" y2="${h - pb}" stroke="#2b8a3e" stroke-dasharray="2 3"/><text x="${X(l.m) + 3}" y="${pt + 9}" fill="#69db7c" font-size="9">lombada</text>`;
+  for (const g of [0, .5, 1, 1.5]) o += `<line x1="${pl}" x2="${w - 8}" y1="${Y(g)}" y2="${Y(g)}" stroke="#edf0f4"/><text x="${pl - 6}" y="${Y(g) + 4}" fill="#5c6b7a" font-size="10" text-anchor="end">${fN(g, 1)}</text>`;
+  for (const k of [0, 1000, 2000, 3000, 4000, 5000, 6000]) o += `<text x="${X(k)}" y="${h - 5}" fill="#5c6b7a" font-size="10" text-anchor="middle">${k ? fM(k) + ' m' : '0'}</text>`;
+  for (const l of lombadas) o += `<line x1="${X(l.m)}" x2="${X(l.m)}" y1="${pt}" y2="${h - pb}" stroke="#2f9e44" stroke-dasharray="2 3" opacity=".7"/><text x="${X(l.m) + 3}" y="${pt + 9}" fill="#0f6b3a" font-size="9">lombada</text>`;
   const lim = R.normal.limite_vertical_g[0] ?? .45;
-  o += `<line x1="${pl}" x2="${w - 8}" y1="${Y(lim)}" y2="${Y(lim)}" stroke="#868e96" stroke-dasharray="5 4"/><text x="${w - 10}" y="${Y(lim) - 4}" fill="#adb5bd" font-size="10" text-anchor="end">limite do trecho ${fN(lim)} g</text>`;
+  o += `<line x1="${pl}" x2="${w - 8}" y1="${Y(lim)}" y2="${Y(lim)}" stroke="#868e96" stroke-dasharray="5 4"/><text x="${w - 10}" y="${Y(lim) - 4}" fill="#5c6b7a" font-size="10" text-anchor="end">limite do trecho ${fN(lim)} g</text>`;
   const linha = arr => V.m.map((m, k) => `${X(m).toFixed(1)},${Y(arr[k]).toFixed(1)}`).join(' ');
-  o += `<polyline points="${linha(V.pl)}" fill="none" stroke="#ff922b" stroke-width="1.1" opacity=".85"/>`;
-  o += `<polyline points="${linha(V.pv)}" fill="none" stroke="#4dabf7" stroke-width="1.3"/>`;
+  o += `<polyline points="${linha(V.pl)}" fill="none" stroke="#e8590c" stroke-width="1.1" opacity=".8"/>`;
+  o += `<polyline points="${linha(V.pv)}" fill="none" stroke="#1c7ed6" stroke-width="1.4"/>`;
   for (const a of anoms) { const g = a.ev ? (a.ev.tipo === 'lentidao_anomala' ? .25 : a.ev.valor) : .2;
-    o += `<circle data-id="${a.id}" cx="${X(a.m)}" cy="${Y(g)}" r="${selAn === a.id ? 7 : 5}" fill="${RES[a.res].cor}" stroke="#0f1115" stroke-width="2" style="cursor:pointer"><title>${esc(a.titulo)} · metro ${fM(a.m)}</title></circle>`; }
-  o += `<line id="cursor" x1="0" x2="0" y1="${pt}" y2="${h - pb}" stroke="#e8ecf1" stroke-width="1.5"/>`;
+    o += `<circle data-id="${a.id}" cx="${X(a.m)}" cy="${Y(g)}" r="${selAn === a.id ? 7 : 5}" fill="${RES[a.res].cor}" stroke="#ffffff" stroke-width="2" style="cursor:pointer"><title>${esc(a.titulo)} · metro ${fM(a.m)}</title></circle>`; }
+  o += `<line id="cursor" x1="0" x2="0" y1="${pt}" y2="${h - pb}" stroke="#1b2430" stroke-width="1.5" opacity=".75"/>`;
   svg.innerHTML = o;
   svg._X = X; svg._w = w; svg._pl = pl; svg._L = L;
 }
@@ -273,7 +279,7 @@ $('acc').addEventListener('click', e => {
 // ---------- fila de conferência ----------
 // Ordem: primeiro o que o agente teve dúvida, depois o que ele descartou (pode ter deixado passar),
 // por último o que ele deu como certo (só por amostragem). Dentro de cada grupo, pela hora.
-const PRIO = [{txt:'dúvida do agente', cor:'#fab005'}, {txt:'descartado: o agente pode ter deixado passar', cor:'#40c057'}, {txt:'agente seguro (amostragem)', cor:'#fa5252'}];
+const PRIO = [{txt:'dúvida do agente', cor:'#e9a820', tx:'#4a3600'}, {txt:'descartado: o agente pode ter deixado passar', cor:'#2f9e44', tx:'#0f6b3a'}, {txt:'agente seguro (amostragem)', cor:'#e03131', tx:'#b42318'}];
 let fila = [], qi = 0, clipFim = null;
 const RESP = {sim:'✓ tem algo', nao:'✕ não tem nada', nsei:'? não dá para saber'};
 function prioDe(a) { if (a.res === 'oc') return (a.oc.score ?? 1) < 0.75 ? 0 : 2; return a.res === 'desc' ? 1 : 0; }
@@ -285,7 +291,7 @@ function lista() {
   const n = c => anoms.filter(a => a.res === c).length, feitas = anoms.filter(a => a.resp).length;
   $('lista').innerHTML = anoms.length ? `<p style="margin:0;padding:8px 12px;color:var(--mute);font-size:11px;letter-spacing:.06em;text-transform:uppercase">Todas as anomalias da viagem, por hora</p>` + anoms.map(a => `<div class="an ${selAn === a.id ? 'sel' : ''}" data-id="${a.id}" tabindex="0" role="button">
       <span class="dot" style="background:${RES[a.res].cor}"></span>
-      <div><b>${horaDe(a.t)} · ${esc(a.titulo)}</b><span class="chip" style="background:${RES[a.res].cor}22;color:${RES[a.res].cor}">${RES[a.res].txt}${a.oc ? ' ' + esc(a.oc.id) : ''}</span>${a.resp ? `<span class="chip" style="background:#4dabf722;color:#74c0fc">${RESP[a.resp]}</span>` : ''}
+      <div><b>${horaDe(a.t)} · ${esc(a.titulo)}</b><span class="chip" style="background:${RES[a.res].cor}22;color:${RES[a.res].tx}">${RES[a.res].txt}${a.oc ? ' ' + esc(a.oc.id) : ''}</span>${a.resp ? `<span class="chip" style="background:#cfe0ef;color:#004a80">${RESP[a.resp]}</span>` : ''}
       <span class="s">metro ${fM(a.m)} · ${esc(a.valor)} · fonte: ${a.fonte}</span></div></div>`).join('')
     : '<p class="err" style="color:var(--mute)">Nenhuma anomalia nesta viagem.</p>';
   $('lista').querySelectorAll('.an').forEach(el => { el.onclick = () => abrir(fila.findIndex(a => a.id === el.dataset.id));
@@ -340,16 +346,16 @@ function abrir(i) {
     <div class="row" style="margin:0 0 8px;align-items:center">
       <button class="btn" id="bAnt" type="button" ${qi === 0 ? 'disabled' : ''} aria-label="Anomalia anterior">⏮</button>
       <b style="font-size:14px">Anomalia ${qi + 1} de ${fila.length}</b>
-      <span class="chip" style="background:${PRIO[a.prio].cor}22;color:${PRIO[a.prio].cor}">${PRIO[a.prio].txt}</span>
+      <span class="chip" style="background:${PRIO[a.prio].cor}22;color:${PRIO[a.prio].tx}">${PRIO[a.prio].txt}</span>
       <button class="btn" id="bProx" type="button" style="margin-left:auto" ${qi === fila.length - 1 ? 'disabled' : ''} aria-label="Próxima anomalia">⏭</button>
     </div>
     <h3>${horaDe(a.t)} · ${esc(a.titulo)} · metro ${fM(a.m)}</h3>
     <p>${a.fonte === 'sinal' ? `O acelerômetro saiu do normal do trecho: <b>${esc(a.valor)}</b>.` : `A câmera viu algo: <b>${esc(a.valor)}</b>.`}
       ${cap ? ` O agente analisou o quadro do metro ${fM(cap.m)}: <b>${cap.deteccoes[0] ? esc(cap.deteccoes[0].nome.replace(/_/g, ' ')) + ' ' + fN(cap.deteccoes[0].confianca) : 'nada'}</b>.` : ' Nenhum quadro analisado neste trecho.'}</p>
     ${decs.map(d => `<p>🤖 <b>agente</b> · ${esc(d.mensagem)}</p>`).join('')}
-    <p><b style="color:${RES[a.res].cor}">O agente decidiu: ${RES[a.res].txt}${L ? ' ' + esc(L.id) : ''}.</b> ${L ? esc(L.motivo) : a.ds ? esc(a.ds.motivo) : 'Sem confirmação de outros ônibus ou da câmera.'}</p>
+    <p><b style="color:${RES[a.res].tx}">O agente decidiu: ${RES[a.res].txt}${L ? ' ' + esc(L.id) : ''}.</b> ${L ? esc(L.motivo) : a.ds ? esc(a.ds.motivo) : 'Sem confirmação de outros ônibus ou da câmera.'}</p>
     <button class="btn" id="bRever" type="button">▶ Rever o trecho (5 s antes → 3 s depois)</button>
-    <p style="margin-top:12px"><b>Tem algo aqui?</b> ${a.resp ? `<span class="chip" style="background:#4dabf722;color:#74c0fc">você respondeu: ${RESP[a.resp]}</span>` : ''}</p>
+    <p style="margin-top:12px"><b>Tem algo aqui?</b> ${a.resp ? `<span class="chip" style="background:#cfe0ef;color:#004a80">você respondeu: ${RESP[a.resp]}</span>` : ''}</p>
     <textarea id="nota" placeholder="Nota (opcional): por exemplo, é sombra, é lombada, é tampão" maxlength="500"></textarea>
     <div class="row">
       <button class="btn ok" data-r="sim" type="button">✓ Sim, tem algo</button>
@@ -398,10 +404,10 @@ async function responder(a, r, live) {
 function registrar(t, html) { const li = document.createElement('li'); li.innerHTML = `<time>${horaDe(t)}</time>${html}`; $('log').prepend(li); while ($('log').children.length > 80) $('log').lastChild.remove(); }
 function verLog() {
   for (const c of R.capturas) { if (c.viagem !== vi || c.t > T || logged.has(c.id)) continue; logged.add(c.id);
-    const d = c.deteccoes[0]; registrar(c.t, `<span class="k" style="color:#e64980">câmera</span>quadro do metro ${fM(c.m)} → ${d ? `<b>${esc(d.nome.replace(/_/g, ' '))} ${fN(d.confianca)}</b>` : 'nada'}`); }
+    const d = c.deteccoes[0]; registrar(c.t, `<span class="k" style="color:#d6336c">câmera</span>quadro do metro ${fM(c.m)} → ${d ? `<b>${esc(d.nome.replace(/_/g, ' '))} ${fN(d.confianca)}</b>` : 'nada'}`); }
   for (const a of anoms) { if (a.t > T || logged.has('a' + a.id)) continue; logged.add('a' + a.id);
-    if (a.ev) registrar(a.t, `<span class="k" style="color:#ff922b">sinal</span>${esc(a.titulo)} de <b>${esc(a.valor)}</b> no metro ${fM(a.m)}: evento de sinal`);
-    for (const d of decDeRef[a.id] || []) registrar(a.t, `<span class="k" style="color:#e8ecf1">agente</span>${esc(d.mensagem)}`); }
+    if (a.ev) registrar(a.t, `<span class="k" style="color:#e8590c">sinal</span>${esc(a.titulo)} de <b>${esc(a.valor)}</b> no metro ${fM(a.m)}: evento de sinal`);
+    for (const d of decDeRef[a.id] || []) registrar(a.t, `<span class="k" style="color:#004a80">agente</span>${esc(d.mensagem)}`); }
 }
 
 // ---------- quadro a quadro ----------
