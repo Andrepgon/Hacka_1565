@@ -84,6 +84,11 @@ def create_app(
     async def health():
         return await health_report(services)
 
+    @app.get("/operador", include_in_schema=False)
+    async def operador():
+        """Operator screen of the pós-dado (plain HTML, same origin as the API)."""
+        return FileResponse(Path(__file__).parent / "pos_dado" / "static" / "operador.html")
+
     mount_front(app, Path(settings.front_dist))
     return app
 

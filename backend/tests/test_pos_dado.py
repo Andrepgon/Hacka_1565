@@ -167,3 +167,9 @@ def test_impacto_usa_gtfs_real_do_trecho():
     assert viagens and viagens > 100 and "867" in linhas
     assert viagens_no_ponto(-22.0, -43.0) == (None, [])  # far from the stretch
     assert impacto_onibus(ocorrencia(lat=-22.90155, lon=-43.55537))["fonte_gtfs"].startswith("GTFS SMTR")
+
+
+async def test_tela_do_operador_e_servida(make_client):
+    client, _ = make_client()
+    r = await client.get("/operador")
+    assert r.status_code == 200 and "Central do operador" in r.text and "SIMULADO" in r.text

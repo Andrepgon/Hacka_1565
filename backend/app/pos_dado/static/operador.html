@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Olho na Pista · Operador</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#14181f;--mut:#5b6472;--bd:#dfe3ea;--pri:#0b5cad;--pri-tx:#fff;
+--ok:#0f7a3d;--ok-bg:#e3f4ea;--warn:#8a5a00;--warn-bg:#fdf1d6;--bad:#b42318;--bad-bg:#fde7e5;--info-bg:#e6f0fb;--sim:#6b3fa0;--sim-bg:#f1e9fb}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1318;--card:#171c23;--tx:#e8ecf1;--mut:#9aa5b4;--bd:#2a313b;--pri:#4b9be8;--pri-tx:#0b1220;
+--ok:#6fd39a;--ok-bg:#12301f;--warn:#f0c065;--warn-bg:#33270c;--bad:#ff8a80;--bad-bg:#3a1714;--info-bg:#13263b;--sim:#c9a7f2;--sim-bg:#2a1d3b}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx)}
+header{background:var(--card);border-bottom:1px solid var(--bd);padding:12px 16px;position:sticky;top:0;z-index:2}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+header .wrap{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:0}
+h1{font-size:18px;margin:0}h2{font-size:16px;margin:24px 0 10px}.mut{color:var(--mut)}
+.sim{display:inline-block;background:var(--sim-bg);color:var(--sim);font-weight:700;font-size:12px;padding:2px 8px;border-radius:99px;letter-spacing:.04em}
+button{font:inherit;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:8px 12px;cursor:pointer;min-height:40px}
+button.pri{background:var(--pri);color:var(--pri-tx);border-color:var(--pri);font-weight:600}
+button.ok{border-color:var(--ok);color:var(--ok)}button.bad{border-color:var(--bad);color:var(--bad)}
+button:disabled{opacity:.5;cursor:wait}button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:16px}
+.kpi{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:12px}.kpi b{display:block;font-size:24px}
+.kpi small{color:var(--mut)}.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px;margin-bottom:10px}
+.row{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}.tag{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--info-bg);font-weight:600}
+.st-aberto{background:var(--info-bg)}.st-reaberto{background:var(--bad-bg);color:var(--bad)}.st-reparado{background:var(--warn-bg);color:var(--warn)}.st-fechado{background:var(--ok-bg);color:var(--ok)}
+.motivo{margin:8px 0;padding:8px 10px;border-left:3px solid var(--pri);background:var(--bg);border-radius:4px}
+.trava{color:var(--warn);font-size:13px}.meta{font-size:13px;color:var(--mut)}
+ol.tl{margin:8px 0 0;padding-left:18px}ol.tl li{margin:4px 0}
+.vazio{color:var(--mut);padding:12px;border:1px dashed var(--bd);border-radius:10px}
+#msg{margin-top:12px;padding:10px 12px;border-radius:8px;background:var(--info-bg);display:none}
+input[type=text]{font:inherit;padding:8px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);min-width:0;flex:1 1 180px}
+details summary{cursor:pointer;color:var(--pri);margin-top:6px}footer{margin:30px 0;font-size:13px;color:var(--mut)}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div><h1>Olho na Pista · Central do operador</h1>
+    <div class="meta">Secretaria Municipal de Conservação <span class="sim">SIMULADO</span></div></div>
+  <div class="acts">
+    <button class="pri" id="btn-dia">▶ Rodar um dia de ônibus</button>
+    <button id="btn-reset" title="Apaga tudo e volta ao gabarito inicial">Reiniciar demo</button>
+  </div>
+</div></header>
+<main class="wrap">
+  <div id="msg" role="status" aria-live="polite"></div>
+  <section class="kpis" aria-label="Indicadores">
+    <div class="kpi"><small>Na fila do operador</small><b id="k-fila">–</b></div>
+    <div class="kpi"><small>Chamados abertos</small><b id="k-abertos">–</b></div>
+    <div class="kpi"><small>Reabertos pelos ônibus</small><b id="k-reab">–</b></div>
+    <div class="kpi"><small>Fechados pelos ônibus</small><b id="k-fech">–</b></div>
+    <div class="kpi"><small>No prazo (meta Seconserva 90%)</small><b id="k-prazo">–</b></div>
+  </section>
+
+  <h2>Fila do operador <span class="mut" id="fila-n"></span></h2>
+  <p class="meta">O agente manda para cá o que tem evidência intermediária. Você confirma (abre o chamado) ou descarta.</p>
+  <div id="fila"></div>
+
+  <h2>Chamados do 1746 <span class="sim">SIMULADO</span></h2>
+  <p class="meta" id="ordem"></p>
+  <div id="chamados"></div>
+
+  <h2>O que o agente decidiu</h2>
+  <div id="decisoes"></div>
+
+  <footer>Nada aqui é enviado à Prefeitura: chamados, ônibus, câmeras e acelerômetro são simulados sobre o trajeto
+  real da linha 867. Viagens por dia vêm do GTFS real da SMTR. API: <a href="/docs">/docs</a>.</footer>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = d => d ? new Date(d).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}) : "";
+const ACAO = {abrir_chamado:"Abriu chamado", anexar:"Anexou a chamado existente", revisao_humana:"Mandou para o operador", descartar:"Descartou"};
+const EVENTO = {aberto:"Chamado aberto", evidencia_anexada:"Evidência anexada", baixa_da_equipe:"Equipe deu baixa",
+  fechado_pelos_onibus:"Fechado pelos ônibus", reaberto_pelos_onibus:"Reaberto pelos ônibus"};
+const quem = () => "operador";
+
+function aviso(t){ const m=$("#msg"); m.textContent=t; m.style.display=t?"block":"none"; }
+async function api(path, opts={}){
+  const r = await fetch(path, {headers:{"Content-Type":"application/json"}, ...opts});
+  const body = await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(body.detail || `erro ${r.status}`);
+  return body;
+}
+function onde(o){ return [o.logradouro, o.bairro].filter(Boolean).join(", ") || `${(+o.lat).toFixed(5)}, ${(+o.lon).toFixed(5)}`; }
+function viagens(v, linhas){ return v ? `${v} viagens de ônibus/dia útil · ${linhas.length} linhas` : ""; }
+
+async function carregar(){
+  const [painel, fila, chamados, dec] = await Promise.all([
+    api("/api/pos-dado/painel"), api("/api/pos-dado/fila"), api("/api/pos-dado/chamados"), api("/api/pos-dado/decisoes")]);
+  const st = painel.chamados_por_status || {};
+  $("#k-fila").textContent = painel.fila_operador;
+  $("#k-abertos").textContent = (st.aberto||0) + (st.reaberto||0);
+  $("#k-reab").textContent = painel.reaberturas;
+  $("#k-fech").textContent = st.fechado || 0;
+  $("#k-prazo").textContent = painel.no_prazo_proporcao == null ? "–" : Math.round(painel.no_prazo_proporcao*100) + "%";
+
+  $("#fila-n").textContent = fila.total ? `(${fila.total})` : "";
+  $("#fila").innerHTML = fila.itens.length ? fila.itens.map(({decisao:d, ocorrencia:o, impacto:i}) => `
+    <article class="card" aria-labelledby="t-${d.id}">
+      <div class="row"><strong id="t-${d.id}">${esc(o?.subtipo)}</strong><span class="tag">score ${(+d.score).toFixed(2)}</span>
+        <span class="meta">${esc(o ? onde(o) : "")}</span></div>
+      <div class="meta">${esc(o?.passagens_com_sinal)}/${esc(o?.passagens_total)} passagens com sinal · ${esc(o?.veiculos_distintos)} ônibus diferentes
+        ${i?.viagens_dia_util ? " · " + esc(viagens(i.viagens_dia_util, i.linhas)) : ""} · órgão: ${esc(o?.orgao_sugerido)}</div>
+      <div class="motivo"><b>Agente:</b> ${esc(d.motivo)}</div>
+      ${d.travas.length ? `<div class="trava">Trava do código: ${esc(d.travas.join("; "))}</div>` : ""}
+      <div class="meta">Decidido por ${esc(d.decisor)} · ferramentas: ${esc(d.ferramentas.join(", "))}</div>
+      <div class="acts" style="margin-top:10px">
+        <input type="text" id="nota-${d.id}" placeholder="Nota (opcional)" aria-label="Nota do operador">
+        <button class="ok" data-op="confirmar" data-id="${d.id}">Confirmar e abrir chamado</button>
+        <button class="bad" data-op="rejeitar" data-id="${d.id}">Descartar</button>
+      </div>
+    </article>`).join("") : `<div class="vazio">Fila vazia. Rode um dia de ônibus.</div>`;
+
+  $("#ordem").textContent = chamados.total ? "Ordem de trabalho: " + chamados.ordem : "";
+  $("#chamados").innerHTML = chamados.chamados.length ? chamados.chamados.map(c => `
+    <article class="card">
+      <div class="row"><strong>${esc(c.servico)}</strong><span class="tag st-${c.status}">${esc(c.status)}</span>
+        <span class="meta">${esc(c.id)} · ${esc(c.protocolo_1746)}</span></div>
+      <div class="meta">${esc(onde(c))} · ${esc(c.orgao)}${c.prazo_em ? " · prazo " + new Date(c.prazo_em + "T12:00").toLocaleDateString("pt-BR") : ""}
+        ${c.viagens_dia_util ? " · " + esc(viagens(c.viagens_dia_util, c.linhas)) : ""}${c.reaberturas ? ` · <b>${c.reaberturas} reabertura(s)</b>` : ""}</div>
+      ${["aberto","reaberto"].includes(c.status) ? `<div class="acts" style="margin-top:10px">
+        <button data-baixa="bom" data-id="${c.id}">Equipe: reparo bem feito</button>
+        <button data-baixa="malfeito" data-id="${c.id}">Equipe: reparo malfeito</button></div>` : ""}
+      ${c.status === "reparado" ? `<div class="meta" style="margin-top:6px">Aguardando os ônibus confirmarem o reparo (rode mais um dia).</div>` : ""}
+      <details><summary>Linha do tempo (${c.linha_do_tempo.length})</summary><ol class="tl">${c.linha_do_tempo.map(m =>
+        `<li><b>${esc(EVENTO[m.evento] || m.evento)}</b> · ${fmt(m.quando)} · ${esc(m.quem)}<br><span class="meta">${esc(m.detalhe)}</span></li>`).join("")}</ol>
+        <div class="meta">Texto do chamado: ${esc(c.texto)}</div></details>
+    </article>`).join("") : `<div class="vazio">Nenhum chamado ainda.</div>`;
+
+  $("#decisoes").innerHTML = dec.decisoes.length ? dec.decisoes.slice(0, 30).map(d => `
+    <div class="card"><div class="row"><strong>${esc(ACAO[d.acao])}</strong><span class="meta">${esc(d.ocorrencia_id)} · faixa ${esc(d.faixa)} · ${esc(d.resultado)} · ${esc(d.quem)}</span></div>
+      <div class="meta">${esc(d.motivo)}</div>${d.travas.length ? `<div class="trava">Trava: ${esc(d.travas.join("; "))}</div>` : ""}</div>`).join("")
+    : `<div class="vazio">Sem decisões ainda.</div>`;
+}
+
+async function acao(fn, btn){
+  document.querySelectorAll("button").forEach(b => b.disabled = true);
+  try { await fn(); await carregar(); } catch(e){ aviso("Não deu: " + e.message); }
+  finally { document.querySelectorAll("button").forEach(b => b.disabled = false); }
+}
+
+$("#btn-dia").onclick = () => acao(async () => {
+  aviso("Rodando um dia de ônibus e o agente...");
+  const r = await api("/api/pos-dado/dia", {method:"POST", body:"{}"});
+  const p = r.pos_dado, pre = r.pre_dado.resumo;
+  aviso(`Dia ${new Date(pre.data_referencia + "T12:00").toLocaleDateString("pt-BR")}: ${pre.viagens} viagens simuladas · ` +
+    `${p.decisoes.length} decisões do agente · ${p.chamados_abertos.length} chamados abertos · ` +
+    `${p.chamados_fechados.length} fechados e ${p.chamados_reabertos.length} reabertos pelos ônibus.`);
+});
+$("#btn-reset").onclick = () => { if (confirm("Apagar tudo e voltar ao início?")) acao(async () => {
+  await api("/api/pos-dado/reiniciar", {method:"POST"}); aviso("Demo reiniciada."); }); };
+document.addEventListener("click", e => {
+  const b = e.target.closest("button[data-op],button[data-baixa]"); if (!b) return;
+  const id = b.dataset.id;
+  if (b.dataset.op) acao(async () => {
+    const nota = ($("#nota-" + id)?.value || "").trim() || null;
+    await api(`/api/pos-dado/decisoes/${id}/${b.dataset.op}`, {method:"POST", body: JSON.stringify({quem: quem(), nota})});
+    aviso(b.dataset.op === "confirmar" ? "Confirmado: chamado aberto no 1746 (simulado)." : "Descartado.");
+  });
+  else acao(async () => {
+    await api(`/api/pos-dado/chamados/${id}/baixa`, {method:"POST", body: JSON.stringify({qualidade: b.dataset.baixa, quem: "equipe"})});
+    aviso("Baixa registrada. Rode mais um dia: os ônibus vão confirmar ou desmentir o reparo.");
+  });
+});
+carregar().catch(e => aviso("Não deu para carregar: " + e.message));
+</script>
+</body>
+</html>

@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 
 from app.api.pre_dado import DiaRequest, simular_um_dia
 from app.pos_dado import servico
+from app.pos_dado.ferramentas import viagens_no_ponto
 from app.pos_dado.models import QualidadeReparo
 from app.pos_dado.store import MemoryPosDadoStore
 from app.pre_dado.sim.mundo import carregar_mundo
@@ -79,7 +80,9 @@ async def fila(request: Request) -> dict:
     for d in _pos(request).decisoes.values():
         if d.resultado == "pendente":
             oc = await pre.store.obter_ocorrencia(d.ocorrencia_id)
-            itens.append({"decisao": d.model_dump(mode="json"), "ocorrencia": oc.model_dump(mode="json") if oc else None})
+            viagens, linhas = viagens_no_ponto(oc.lat, oc.lon) if oc else (None, [])
+            itens.append({"decisao": d.model_dump(mode="json"), "ocorrencia": oc.model_dump(mode="json") if oc else None,
+                          "impacto": {"viagens_dia_util": viagens, "linhas": linhas}})
     return {"total": len(itens), "itens": itens, "simulado": True}
 
 
