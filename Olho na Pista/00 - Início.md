@@ -61,6 +61,7 @@ Nome provisório. Usuário principal: **a Prefeitura do Rio** (Secretaria Munici
 - [[Roteiro da demo]]
 - [[Tickets do time]]
 - [[Riscos e perguntas abertas]]
+- [[Pontos de observação (Gabriel)]]
 
 **Pesquisa**
 - [[Casos de referência]]
