@@ -1,0 +1,5 @@
+# chave local do mapa, gerada a partir do .env
+config.local.js
+# saída bruta do gerador de vídeo (tem endereços da conta)
+abertura.job.json
+abertura.err.txt

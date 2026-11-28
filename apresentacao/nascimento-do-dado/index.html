@@ -1,0 +1,790 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Do solavanco à linha · Olho na Pista</title>
+<link rel="icon" href="data:,">
+<style>
+:root{
+  --page:#0d0d0d; --surface:#1a1a19; --ink:#f0efec; --ink2:#c3c2b7; --muted:#898781;
+  --grid:#2c2c2a; --axis:#383835; --border:rgba(255,255,255,.10);
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --s5:#d55181;
+  --good:#0ca30c; --warn:#fab219;
+}
+*{box-sizing:border-box}
+html{font-size:min(1.48vh,.84vw)}
+body{margin:0;height:100vh;overflow:hidden;background:var(--page);color:var(--ink);
+  font-family:system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;grid-template-rows:auto 1fr auto}
+header{display:flex;align-items:baseline;gap:1rem;padding:.9rem 1.3rem .5rem}
+header h1{font-size:1.45rem;font-weight:650;margin:0;letter-spacing:-.01em}
+header h1 span{color:var(--muted);font-weight:400}
+header .meta{margin-left:auto;color:var(--muted);font-size:.8rem;text-align:right}
+.badge{font-size:.72rem;font-weight:700;letter-spacing:.08em;padding:.2rem .55rem;border-radius:.3rem;
+  border:1px solid var(--warn);color:var(--ink)}
+.badge::before{content:"▲ ";color:var(--warn)}
+main{display:grid;grid-template-columns:1.55fr 1fr;grid-template-rows:1.12fr 1fr;gap:.7rem;padding:.3rem 1.3rem;min-height:0}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:.6rem;position:relative;overflow:hidden;
+  display:flex;flex-direction:column;min-height:0;min-width:0}
+.panel h2{font-size:.78rem;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);
+  margin:0;padding:.75rem 1rem .25rem;display:flex;gap:.6rem;align-items:baseline}
+.panel h2 small{font-size:.78rem;text-transform:none;letter-spacing:0;font-weight:400;color:var(--ink2);margin-left:auto}
+.cv{flex:1;min-height:0;position:relative}
+.cv canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#p-map{padding:0}
+#map{position:absolute !important;inset:0;width:100%;height:100%;background:#111}
+#ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#mapcap{position:absolute;left:.8rem;bottom:.8rem;right:.8rem;font-size:.8rem;color:var(--ink2);
+  background:rgba(13,13,13,.78);border:1px solid var(--border);border-radius:.4rem;padding:.4rem .65rem;width:fit-content;max-width:calc(100% - 1.6rem)}
+#tip{position:absolute;display:none;max-width:22rem;font-size:.8rem;background:#0d0d0d;border:1px solid var(--border);
+  border-radius:.4rem;padding:.5rem .65rem;pointer-events:none;z-index:5;color:var(--ink2)}
+#tip b{color:var(--ink)}
+.key{display:inline-flex;align-items:center;gap:.35rem;margin-right:.9rem;white-space:nowrap}
+.dot{width:.62rem;height:.62rem;border-radius:50%;display:inline-block;flex:none}
+.legend{padding:0 1rem .2rem;font-size:.78rem;color:var(--ink2);display:flex;flex-wrap:wrap}
+.line{width:1.2rem;height:0;border-top:2px solid var(--s1);display:inline-block}
+.dash{width:1.2rem;height:0;border-top:1px dashed var(--muted);display:inline-block}
+.dia{width:.55rem;height:.55rem;background:var(--s5);transform:rotate(45deg);display:inline-block}
+#notes{list-style:none;margin:0;padding:.1rem 1rem .7rem;display:grid;grid-template-columns:1fr 1fr;gap:.25rem 1.2rem;font-size:.84rem;color:var(--ink2)}
+#notes li{opacity:0;transform:translateY(.3rem);transition:opacity .4s,transform .4s;display:flex;gap:.5rem;align-items:baseline}
+#notes li.on{opacity:1;transform:none}
+#notes b{color:var(--ink)}
+.num{flex:none;width:1.25rem;height:1.25rem;border-radius:50%;background:var(--ink);color:var(--page);font-weight:700;
+  font-size:.78rem;display:inline-flex;align-items:center;justify-content:center}
+#log{list-style:none;margin:0;padding:.3rem 1rem .8rem;overflow:hidden;flex:1;min-height:0;display:flex;flex-direction:column;
+  justify-content:flex-end;font-size:.9rem;line-height:1.35}
+#log li{padding:.22rem 0;border-top:1px solid var(--grid);color:var(--ink2);animation:in .3s ease-out}
+#log li.dim{color:var(--muted);font-size:.8rem;padding:.12rem 0}
+#log li b{color:var(--ink);font-weight:600}
+#log time{color:var(--muted);font-variant-numeric:tabular-nums;margin-right:.5rem;font-size:.78rem}
+.tag{display:inline-flex;align-items:center;gap:.3rem;margin-right:.35rem;color:var(--ink) !important}
+@keyframes in{from{opacity:0;transform:translateY(.4rem)}to{opacity:1;transform:none}}
+/* ato 3 */
+#a3left,#a3right{display:none;flex:1;min-height:0;flex-direction:column;padding:0 1rem .8rem;gap:.55rem}
+body[data-act="3"] #a3left, body[data-act="3"] #a3right{display:flex}
+body[data-act="3"] #chartwrap, body[data-act="3"] #chartlegend, body[data-act="3"] #notes,
+body[data-act="3"] #log, body[data-act="3"] #p-cam{display:none}
+body[data-act="3"] #p-agent{grid-row:1 / 3;grid-column:2}
+body:not([data-act="2"]) #notes{display:none}
+.tiles{display:flex;align-items:stretch;gap:.45rem}
+.tile{flex:1;border:1px solid var(--border);border-radius:.45rem;padding:.45rem .6rem;opacity:.25;transition:opacity .4s}
+.tile.on{opacity:1}
+.tile .v{font-size:1.7rem;font-weight:650;line-height:1.1}
+.tile .l{font-size:.78rem;color:var(--ink)}
+.tile .s{font-size:.7rem;color:var(--muted)}
+.op{align-self:center;color:var(--muted);font-size:1.1rem}
+#ticker{font-size:.76rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:ui-monospace,Consolas,monospace}
+table{border-collapse:collapse;width:100%;font-size:.8rem}
+th{font-weight:600;color:var(--muted);text-align:left;font-size:.7rem;letter-spacing:.05em;text-transform:uppercase;padding:.15rem .4rem;border-bottom:1px solid var(--axis)}
+td{padding:.17rem .4rem;border-bottom:1px solid var(--grid);color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:18rem}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+td b{color:var(--ink)}
+tbody tr{opacity:0;transition:opacity .35s}
+tbody tr.on{opacity:1}
+tbody tr.hero td{background:rgba(255,255,255,.04)}
+.sb{display:inline-block;height:.45rem;background:var(--s1);border-radius:0 .2rem .2rem 0;vertical-align:middle;margin-right:.4rem}
+.flag{color:var(--warn);font-weight:700}
+#placar{font-size:.9rem;color:var(--ink2);opacity:0;transition:opacity .5s;border-top:1px solid var(--axis);padding-top:.45rem}
+#placar.on{opacity:1}
+#placar b{color:var(--ink)}
+.step{opacity:0;transform:translateY(.4rem);transition:opacity .45s,transform .45s}
+.step.on{opacity:1;transform:none}
+.h3{font-size:1.25rem;font-weight:650;margin:0}
+.h3 span{color:var(--muted);font-weight:400;font-size:.9rem}
+.sub{font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:.2rem 0 .3rem}
+.rules{list-style:none;margin:0;padding:0;font-size:.9rem;color:var(--muted)}
+.rules li{padding:.3rem .55rem;border:1px solid var(--grid);border-radius:.35rem;margin-bottom:.25rem;display:flex;gap:.5rem;transition:all .4s}
+.rules li i{font-style:normal;width:1rem;flex:none}
+.rules li.fired{border-color:var(--good);color:var(--ink);background:rgba(12,163,12,.10)}
+.rules li.fired i{color:var(--good);font-weight:700}
+.bar{display:flex;gap:2px;height:1rem;background:var(--grid);border-radius:.25rem;overflow:hidden}
+.bar div{height:100%;width:0;transition:width .45s ease-out}
+.parts{font-size:.84rem;width:100%}
+.parts td{border:0;padding:.1rem .3rem;max-width:none}
+.parts tr{opacity:0;transition:opacity .4s}
+.parts tr.on{opacity:1}
+.sw{width:.7rem;height:.7rem;border-radius:.15rem;display:inline-block;vertical-align:middle}
+.total{font-size:1.5rem;font-weight:650}
+.row{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:.84rem;line-height:1.5;border:1px solid var(--border);
+  border-radius:.45rem;padding:.55rem .75rem;background:#111;flex:none;overflow:hidden}
+.thumbs{display:flex;gap:.5rem;flex:1;min-height:0}
+.thumbs figure{margin:0;flex:1;min-width:0;max-width:33%;display:flex;flex-direction:column;gap:.25rem}
+.thumbs img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:.35rem;border:1px solid var(--border);min-height:0}
+.th{position:relative;line-height:0}
+.th i{position:absolute;border:2px solid var(--s5);border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.5)}
+.thumbs figcaption{font-size:.72rem;color:var(--ink2)}
+.row div{opacity:0;transition:opacity .25s;display:flex;gap:.6rem}
+.row div.on{opacity:1}
+.row .k{color:var(--muted);flex:none;width:11.5rem}
+.row .val{color:var(--ink);white-space:normal}
+footer{display:flex;align-items:center;gap:.8rem;padding:.55rem 1.3rem .9rem}
+.steps{display:flex;gap:.35rem}
+button{font:inherit;font-size:.86rem;color:var(--ink2);background:var(--surface);border:1px solid var(--border);border-radius:.45rem;
+  padding:.45rem .8rem;cursor:pointer}
+button:hover{color:var(--ink);border-color:var(--muted)}
+button[aria-current="true"]{color:var(--ink);border-color:var(--ink2);background:#262624}
+button:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+#caption{flex:1;font-size:1.12rem;color:var(--ink);padding-left:.6rem}
+#hint{font-size:.76rem;color:var(--muted);white-space:nowrap}
+kbd{font:inherit;border:1px solid var(--axis);border-radius:.25rem;padding:0 .3rem}
+#abertura{position:fixed;inset:0;background:#000;z-index:20;display:flex;align-items:center;justify-content:center}
+#abertura[hidden]{display:none}
+#abertura video{width:100%;height:100%;object-fit:contain}
+#abertura p{position:absolute;left:1.3rem;bottom:1rem;margin:0;font-size:.9rem;color:var(--ink2);background:rgba(13,13,13,.75);padding:.35rem .7rem;border-radius:.4rem}
+@media (prefers-reduced-motion:reduce){#log li{animation:none}}
+</style>
+</head>
+<body data-act="1">
+<header>
+  <h1>Do solavanco à linha <span>· como nasce um dado no Olho na Pista</span></h1>
+  <span class="badge" title="Os sensores do ônibus são simulados; a percepção roda de verdade">SENSORES SIMULADOS</span>
+  <div class="meta" id="meta"></div>
+</header>
+<main>
+  <section class="panel" id="p-map" aria-label="Mapa">
+    <div id="map"></div><canvas id="ov"></canvas>
+    <div id="mapcap"></div><div id="tip"></div>
+  </section>
+  <section class="panel" id="p-cam">
+    <h2 id="camtitle">Câmera frontal</h2>
+    <div class="cv"><canvas id="cam"></canvas></div>
+  </section>
+  <section class="panel" id="p-chart">
+    <h2 id="charttitle">Acelerômetro</h2>
+    <div class="legend" id="chartlegend"></div>
+    <div class="cv" id="chartwrap"><canvas id="chart"></canvas></div>
+    <ol id="notes"></ol>
+    <div id="a3left"></div>
+  </section>
+  <section class="panel" id="p-agent">
+    <h2 id="agenttitle">O que fica registrado</h2>
+    <ul id="log"></ul>
+    <div id="a3right"></div>
+  </section>
+</main>
+<footer>
+  <div class="steps" role="group" aria-label="Atos">
+    <button id="btn0" title="Vídeo de abertura (gerado por IA)">0 · Abertura</button>
+    <button data-go="1">1 · Uma passagem</button>
+    <button data-go="2">2 · O dia inteiro</button>
+    <button data-go="3">3 · Fim do dia</button>
+    <button id="play" aria-label="Pausar ou continuar">❚❚</button>
+  </div>
+  <div id="caption" aria-live="polite"></div>
+  <div id="hint"><kbd>→</kbd> avança · <kbd>←</kbd> volta · <kbd>espaço</kbd> pausa</div>
+</footer>
+
+<div id="abertura" hidden>
+  <video src="abertura.mp4" preload="auto" playsinline></video>
+  <p>Vídeo ilustrativo gerado por IA. Os dados da cena vêm do pipeline, não deste vídeo.</p>
+</div>
+
+<script src="replay.js"></script>
+<script src="config.local.js" onerror="void 0"></script>
+<script src="quadros/caixas.js" onerror="void 0"></script>
+<script>
+(function () {
+'use strict';
+const R = window.REPLAY;
+if (!R) { document.body.innerHTML = '<p style="padding:2rem">Falta o replay.js. Rode gerar_replay.py (veja o LEIA-ME).</p>'; return; }
+const $ = s => document.querySelector(s);
+const C = { page:'#0d0d0d', surface:'#1a1a19', ink:'#f0efec', ink2:'#c3c2b7', muted:'#898781', grid:'#2c2c2a', axis:'#383835',
+  s1:'#3987e5', s2:'#d95926', s3:'#199e70', s4:'#c98500', s5:'#d55181', good:'#0ca30c', warn:'#fab219' };
+const TIPO = {
+  impacto_vertical:{ nome:'impacto vertical', cor:C.s1 },
+  desvio_lateral:{ nome:'desvio lateral', cor:C.s2 },
+  lentidao_anomala:{ nome:'lentidão', cor:C.s3 },
+  semaforo_sem_parada:{ nome:'semáforo sem parada', cor:C.s4 },
+  semaforo_parada_longa:{ nome:'semáforo travado', cor:C.s4 },
+};
+const nf = d => new Intl.NumberFormat('pt-BR', { minimumFractionDigits:d, maximumFractionDigits:d });
+const f0 = nf(0), f2 = nf(2);
+const G = v => f2.format(v);
+const N = v => f0.format(Math.round(v));
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, f) => a + (b - a) * f;
+const ease = t => t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.pow(1 - t, 3);
+const hash = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const esc = s => String(s).replace(/[&<>]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;' }[c]));
+let REM = 16;
+const EXT = R.meta.extensao_m, POL = R.politica, LIM = R.limiares;
+
+// ---------- dados derivados (tudo sai do replay) ----------
+R.viagens.forEach(v => { let mx = 0; v.cm = v.m.map(m => (mx = Math.max(mx, m))); });
+const hora = (v, t) => { const d = new Date(v.inicio + ':00'); d.setSeconds(d.getSeconds() + Math.round(t)); return d.toTimeString().slice(0, 8); };
+const rotaAt = m => { const i = clamp(m / 10, 0, R.rota.length - 1), j = Math.min(Math.floor(i), R.rota.length - 2), f = i - j;
+  return [lerp(R.rota[j][0], R.rota[j + 1][0], f), lerp(R.rota[j][1], R.rota[j + 1][1], f)]; };
+const rumoAt = m => { const a = rotaAt(m - 20), b = rotaAt(m + 20);
+  return Math.atan2((b[0] - a[0]) * Math.cos(a[1] * Math.PI / 180), b[1] - a[1]) * 180 / Math.PI; };
+const VERTICAIS = ['buraco', 'tampao_bueiro', 'obra_concessionaria_mal_fechada'];
+const hero = R.ocorrencias.slice().sort((a, b) =>
+  (b.rotulo === 'buraco') - (a.rotulo === 'buraco') || VERTICAIS.includes(b.rotulo) - VERTICAIS.includes(a.rotulo) ||
+  b.linha.passagens_com_accel - a.linha.passagens_com_accel || b.linha.score - a.linha.score)[0];
+const HL = hero.linha;
+// Viagem do ato 1: de preferência uma em que o ônibus desviou do problema e a câmera o identificou.
+const noHero = e => e.viagem >= 0 && Math.abs(e.m - hero.m) < 40 && (e.tipo === 'impacto_vertical' || e.tipo === 'desvio_lateral');
+const notaViagem = i => (R.eventos.some(e => noHero(e) && e.viagem === i && e.tipo === 'desvio_lateral') ? 2 : 0) +
+  (R.capturas.some(c => c.viagem === i && Math.abs(c.m - hero.m) < 45 && c.deteccoes.length) ? 1 : 0);
+const ti = [...new Set(R.eventos.filter(noHero).map(e => e.viagem))].sort((a, b) => notaViagem(b) - notaViagem(a) || a - b)[0] || 0;
+const V = R.viagens[ti];
+const W0 = Math.max(0, hero.m - 340), W1 = Math.min(EXT, hero.m + 180);
+const iA = Math.max(0, V.cm.findIndex(m => m >= W0));
+let iB = V.cm.findIndex(m => m >= W1); if (iB < 0) iB = V.cm.length - 1;
+const tA = V.t[iA], tB = V.t[iB];
+const evs1 = R.eventos.filter(e => e.viagem === ti && e.t >= tA && e.t <= tB);
+const caps1 = R.capturas.filter(c => c.viagem === ti && c.t >= tA && c.t <= tB);
+const maxPv = Math.max(...R.viagens.map(v => Math.max(...v.pv)));
+const YMAX = Math.max(1.5, Math.ceil(maxPv * 1.3 / 0.5) * 0.5); // folga para o rótulo do pico
+// No ato 1 a escala segue o que esta viagem mediu no trecho (um desvio é bem menor que uma pancada).
+const YMAX1 = Math.max(1, Math.ceil(Math.max(...V.pv.slice(iA, iB + 1), ...V.pl.slice(iA, iB + 1)) * 1.6 / 0.5) * 0.5);
+const celulaDe = m => clamp(Math.floor(m / R.normal.celula_m), 0, R.normal.limite_vertical_g.length - 1);
+const limiteEm = (m, tipo) => tipo === 'desvio_lateral' && R.normal.limite_lateral_g ? R.normal.limite_lateral_g[celulaDe(m)] : R.normal.limite_vertical_g[celulaDe(m)];
+const dot = c => `<span class="dot" style="background:${c}"></span>`;
+
+// Linhas do registro do ato 1: o que esta viagem deixou gravado.
+const log1 = [];
+caps1.forEach(c => {
+  const det = c.deteccoes[0], pedido = c.motivo !== 'varredura';
+  const quem = pedido ? `<b class="tag">${dot(C.ink2)}agente</b> pediu o quadro do metro ${N(c.m)} por causa do sinal` :
+    `<b class="tag">${dot(C.s5)}câmera</b> quadro do metro ${N(c.m)}`;
+  // O quadro pedido por causa de um sinal foi tirado um instante antes dele; no registro ele vem depois do sinal.
+  const gatilho = pedido && evs1.filter(e => Math.abs(e.t - c.t) <= 4).sort((a, b) => Math.abs(a.t - c.t) - Math.abs(b.t - c.t))[0];
+  log1.push({ t:gatilho ? Math.max(c.t, gatilho.t) : c.t, k:pedido ? 1 : -1, dim:!det, html:`<time>${hora(V, c.t)}</time>${quem} → ${det ? `<b>${esc(det.nome)} ${G(det.confianca)}</b>` : 'nada'}` });
+});
+evs1.forEach(e => {
+  const txt = e.tipo === 'impacto_vertical'
+    ? `pico vertical de <b>${G(e.valor)} g</b> no metro ${N(e.m)}, a ${N(e.kmh)} km/h. Limite do trecho: ${G(limiteEm(e.m))} g → <b>evento de sinal</b>`
+    : e.tipo === 'desvio_lateral'
+    ? `desvio lateral de <b>${G(e.valor)} g</b> no metro ${N(e.m)}, a ${N(e.kmh)} km/h: o ônibus contornou algo. Limite do trecho: ${G(limiteEm(e.m, e.tipo))} g → <b>evento de sinal</b>`
+    : `<b>${TIPO[e.tipo].nome}</b> no metro ${N(e.m)} → <b>evento de sinal</b>`;
+  log1.push({ t:e.t, k:0, html:`<time>${hora(V, e.t)}</time><b class="tag">${dot(TIPO[e.tipo].cor)}sinal</b>${txt}` });
+});
+log1.sort((a, b) => a.t - b.t || a.k - b.k);
+
+// Ato 2: uma linha por viagem e as quatro notas.
+const T2 = { start:i => 0.6 + i * 0.75, dur:1.3 };
+T2.fim = T2.start(R.viagens.length - 1) + T2.dur;
+const frente = (i, T) => i < 0 ? (T >= T2.fim ? EXT : -1) : clamp((T - T2.start(i)) / T2.dur, 0, 1) * EXT;
+const log2 = R.viagens.map((v, i) => ({ t:T2.start(i) + T2.dur, html:
+  `<time>${v.inicio.slice(11)}</time><b>${v.veiculo}</b> · ${R.eventos.filter(e => e.viagem === i).length} eventos de sinal · ${R.capturas.filter(c => c.viagem === i).length} quadros analisados` }));
+R.eventos.filter(e => e.viagem < 0).forEach(e => log2.push({ t:T2.fim + 0.15, html:
+  `<time>dia</time><b class="tag">${dot(TIPO[e.tipo].cor)}sinal</b>${TIPO[e.tipo].nome} no metro ${N(e.m)}: nenhuma parada em <b>${N(e.valor)} passagens</b>` }));
+const notas = [];
+const bateram = new Set(R.eventos.filter(e => noHero(e) && e.tipo === 'impacto_vertical').map(e => e.viagem)), nBat = bateram.size;
+const nDesv = new Set(R.eventos.filter(e => noHero(e) && e.tipo === 'desvio_lateral' && !bateram.has(e.viagem)).map(e => e.viagem)).size; // só desviaram
+notas.push({ m:hero.m, g:HL.intensidade_sinal_g || 1, html:nDesv
+  ? `<b>Metro ${N(hero.m)}:</b> em ${HL.passagens_total} passagens, ${nDesv} só desviaram e ${nBat} bateram (${G(HL.intensidade_sinal_g || 0)} g). ${HL.veiculos_distintos} ônibus no mesmo ponto: é problema.`
+  : `<b>Metro ${N(hero.m)}:</b> ${HL.passagens_com_accel} de ${HL.passagens_total} passagens, ${HL.veiculos_distintos} ônibus, mediana de ${G(HL.intensidade_sinal_g || 0)} g. É problema.` });
+const falso = R.placar.alarmes_falsos.length ? R.ocorrencias.find(o => o.linha.id === R.placar.alarmes_falsos[0].id) : null;
+const lombG = R.gabarito.lombadas.find(l => !l.conhecida);
+const lombM = lombG && R.lombadas_aprendidas_m.slice().sort((a, b) => Math.abs(a - lombG.m) - Math.abs(b - lombG.m))[0];
+const lomb = lombG && lombM != null && Math.abs(lombM - lombG.m) < 60 ? (() => {
+  const tops = R.viagens.map(v => { let g = 0, k = 0; v.m.forEach((m, j) => { if (Math.abs(m - lombG.m) < 30 && v.pv[j] > g) { g = v.pv[j]; k = v.kmh[j]; } }); return { g, k }; });
+  const med = a => a.slice().sort((x, y) => x - y)[Math.floor(a.length / 2)];
+  return { m:lombG.m, g:med(tops.map(t => t.g)), kmh:med(tops.map(t => t.k)), n:R.eventos.filter(e => e.tipo === 'impacto_vertical' && Math.abs(e.m - lombG.m) < 40).length };
+})() : null;
+const refs = new Set(R.descartados.map(d => d.ref));
+const fixos = [hero.m, lomb && lomb.m, falso && falso.m].filter(x => x != null);
+const ruido = R.eventos.filter(e => refs.has(e.id) && e.tipo === 'impacto_vertical')
+  .sort((a, b) => Math.min(...fixos.map(x => Math.abs(b.m - x))) - Math.min(...fixos.map(x => Math.abs(a.m - x))))[0];
+if (ruido) notas.push({ m:ruido.m, g:ruido.valor, html:`<b>Metro ${N(ruido.m)}:</b> um pico de ${G(ruido.valor)} g, de um ônibus só. Ruído: descartado.` });
+if (lomb) notas.push({ m:lomb.m, g:lomb.g, html:`<b>Metro ${N(lomb.m)}:</b> a câmera reconheceu uma lombada. O ônibus passa a ${N(lomb.kmh)} km/h (mínimo ${N(LIM.velocidade_min_kmh)}): ${lomb.n ? lomb.n + ' evento(s)' : 'nenhum evento'}.` });
+if (falso) notas.push({ m:falso.m, g:falso.linha.intensidade_sinal_g || 0.6, html:`<b>Metro ${N(falso.m)}:</b> ${falso.linha.passagens_com_accel} picos e ${falso.linha.passagens_com_camera} quadro com ${G(falso.linha.confianca_visao || 0)}. Evidência fraca: passa com score baixo.` });
+notas.sort((a, b) => a.m - b.m);
+notas.forEach((n, i) => { n.t = T2.fim + 0.6 + i * 1.0; });
+const DUR2 = T2.fim + 0.6 + notas.length * 1.0 + 0.8;
+
+// ---------- cena ----------
+$('#meta').innerHTML = `Linha ${esc(R.meta.linha)} · ${esc(R.meta.nome_linha)} · ${R.meta.viagens} viagens em ${R.meta.dia.split('-').reverse().join('/')}<br>` +
+  `replay de uma execução do pipeline ${esc(R.meta.versao_pipeline)} · visão: ${esc(R.meta.detector_visao)}`;
+const cvChart = $('#chart'), cvCam = $('#cam'), cvOv = $('#ov');
+function prep(cv) {
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  const W = Math.round(w * dpr), H = Math.round(h * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+const font = (ctx, size, weight) => { ctx.font = `${weight || 400} ${size * REM}px system-ui, -apple-system, "Segoe UI", sans-serif`; };
+
+// ---------- mapa ----------
+let map = null, mapReady = false;
+const bb = R.rota.reduce((b, p) => ({ x0:Math.min(b.x0, p[0]), x1:Math.max(b.x1, p[0]), y0:Math.min(b.y0, p[1]), y1:Math.max(b.y1, p[1]) }),
+  { x0:180, x1:-180, y0:90, y1:-90 });
+function loadMap() {
+  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css';
+  document.head.appendChild(css);
+  const s = document.createElement('script'); s.src = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js';
+  s.onload = () => {
+    try {
+      const key = window.MAPTILER_KEY;
+      // Com chave: MapTiler. Sem chave: OpenFreeMap (dados do OpenStreetMap), que não pede cadastro.
+      const style = key ? `https://api.maptiler.com/maps/streets-v2-dark/style.json?key=${key}` : 'https://tiles.openfreemap.org/styles/dark';
+      map = new maplibregl.Map({ container:'map', style, center:rotaAt(hero.m), zoom:14, attributionControl:{ compact:true } });
+      map.on('load', () => { mapReady = true; cur.camera(true);
+        const a = document.querySelector('.maplibregl-ctrl-attrib'); if (a) a.classList.remove('maplibregl-compact-show'); });
+    } catch (e) { map = null; }
+  };
+  document.head.appendChild(s);
+}
+// A rota é mais comprida no sentido norte-sul e o painel é largo: na visão geral o mapa gira 90°
+// para a rota correr da esquerda (início) para a direita, como o eixo do gráfico.
+const GIRO = (bb.y1 - bb.y0) > (bb.x1 - bb.x0) * Math.cos(bb.y0 * Math.PI / 180) ? (R.rota[0][1] > R.rota[R.rota.length - 1][1] ? 90 : -90) : 0;
+let foco = null; // sem mapa base (sem internet), o ato 1 enquadra o ônibus: { lon, lat, largura_m }
+function project(lon, lat, w, h) {
+  if (map && mapReady) { const p = map.project([lon, lat]); return [p.x, p.y]; }
+  const pad = 3 * REM, kx = Math.cos((bb.y0 + bb.y1) / 2 * Math.PI / 180);
+  if (foco) { const s = w / (foco.largura_m / 111320); return [w / 2 + (lon - foco.lon) * kx * s, h * 0.55 - (lat - foco.lat) * s]; }
+  const dx = (lon - (bb.x0 + bb.x1) / 2) * kx, dy = lat - (bb.y0 + bb.y1) / 2, Wd = (bb.x1 - bb.x0) * kx, Hd = bb.y1 - bb.y0;
+  if (GIRO) { const s = Math.min((w - 2 * pad) / Hd, (h - 2 * pad) / Wd), k = GIRO > 0 ? 1 : -1; return [w / 2 - k * dy * s, h / 2 - k * dx * s]; }
+  const s = Math.min((w - 2 * pad) / Wd, (h - 2 * pad) / Hd);
+  return [w / 2 + dx * s, h / 2 - dy * s];
+}
+function visaoGeral(instant) {
+  foco = null;
+  if (!(map && mapReady)) return;
+  map.fitBounds([[bb.x0, bb.y0], [bb.x1, bb.y1]], { padding:{ top:3 * REM, bottom:5 * REM, left:3 * REM, right:3 * REM }, pitch:0, bearing:GIRO, duration:instant ? 0 : 1400 });
+}
+function drawRota(ctx, w, h, de, ate) {
+  ctx.beginPath();
+  for (let m = Math.max(0, de); m <= Math.min(EXT, ate); m += 10) { const p = rotaAt(m), q = project(p[0], p[1], w, h); m === Math.max(0, de) ? ctx.moveTo(q[0], q[1]) : ctx.lineTo(q[0], q[1]); }
+}
+function ponto(ctx, x, y, r, cor, alpha) {
+  ctx.globalAlpha = alpha == null ? 1 : alpha;
+  ctx.beginPath(); ctx.arc(x, y, r + 1.5, 0, 7); ctx.fillStyle = C.page; ctx.fill();
+  ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = cor; ctx.fill(); ctx.globalAlpha = 1;
+}
+
+// ---------- câmera (desenho do mundo simulado, visto do para-brisa) ----------
+function drawPOV(ctx, w, h, m, kmh, caixa) {
+  const hz = h * 0.4, S = d => 1 / (1 + d / 7), Y = d => hz + (h - hz) * S(d), cx = w / 2;
+  let g = ctx.createLinearGradient(0, 0, 0, hz); g.addColorStop(0, '#1b2230'); g.addColorStop(1, '#4b5566');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, hz);
+  ctx.fillStyle = '#22261f'; ctx.fillRect(0, hz, w, h - hz);
+  const quad = (d0, d1, a0, a1, cor) => { // faixa entre duas distâncias, de a0 a a1 (em larguras de pista)
+    const s0 = S(Math.max(d0, 0)), s1 = S(d1);
+    ctx.beginPath(); ctx.moveTo(cx + a0 * s0 * w, Y(Math.max(d0, 0))); ctx.lineTo(cx + a1 * s0 * w, Y(Math.max(d0, 0)));
+    ctx.lineTo(cx + a1 * s1 * w, Y(d1)); ctx.lineTo(cx + a0 * s1 * w, Y(d1)); ctx.closePath(); ctx.fillStyle = cor; ctx.fill();
+  };
+  quad(0, 400, -1.0, 1.0, '#3a3b36');      // calçadas
+  quad(0, 400, -0.64, 0.64, '#2a2a2c');    // pista
+  quad(0, 400, -0.655, -0.64, '#55554e'); quad(0, 400, 0.64, 0.655, '#55554e');
+  // prédios dos dois lados (dão a sensação de movimento)
+  for (let k = Math.floor(m / 16) + 7; k >= Math.floor(m / 16); k--) {
+    const d0 = Math.max(k * 16 - m, 0.05), d1 = k * 16 + 13 - m; if (d1 <= 0.2) continue;
+    [-1, 1].forEach(lado => {
+      const H = h * (0.55 + hash(k * 2 + (lado > 0 ? 1 : 0)) * 1.0), s0 = S(d0), s1 = S(d1), a = 1.0 * lado;
+      ctx.beginPath(); ctx.moveTo(cx + a * s1 * w, Y(d1)); ctx.lineTo(cx + a * s0 * w, Y(d0));
+      ctx.lineTo(cx + a * s0 * w, Y(d0) - s0 * H); ctx.lineTo(cx + a * s1 * w, Y(d1) - s1 * H); ctx.closePath();
+      const v = 26 + Math.round(hash(k * 7 + lado) * 14); ctx.fillStyle = `rgb(${v},${v + 3},${v + 9})`; ctx.fill();
+    });
+  }
+  for (let d = 8 - (m % 8); d < 110; d += 8) quad(d, d + 3, -0.012, 0.012, 'rgba(214,190,96,.75)');
+  // objetos do mundo, do mais longe para o mais perto
+  const objs = [];
+  R.gabarito.problemas.forEach(p => objs.push({ r:p.rotulo, d:p.m - m, ext:p.extensao_m || 0 }));
+  R.gabarito.lombadas.forEach(l => objs.push({ r:'lombada', d:l.m - m, ext:0 }));
+  R.gabarito.semaforos.forEach(s => objs.push({ r:s.apagado ? 'semaforo_apagado' : 'semaforo', d:s.m - m, ext:0 }));
+  objs.filter(o => o.d + o.ext > 0.6 && o.d < 75).sort((a, b) => b.d - a.d).forEach(o => {
+    const d = Math.max(o.d, 0.6), s = S(d), y = Y(d); let box = null;
+    const el = (x, yy, rx, ry, cor) => { ctx.beginPath(); ctx.ellipse(x, yy, rx, ry, 0, 0, 7); ctx.fillStyle = cor; ctx.fill(); };
+    if (o.r === 'buraco') {
+      const x = cx + 0.24 * s * w, rx = 0.17 * s * w, ry = rx * 0.34;
+      el(x, y, rx * 1.12, ry * 1.2, '#3c3c3d'); el(x, y, rx, ry, '#0a0a0b'); el(x - rx * 0.2, y + ry * 0.25, rx * 0.5, ry * 0.4, '#141416');
+      box = [x - rx * 1.2, y - ry * 1.6, x + rx * 1.2, y + ry * 1.6];
+    } else if (o.r === 'tampao_bueiro') {
+      const x = cx - 0.2 * s * w, rx = 0.11 * s * w, ry = rx * 0.36;
+      el(x, y, rx * 1.15, ry * 1.2, '#57575a'); el(x, y + ry * 0.2, rx, ry, '#101011'); box = [x - rx * 1.3, y - ry * 1.7, x + rx * 1.3, y + ry * 1.8];
+    } else if (o.r === 'obra_concessionaria_mal_fechada') {
+      quad(d, d + 3.5, 0.05, 0.5, '#5b4733'); quad(d + 0.4, d + 3, 0.1, 0.45, '#6b5540');
+      const x = cx + 0.52 * s * w, c = 0.09 * s * w;
+      ctx.beginPath(); ctx.moveTo(x, y - c * 2.4); ctx.lineTo(x - c * 0.7, y); ctx.lineTo(x + c * 0.7, y); ctx.closePath(); ctx.fillStyle = '#e8702a'; ctx.fill();
+      box = [cx + 0.03 * s * w, Y(d + 3.5) - c, x + c, y + c * 0.4];
+    } else if (o.r === 'lombada') {
+      for (let i = 0; i < 12; i++) quad(d, d + 1.3, -0.64 + i * 0.1067, -0.64 + (i + 1) * 0.1067, i % 2 ? '#1d1d1e' : '#d9b521');
+    } else if (o.r === 'lixo_na_via') {
+      const r = 0.07 * s * w; [[0.46, 0], [0.56, 0.5], [0.38, 0.4], [0.5, -0.6]].forEach(([a, k], i) => el(cx + a * s * w, y - r * (0.6 + k * 0.3), r * (0.9 + (i % 2) * 0.3), r, i % 2 ? '#12161d' : '#1b2233'));
+      box = [cx + 0.28 * s * w, y - r * 2.2, cx + 0.68 * s * w, y + r * 0.6];
+    } else if (o.r === 'fio_caido') {
+      ctx.beginPath(); ctx.moveTo(cx - 1.0 * s * w, y - 1.5 * s * h); ctx.quadraticCurveTo(cx - 0.3 * s * w, y + 0.1 * s * h, cx + 0.2 * s * w, y);
+      ctx.strokeStyle = '#0c0c0c'; ctx.lineWidth = Math.max(1.5, 6 * s); ctx.stroke();
+      box = [cx - 0.75 * s * w, y - 0.75 * s * h, cx + 0.28 * s * w, y + 0.08 * s * h];
+    } else if (o.r === 'alagamento') {
+      quad(o.d, o.d + o.ext, -0.66, 0.66, 'rgba(78,128,170,.62)'); quad(o.d + 2, o.d + o.ext * 0.6, -0.3, 0.2, 'rgba(160,195,225,.18)');
+      box = [cx - 0.5 * s * w, Y(Math.min(o.d + o.ext, d + 40)), cx + 0.5 * s * w, Math.min(y, h * 0.93)];
+    } else if (o.r === 'arvore_caida') {
+      ctx.beginPath(); ctx.moveTo(cx - 0.75 * s * w, y - 0.05 * s * h); ctx.lineTo(cx + 0.15 * s * w, y - 0.02 * s * h);
+      ctx.strokeStyle = '#4a3423'; ctx.lineWidth = Math.max(2, 0.07 * s * w); ctx.lineCap = 'round'; ctx.stroke();
+      const r = 0.22 * s * w; el(cx - 0.55 * s * w, y - r * 0.7, r * 1.3, r, '#27482a'); el(cx - 0.25 * s * w, y - r * 0.5, r, r * 0.8, '#30582f');
+      box = [cx - 0.9 * s * w, y - r * 1.8, cx + 0.22 * s * w, y + r * 0.3];
+    } else {
+      const x = cx + 0.74 * s * w, H = 1.15 * s * h, bw = 0.05 * s * w;
+      ctx.fillStyle = '#18181a'; ctx.fillRect(x - bw * 0.15, y - H, bw * 0.3, H); ctx.fillRect(x - bw, y - H, bw * 2, bw * 5.2);
+      ['#3a1717', '#3a3317', o.r === 'semaforo' ? '#2ee06a' : '#173a20'].forEach((c, i) => el(x, y - H + bw * (0.9 + i * 1.7), bw * 0.62, bw * 0.62, c));
+      if (o.r === 'semaforo_apagado') box = [x - bw * 1.6, y - H - bw * 0.6, x + bw * 1.6, y - H + bw * 5.8];
+    }
+    const c = caixa && box && caixa[o.r];
+    if (c && o.d > 1 && o.d < 45) {
+      const [x0, y0, x1, y1] = box; ctx.strokeStyle = C.s5; ctx.lineWidth = 2; ctx.strokeRect(x0, y0, x1 - x0, y1 - y0);
+      font(ctx, 0.78, 600); const txt = `${c.nome} ${G(c.confianca)}`, tw = ctx.measureText(txt).width + 0.7 * REM;
+      const ty = Math.max(y0 - 1.3 * REM, 2.4 * REM); ctx.fillStyle = C.s5; ctx.fillRect(x0 - 1, ty, tw, 1.3 * REM);
+      ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillText(txt, x0 + 0.3 * REM, ty + 0.68 * REM);
+    }
+  });
+  g = ctx.createLinearGradient(0, h * 0.88, 0, h); g.addColorStop(0, 'rgba(8,8,9,0)'); g.addColorStop(1, 'rgba(8,8,9,.95)');
+  ctx.fillStyle = g; ctx.fillRect(0, h * 0.88, w, h * 0.12);
+  hudCam(ctx, w, 'DESENHO DO MUNDO SIMULADO', kmh, m);
+}
+function hudCam(ctx, w, rotulo, kmh, m) {
+  ctx.textBaseline = 'middle'; font(ctx, 0.72, 600);
+  ctx.fillStyle = 'rgba(13,13,13,.68)'; ctx.fillRect(0, 0, w, 1.7 * REM);
+  ctx.fillStyle = '#e04545'; ctx.beginPath(); ctx.arc(0.9 * REM, 0.85 * REM, 0.25 * REM, 0, 7); ctx.fill();
+  ctx.fillStyle = C.ink; ctx.textAlign = 'left'; ctx.fillText(rotulo, 1.5 * REM, 0.88 * REM);
+  ctx.textAlign = 'right'; font(ctx, 0.78, 400); ctx.fillText(`${N(kmh)} km/h · metro ${N(m)}`, w - 0.8 * REM, 0.88 * REM);
+}
+// Banco de quadros (imagens geradas por IA, com os nomes do manifesto do backend). Sem os arquivos, vale o desenho.
+const IMG = {};
+(R.imagens || []).forEach(nome => { const im = new Image(); im.onload = () => { IMG[nome] = im; }; im.src = 'quadros/' + nome; });
+// Caixa de identificação: abre sobre o problema quando o detector diz que viu aquele rótulo no quadro.
+// A posição vem da anotação do banco (quadros/caixas.js); o rótulo e a confiança vêm do detector.
+const CX = window.CAIXAS || {};
+function caixaIA(ctx, im, w, h, cx, texto, t) {
+  const p = ease((t - 0.12) / 0.45); if (p <= 0) return;
+  const s = Math.max(w / im.naturalWidth, h / im.naturalHeight), dw = im.naturalWidth * s, dh = im.naturalHeight * s, ox = (w - dw) / 2, oy = (h - dh) / 2;
+  const X0 = ox + cx[0] * dw, Y0 = oy + cx[1] * dh, X1 = ox + cx[2] * dw, Y1 = oy + cx[3] * dh;
+  const k = 1 + (1 - p) * 0.9, bw = (X1 - X0) * k, bh = (Y1 - Y0) * k, x = (X0 + X1) / 2 - bw / 2, y = (Y0 + Y1) / 2 - bh / 2;
+  ctx.save();
+  ctx.fillStyle = `rgba(0,0,0,${0.34 * p})`; ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.rect(x, y, bw, bh); ctx.fill('evenodd');
+  ctx.strokeStyle = C.s5; ctx.globalAlpha = 0.6 * p; ctx.lineWidth = 1.5; ctx.strokeRect(x, y, bw, bh);
+  ctx.globalAlpha = p; ctx.lineWidth = 3.5; ctx.lineCap = 'square'; const L = Math.max(8, Math.min(bw, bh) * 0.3);
+  [[x, y, 1, 1], [x + bw, y, -1, 1], [x, y + bh, 1, -1], [x + bw, y + bh, -1, -1]].forEach(([px, py, sx, sy]) => {
+    ctx.beginPath(); ctx.moveTo(px + sx * L, py); ctx.lineTo(px, py); ctx.lineTo(px, py + sy * L); ctx.stroke(); });
+  const q = clamp((t - 0.5) / 0.35, 0, 1);
+  if (q > 0) { font(ctx, 0.95, 650); const tw = ctx.measureText(texto).width + 1.1 * REM, th = 1.6 * REM;
+    const ty = y - th - 5 > 1.9 * REM ? y - th - 5 : y + bh + 5, tx = clamp(x - 1.75, 4, w - tw - 4);
+    ctx.globalAlpha = 1; ctx.fillStyle = C.s5; ctx.fillRect(tx, ty, tw * ease(q * 1.5), th);
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(texto.slice(0, Math.ceil(texto.length * q)), tx + 0.55 * REM, ty + th / 2 + 1); }
+  ctx.restore();
+}
+function cobrir(ctx, im, w, h, alpha) { const s = Math.max(w / im.naturalWidth, h / im.naturalHeight), dw = im.naturalWidth * s, dh = im.naturalHeight * s;
+  ctx.globalAlpha = alpha; ctx.drawImage(im, (w - dw) / 2, (h - dh) / 2, dw, dh); ctx.globalAlpha = 1; }
+
+// ---------- atos ----------
+const logEl = $('#log');
+function setLog(lines) { // só acrescenta as linhas novas, para as antigas não piscarem
+  if (logEl.dataset.key === '') { logEl.innerHTML = ''; logEl.dataset.key = 'ok'; }
+  if (lines.length < logEl.children.length) logEl.innerHTML = '';
+  for (let i = logEl.children.length; i < lines.length; i++) logEl.insertAdjacentHTML('beforeend', `<li class="${lines[i].dim ? 'dim' : ''}">${lines[i].html}</li>`);
+}
+const Act1 = {
+  titulo:'<b>Ato 1 · Uma passagem.</b> O ônibus anda; a câmera e o acelerômetro registram.',
+  enter() { this.simT = tA; this.hold = 1; this.done = false; this.brg = rumoAt(V.cm[iA]); this.flash = -9; this.ncap = 0; this.qk = null; this.qant = null; this.qem = 0; this.kh = null;
+    $('#camtitle').innerHTML = 'Câmera frontal <small>1 quadro a cada 20 m; borda rosa = quadro analisado; a caixa abre quando o agente identifica algo</small>';
+    $('#charttitle').innerHTML = `Acelerômetro <small>${V.veiculo}, viagem das ${V.inicio.slice(11)}</small>`;
+    $('#chartlegend').innerHTML = `<span class="key"><span class="line"></span>pico vertical (solavanco)</span><span class="key"><span class="line" style="border-color:var(--s2)"></span>pico lateral (desvio)</span><span class="key"><span class="dash"></span>limites do trecho</span><span class="key"><span class="dia"></span>quadro analisado (cheio = viu algo)</span>`;
+    $('#agenttitle').textContent = 'O que fica registrado';
+    $('#mapcap').innerHTML = `Rota real da linha ${esc(R.meta.linha)} (GTFS da SMTR) · ônibus ${V.veiculo}`;
+    logEl.dataset.key = ''; this.camera(true); },
+  estado() { const i = clamp(this.simT - V.t[0], 0, V.cm.length - 1), j = Math.min(Math.floor(i), V.cm.length - 2), f = i - j;
+    return { m:lerp(V.cm[j], V.cm[j + 1], f), kmh:lerp(V.kmh[j], V.kmh[j + 1], f), pv:lerp(V.pv[j], V.pv[j + 1], f), pl:lerp(V.pl[j], V.pl[j + 1], f), j }; },
+  update(dt) {
+    if (this.hold > 0) { this.hold -= dt; return; }
+    if (this.simT >= tB) { this.done = true; return; }
+    const perto = evs1.some(e => Math.abs(e.t - this.simT) < 2.2);
+    this.simT = Math.min(tB, this.simT + dt * (perto ? 1.1 : 5));
+    // Quadro em que o agente identificou algo: segura um instante para a caixa abrir e dar tempo de ler.
+    let k = 0; while (k + 1 < V.q_t.length && V.q_t[k + 1] <= this.simT) k++;
+    if (k !== this.kh) { this.kh = k; const c = V.q_img && IMG[R.imagens[V.q_img[k]]] && caps1.find(c => c.t === V.q_t[k]); if (c && c.deteccoes.length) this.hold = 1.3; }
+    const b = rumoAt(this.estado().m); let d = ((b - this.brg + 540) % 360) - 180; this.brg += d * (1 - Math.exp(-dt * 3));
+  },
+  finish() { this.simT = tB; this.hold = 0; this.done = true; this.brg = rumoAt(V.cm[iB]); },
+  camera() { const s = this.estado(), c = rotaAt(s.m); foco = { lon:c[0], lat:c[1], largura_m:900 };
+    if (map && mapReady) { map.jumpTo({ center:rotaAt(s.m), zoom:16.4, pitch:52, bearing:this.brg, padding:{ top:cvOv.clientHeight * 0.3, bottom:0, left:0, right:0 } }); } },
+  fim() { const ne = evs1.length, det = caps1.filter(c => c.deteccoes.length);
+    return `Uma passagem deixa evidência: <b>${ne} evento de sinal</b> e <b>${det.length} quadro com ${det.length ? esc(det[0].deteccoes[0].nome) : 'detecção'}</b>. Ainda não é uma ocorrência: a decisão é no fim do dia.`; },
+  draw(now) {
+    const s = this.estado(), vistos = caps1.filter(c => c.t <= this.simT), evs = evs1.filter(e => e.t <= this.simT);
+    if (vistos.length !== this.ncap) { this.ncap = vistos.length; this.flash = now; }
+    this.camera();
+    { // mapa
+      const { ctx, w, h } = prep(cvOv);
+      drawRota(ctx, w, h, s.m - 500, s.m + 700); ctx.strokeStyle = 'rgba(240,239,236,.16)'; ctx.lineWidth = 9; ctx.lineJoin = 'round'; ctx.stroke();
+      ctx.strokeStyle = 'rgba(240,239,236,.6)'; ctx.lineWidth = 2; ctx.stroke();
+      drawRota(ctx, w, h, V.cm[iA], s.m); ctx.strokeStyle = C.s1; ctx.lineWidth = 4; ctx.stroke();
+      vistos.forEach(c => { const p = project(c.lon, c.lat, w, h), r = 0.3 * REM; ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(Math.PI / 4);
+        ctx.fillStyle = C.page; ctx.fillRect(-r - 1.5, -r - 1.5, 2 * r + 3, 2 * r + 3);
+        if (c.deteccoes.length) { ctx.fillStyle = C.s5; ctx.fillRect(-r, -r, 2 * r, 2 * r); } else { ctx.strokeStyle = C.s5; ctx.lineWidth = 1.5; ctx.strokeRect(-r + 1, -r + 1, 2 * r - 2, 2 * r - 2); }
+        ctx.restore(); });
+      evs.forEach(e => { const p = project(e.lon, e.lat, w, h), k = (now * 0.8) % 1;
+        ctx.beginPath(); ctx.arc(p[0], p[1], (0.6 + k * 2.2) * REM, 0, 7); ctx.strokeStyle = TIPO[e.tipo].cor; ctx.globalAlpha = 1 - k; ctx.lineWidth = 2; ctx.stroke(); ctx.globalAlpha = 1;
+        ponto(ctx, p[0], p[1], 0.5 * REM, TIPO[e.tipo].cor);
+        font(ctx, 0.85, 650); ctx.fillStyle = C.ink; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.strokeStyle = C.page; ctx.lineWidth = 4; const t = e.tipo === 'impacto_vertical' ? `${G(e.valor)} g` : e.tipo === 'desvio_lateral' ? `desvio · ${G(e.valor)} g` : TIPO[e.tipo].nome;
+        ctx.strokeText(t, p[0] + 0.9 * REM, p[1]); ctx.fillText(t, p[0] + 0.9 * REM, p[1]); });
+      const b = rotaAt(s.m), p = project(b[0], b[1], w, h);
+      ponto(ctx, p[0], p[1], 0.62 * REM, C.ink); ctx.beginPath(); ctx.arc(p[0], p[1], 0.3 * REM, 0, 7); ctx.fillStyle = C.s1; ctx.fill();
+    }
+    { // câmera
+      const { ctx, w, h } = prep(cvCam), caixa = {};
+      vistos.forEach(c => c.deteccoes.forEach(d => { caixa[d.rotulo] = d; }));
+      let k = 0; while (k + 1 < V.q_t.length && V.q_t[k + 1] <= this.simT) k++;
+      const foto = V.q_img && IMG[R.imagens[V.q_img[k]]];
+      if (foto) { // o quadro que a câmera "tirou" neste ponto (1 a cada 20 m)
+        if (k !== this.qk) { this.qant = this.qk; this.qk = k; this.qem = now; }
+        const ant = this.qant != null && IMG[R.imagens[V.q_img[this.qant]]], a = clamp((now - this.qem) / 0.15, 0, 1);
+        ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
+        if (ant && a < 1) cobrir(ctx, ant, w, h, 1);
+        cobrir(ctx, foto, w, h, a);
+        hudCam(ctx, w, `QUADRO ${k + 1} · IMAGEM GERADA POR IA`, s.kmh, s.m);
+        const capK = caps1.find(c => c.t === V.q_t[k]), det = capK && capK.deteccoes[0], an = det && CX[R.imagens[V.q_img[k]]];
+        if (an && an.rotulo === det.rotulo) caixaIA(ctx, foto, w, h, an.caixa, `${det.nome} ${G(det.confianca)}`, now - this.qem);
+        if (capK) { ctx.strokeStyle = C.s5; ctx.lineWidth = 5; ctx.strokeRect(2.5, 2.5, w - 5, h - 5); }
+      } else drawPOV(ctx, w, h, s.m, s.kmh, caixa);
+      const ult = vistos[vistos.length - 1];
+      if (ult) { const det = ult.deteccoes[0], txt = `Quadro analisado · metro ${N(ult.m)} · ${det ? det.nome + ' ' + G(det.confianca) : 'nada'}`;
+        font(ctx, 0.82, 600); const tw = ctx.measureText(txt).width + 1.6 * REM; ctx.fillStyle = 'rgba(13,13,13,.82)'; ctx.fillRect(0.6 * REM, h - 2.3 * REM, tw, 1.7 * REM);
+        ctx.fillStyle = det ? C.s5 : C.muted; ctx.fillRect(0.6 * REM, h - 2.3 * REM, 0.3 * REM, 1.7 * REM);
+        ctx.fillStyle = C.ink; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(txt, 1.3 * REM, h - 1.42 * REM); }
+      const fl = 1 - (now - this.flash) / 0.4; if (fl > 0) { ctx.strokeStyle = `rgba(255,255,255,${fl})`; ctx.lineWidth = 6; ctx.strokeRect(3, 3, w - 6, h - 6); }
+    }
+    { // gráfico
+      const { ctx, w, h } = prep(cvChart), L = 3.4 * REM, Rr = 1.2 * REM, T = 1.3 * REM, B = 2 * REM;
+      const x = m => L + (m - W0) / (W1 - W0) * (w - L - Rr), y = g => h - B - (g / YMAX1) * (h - T - B);
+      eixos(ctx, w, h, L, Rr, T, B, x, y, W0, W1, 100, m => `${N(m)} m`, YMAX1);
+      faixaNormal(ctx, x, y, W0, W1, true);
+      if (R.normal.limite_lateral_g) { // limite do eixo lateral, na cor da série
+        ctx.beginPath(); for (let c = Math.floor(W0 / 20); c * 20 < W1; c++) { const g = R.normal.limite_lateral_g[celulaDe(c * 20)], xa = x(Math.max(W0, c * 20)), xb = x(Math.min(W1, c * 20 + 20)); ctx.moveTo(xa, y(g)); ctx.lineTo(xb, y(g)); }
+        ctx.setLineDash([4, 4]); ctx.strokeStyle = C.s2; ctx.globalAlpha = 0.8; ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+        font(ctx, 0.76); ctx.fillStyle = C.ink2; ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillText(`limite lateral (mínimo ${G(LIM.desvio_min_g)} g)`, x(W1) - 0.4 * REM, y(limiteEm(W1 - 1, 'desvio_lateral')) + 0.3 * REM); }
+      [['pl', C.s2], ['pv', C.s1]].forEach(([k, cor]) => {
+        ctx.beginPath(); for (let j = iA; j <= s.j; j++) { j === iA ? ctx.moveTo(x(V.cm[j]), y(V[k][j])) : ctx.lineTo(x(V.cm[j]), y(V[k][j])); }
+        ctx.lineTo(x(s.m), y(s[k])); ctx.strokeStyle = cor; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.stroke(); });
+      ctx.beginPath(); ctx.moveTo(x(s.m), T); ctx.lineTo(x(s.m), h - B); ctx.strokeStyle = C.axis; ctx.lineWidth = 1; ctx.stroke();
+      ponto(ctx, x(s.m), y(s.pl), 0.28 * REM, C.s2); ponto(ctx, x(s.m), y(s.pv), 0.28 * REM, C.s1);
+      vistos.forEach(c => { const r = 0.3 * REM; ctx.save(); ctx.translate(x(c.m), h - B); ctx.rotate(Math.PI / 4);
+        if (c.deteccoes.length) { ctx.fillStyle = C.s5; ctx.fillRect(-r, -r, 2 * r, 2 * r); } else { ctx.strokeStyle = C.s5; ctx.lineWidth = 1.2; ctx.strokeRect(-r + 1, -r + 1, 2 * r - 2, 2 * r - 2); }
+        ctx.restore(); });
+      evs.filter(e => e.tipo === 'impacto_vertical' || e.tipo === 'desvio_lateral').forEach(e => { const px = x(e.m), py = y(e.valor), k = (now * 0.8) % 1, cor = TIPO[e.tipo].cor;
+        ctx.beginPath(); ctx.arc(px, py, (0.5 + k * 1.4) * REM, 0, 7); ctx.strokeStyle = cor; ctx.globalAlpha = 1 - k; ctx.lineWidth = 2; ctx.stroke(); ctx.globalAlpha = 1;
+        ponto(ctx, px, py, 0.42 * REM, cor);
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; font(ctx, 1.15, 650); ctx.fillStyle = C.ink; ctx.fillText(`${G(e.valor)} g`, px, py - 2.5 * REM);
+        font(ctx, 0.8); ctx.fillStyle = C.ink2; ctx.fillText(`${TIPO[e.tipo].nome} · ${G(e.valor / limiteEm(e.m, e.tipo))}× o limite do trecho`, px, py - 1.35 * REM); });
+    }
+    setLog(log1.filter(l => l.t <= this.simT));
+  },
+};
+function eixos(ctx, w, h, L, Rr, T, B, x, y, m0, m1, passo, rot, ymax) {
+  ymax = ymax || YMAX; const dg = ymax <= 1 ? 0.25 : 0.5;
+  ctx.lineWidth = 1; font(ctx, 0.72); ctx.textBaseline = 'middle';
+  for (let g = 0; g <= ymax + 1e-6; g += dg) { ctx.beginPath(); ctx.moveTo(L, y(g)); ctx.lineTo(w - Rr, y(g)); ctx.strokeStyle = g ? C.grid : C.axis; ctx.stroke();
+    const txt = G(g).replace(/0$/, '').replace(/,$/, ',0');
+    ctx.fillStyle = C.muted; ctx.textAlign = 'right'; ctx.fillText(Math.abs(g - ymax) < 1e-6 ? `${txt} g` : txt, L - 0.5 * REM, y(g)); }
+  ctx.textAlign = 'center';
+  for (let m = Math.ceil(m0 / passo) * passo; m <= m1; m += passo) { ctx.beginPath(); ctx.moveTo(x(m), h - B); ctx.lineTo(x(m), h - B + 0.3 * REM); ctx.strokeStyle = C.axis; ctx.stroke();
+    ctx.fillStyle = C.muted; ctx.fillText(rot(m), x(m), h - 0.7 * REM); }
+}
+function faixaNormal(ctx, x, y, m0, m1, rotulo) {
+  const cel = R.normal.celula_m, c0 = Math.floor(m0 / cel), c1 = Math.min(Math.ceil(m1 / cel), R.normal.limite_vertical_g.length);
+  ctx.beginPath(); ctx.moveTo(x(Math.max(m0, c0 * cel)), y(0));
+  for (let c = c0; c < c1; c++) { const g = R.normal.limite_vertical_g[c]; ctx.lineTo(x(Math.max(m0, c * cel)), y(g)); ctx.lineTo(x(Math.min(m1, (c + 1) * cel)), y(g)); }
+  ctx.lineTo(x(Math.min(m1, c1 * cel)), y(0)); ctx.closePath(); ctx.fillStyle = 'rgba(240,239,236,.05)'; ctx.fill();
+  ctx.beginPath();
+  for (let c = c0; c < c1; c++) { const g = R.normal.limite_vertical_g[c], xa = x(Math.max(m0, c * cel)), xb = x(Math.min(m1, (c + 1) * cel)); c === c0 ? ctx.moveTo(xa, y(g)) : ctx.lineTo(xa, y(g)); ctx.lineTo(xb, y(g)); }
+  ctx.setLineDash([4, 4]); ctx.strokeStyle = C.muted; ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]);
+  if (rotulo) { font(ctx, 0.76); ctx.fillStyle = C.ink2; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+    ctx.fillText(`limite vertical: ${G(LIM.fator_sobre_normal).replace(',50', ',5')}× o normal do trecho (mínimo ${G(LIM.impacto_min_g)} g). Abaixo dele é o chão de sempre.`, x(m0) + 0.5 * REM, y(R.normal.limite_vertical_g[c0]) - 0.35 * REM); }
+}
+
+const FAIXAS = ['desvio_lateral', 'lentidao_anomala', 'semaforo_sem_parada'];
+const Act2 = {
+  titulo:`<b>Ato 2 · O dia inteiro.</b> ${R.meta.viagens} viagens de ${new Set(R.viagens.map(v => v.veiculo)).size} ônibus sobre o mesmo trecho.`,
+  enter() { this.T = 0; this.done = false;
+    $('#camtitle').innerHTML = `Onde a câmera olhou <small>${N(R.meta.quadros_analisados)} de ${N(R.meta.quadros_total)} quadros</small>`;
+    $('#charttitle').innerHTML = 'Acelerômetro, todas as viagens sobrepostas <small id="trip2"></small>';
+    $('#chartlegend').innerHTML = Object.entries(TIPO).filter(([k]) => R.eventos.some(e => e.tipo === k)).map(([, t]) => `<span class="key">${dot(t.cor)}${t.nome}</span>`).join('') + '<span class="key"><span class="dash"></span>limite do trecho</span>';
+    $('#agenttitle').textContent = 'O dia, viagem a viagem';
+    $('#mapcap').innerHTML = 'Cada ponto é um evento de sinal. O que se repete no mesmo lugar aparece empilhado.' + (GIRO ? ' <span style="color:var(--muted)">Mapa girado: norte à esquerda.</span>' : '');
+    $('#notes').innerHTML = notas.map((n, i) => `<li><span class="num">${i + 1}</span><span>${n.html}</span></li>`).join('');
+    logEl.dataset.key = ''; visaoGeral(); },
+  update(dt) { this.T += dt; if (this.T >= DUR2) { this.T = DUR2; this.done = true; } },
+  finish() { this.T = DUR2; this.done = true; },
+  camera(instant) { visaoGeral(instant); },
+  fim() { return 'O que se repete no mesmo metro, em ônibus diferentes, é problema. O que aparece uma vez é ruído.'; },
+  draw() {
+    const T = this.T, vis = e => frente(e.viagem, T) >= e.m;
+    const atual = R.viagens.findIndex((v, i) => T >= T2.start(i) && T < T2.start(i) + T2.dur + 0.1);
+    const feitas = R.viagens.filter((v, i) => T >= T2.start(i)).length;
+    const el = $('#trip2'); if (el) el.textContent = feitas ? `viagem ${feitas} de ${R.viagens.length}` + (atual >= 0 ? ` · ${R.viagens[atual].veiculo} · ${R.viagens[atual].inicio.slice(11)}` : '') : '';
+    { const { ctx, w, h } = prep(cvOv);
+      drawRota(ctx, w, h, 0, EXT); ctx.strokeStyle = 'rgba(240,239,236,.14)'; ctx.lineWidth = 7; ctx.lineJoin = 'round'; ctx.stroke(); ctx.strokeStyle = 'rgba(240,239,236,.55)'; ctx.lineWidth = 1.5; ctx.stroke();
+      R.eventos.filter(vis).forEach(e => { const p = project(e.lon, e.lat, w, h); ponto(ctx, p[0], p[1], 0.26 * REM, TIPO[e.tipo].cor, 0.85); });
+      R.viagens.forEach((v, i) => { const f = frente(i, T); if (f > 0 && f < EXT) { const b = rotaAt(f), p = project(b[0], b[1], w, h); ponto(ctx, p[0], p[1], 0.42 * REM, C.ink); } });
+      notas.forEach((n, i) => { if (T < n.t) return; const b = rotaAt(n.m), p = project(b[0], b[1], w, h); selo(ctx, p[0], p[1] - 1.5 * REM, i + 1); });
+    }
+    { const { ctx, w, h } = prep(cvCam), L = 1 * REM, Rr = 1 * REM, x = m => L + m / EXT * (w - L - Rr);
+      const linhas = [['varredura', `Varredura: 1 quadro a cada ${N(POL.varredura_passo_m)} m, em ${POL.varredura_viagens} viagens`], ['evento', 'A pedido do sinal: "o acelerômetro sentiu algo, me mostra"'], ['confirmar', 'Confirmação: o mesmo trecho visto de outros ônibus']];
+      const top = 0.5 * REM, passo = (h - top - 3.2 * REM) / 3, alt = Math.min(passo - 1.7 * REM, 2.6 * REM);
+      linhas.forEach(([k, txt], r) => { const y0 = top + r * passo, caps = R.capturas.filter(c => c.motivo.split(' ')[0] === k), on = caps.filter(c => frente(c.viagem, T) >= c.m);
+        font(ctx, 0.8); ctx.textBaseline = 'top'; ctx.textAlign = 'left'; ctx.fillStyle = C.ink2; ctx.fillText(txt, L, y0);
+        ctx.textAlign = 'right'; font(ctx, 0.9, 650); ctx.fillStyle = C.ink; ctx.fillText(N(on.length), w - Rr, y0);
+        const yb = y0 + 1.4 * REM + alt; ctx.fillStyle = C.grid; ctx.fillRect(L, yb, w - L - Rr, 1);
+        on.forEach(c => { const d = c.deteccoes.length > 0; ctx.fillStyle = C.s5; ctx.globalAlpha = d ? 0.95 : 0.4; ctx.fillRect(x(c.m) - 0.75, yb - (d ? alt : alt * 0.35), 1.5, d ? alt : alt * 0.35); }); ctx.globalAlpha = 1; });
+      font(ctx, 0.72); ctx.fillStyle = C.muted; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+      for (let km = 0; km <= EXT / 1000; km++) ctx.fillText(`${km} km`, clamp(x(km * 1000), L + REM, w - Rr - REM), h - 2 * REM);
+      ctx.textAlign = 'left'; ctx.fillText('traço alto: a câmera viu algo · traço baixo: nada', L, h - 0.8 * REM);
+    }
+    { const { ctx, w, h } = prep(cvChart), L = 6.2 * REM, Rr = 1.2 * REM, Tt = 1.9 * REM, B = 4.3 * REM;
+      const x = m => L + m / EXT * (w - L - Rr), y = g => h - B - (g / YMAX) * (h - Tt - B), yl = k => h - B + (0.75 + k * 0.85) * REM;
+      eixos(ctx, w, h, L, Rr, Tt, B, x, y, 0, EXT, 1000, m => `${m / 1000} km`);
+      font(ctx, 0.68); ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillStyle = C.muted;
+      FAIXAS.forEach((k, i) => ctx.fillText(TIPO[k].nome.replace(' sem parada', ''), L - 0.5 * REM, yl(i)));
+      faixaNormal(ctx, x, y, 0, EXT, false);
+      R.viagens.forEach((v, i) => { const f = frente(i, T); if (f <= 0) return; const indo = f < EXT;
+        ctx.beginPath(); for (let j = 0; j < v.cm.length && v.cm[j] <= f; j++) { j ? ctx.lineTo(x(v.cm[j]), y(v.pv[j])) : ctx.moveTo(x(v.cm[j]), y(v.pv[j])); }
+        ctx.strokeStyle = C.s1; ctx.globalAlpha = indo ? 0.95 : 0.4; ctx.lineWidth = indo ? 1.6 : 1; ctx.lineJoin = 'round'; ctx.stroke(); ctx.globalAlpha = 1; });
+      R.eventos.filter(vis).forEach(e => { const k = FAIXAS.indexOf(e.tipo.replace('parada_longa', 'sem_parada'));
+        if (e.tipo === 'impacto_vertical') ponto(ctx, x(e.m), y(e.valor), 0.24 * REM, C.s1, 0.9); else if (k >= 0) ponto(ctx, x(e.m), yl(k), 0.24 * REM, TIPO[e.tipo].cor, 0.9); });
+      notas.forEach((n, i) => { if (T < n.t) return; const px = x(n.m), py = Math.max(y(n.g) - 1.5 * REM, 0.85 * REM);
+        ctx.beginPath(); ctx.moveTo(px, py + 0.6 * REM); ctx.lineTo(px, y(n.g) - 0.45 * REM); ctx.strokeStyle = C.ink2; ctx.lineWidth = 1; ctx.stroke(); selo(ctx, px, py, i + 1); });
+    }
+    document.querySelectorAll('#notes li').forEach((li, i) => li.classList.toggle('on', T >= notas[i].t));
+    setLog(log2.filter(l => l.t <= T));
+  },
+};
+function selo(ctx, x, y, n) { ctx.beginPath(); ctx.arc(x, y, 0.72 * REM, 0, 7); ctx.fillStyle = C.page; ctx.fill(); ctx.beginPath(); ctx.arc(x, y, 0.62 * REM, 0, 7); ctx.fillStyle = C.ink; ctx.fill();
+  font(ctx, 0.78, 700); ctx.fillStyle = C.page; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(n), x, y + 0.03 * REM); }
+
+// Ato 3: tempos de cada revelação.
+const P = R.meta.pesos_score, SP = hero.score_partes;
+const ordem = [hero].concat(R.ocorrencias.filter(o => o !== hero));
+const T3 = { tiles:[0.3, 0.9, 1.5, 2.1, 2.5], hero:3.6, regras:4.2, vale:5.0, partes:5.8, linha:8.2, outros:11.3, placar:11.3 + (ordem.length - 1) * 0.3 + 0.7 };
+T3.fim = T3.placar + 1.6;
+ordem.forEach((o, i) => { o.t3 = i === 0 ? T3.linha : T3.outros + (i - 1) * 0.3; });
+const menor = falso && R.ocorrencias.every(o => o === falso || o.linha.score > falso.linha.score);
+const regrasTxt = ['Sinal e câmera concordam no mesmo ponto', `Câmera com confiança ≥ ${G(POL.confianca_forte).replace(',70', ',7')} em ${POL.quadros_fortes_min} ou mais quadros`,
+  `${POL.passagens_min} ou mais passagens com sinal, de ${POL.veiculos_min} ou mais ônibus (${POL.passagens_min_sem_confirmacao} se a câmera olhou e não viu)`];
+const regraDe = o => /concordam/.test(o.regra) ? 0 : /^câmera/.test(o.regra) ? 1 : 2;
+const partes = [['passagens', 'Passagens com sinal', `${HL.passagens_com_sinal} de ${HL.passagens_total} × ${G(P.passagens)}`, C.s1],
+  ['veiculos', 'Ônibus diferentes', `mín(${HL.veiculos_distintos} ÷ 5, 1) × ${G(P.veiculos)}`, C.s2],
+  ['linhas', 'Linhas diferentes', `mín(${HL.linhas_distintas} ÷ 3, 1) × ${G(P.linhas)}`, C.s3],
+  ['visao', 'Confiança da câmera', `${G(HL.confianca_visao || 0)} × ${G(P.visao)}`, C.s4]];
+const campos = [['id', HL.id], ['status', HL.status], ['subtipo', HL.subtipo], ['orgao_sugerido', HL.orgao_sugerido], ['lat, lon', `${HL.lat}, ${HL.lon}`],
+  ['passagens_com_sinal', `${HL.passagens_com_sinal} (de ${HL.passagens_total})`], ['veiculos_distintos', HL.veiculos_distintos], ['intensidade_sinal_g', HL.intensidade_sinal_g],
+  ['confianca_visao', HL.confianca_visao], ['score', HL.score], ['motivo', HL.motivo], ['simulado', HL.simulado], ['versao_pipeline', HL.versao_pipeline]];
+const Act3 = {
+  titulo:'<b>Ato 3 · Fim do dia.</b> O agente de percepção agrupa por lugar e tipo, aplica as regras e escreve a linha.',
+  enter() { this.T = 0; this.done = false;
+    $('#charttitle').innerHTML = 'Do sinal à tabela <small>o dia em números</small>';
+    $('#agenttitle').textContent = 'A decisão do agente de percepção';
+    $('#mapcap').innerHTML = `<span class="key">${dot(C.good)}linha gravada (tamanho = score)</span><span class="key" id="gabkey" style="opacity:.35"><span class="dot" style="border:1.5px dashed ${C.ink2}"></span>gabarito do simulador</span>`;
+    const cand = R.ocorrencias.length + R.descartados.length;
+    const tiles = [[R.meta.eventos_brutos, 'eventos de sinal', `de ${N(R.meta.amostras_total)} amostras`], [R.meta.quadros_analisados, 'quadros analisados', `de ${N(R.meta.quadros_total)} da câmera`],
+      [cand, 'candidatos', 'por lugar e tipo'], [R.ocorrencias.length, '✓ linhas gravadas', 'passaram numa regra'], [R.descartados.length, '✕ descartados', 'evidência fraca']];
+    $('#a3left').innerHTML = `<div class="tiles">${tiles.map((t, i) => `<div class="tile" data-v="${t[0]}"><div class="v">0</div><div class="l">${t[1]}</div><div class="s">${t[2]}</div></div>${i === 0 ? '<span class="op">+</span>' : i === 1 || i === 2 ? '<span class="op">→</span>' : ''}`).join('')}</div>
+      <div id="ticker"></div>
+      <table><thead><tr><th>id</th><th>o que é</th><th class="n">metro</th><th class="n">score</th><th>regra que valeu</th></tr></thead><tbody>${ordem.map(o =>
+        `<tr class="${o === hero ? 'hero' : ''}" data-id="${o.linha.id}"><td><b>${o.linha.id}</b></td><td>${esc(o.nome)}</td><td class="n">${N(o.m)}</td><td class="n"><span class="sb" style="width:${(o.linha.score * 3).toFixed(2)}rem"></span>${G(o.linha.score)}</td><td>${esc(o.regra)}<span class="flag" hidden> ▲ alarme falso</span></td></tr>`).join('')}</tbody></table>
+      <div id="placar">Contra o gabarito do simulador: <b>${R.placar.encontrados.length} de ${R.placar.problemas_no_gabarito}</b> problemas encontrados · <b>${R.placar.perdidos.length}</b> perdidos · <b>${R.placar.alarmes_falsos.length}</b> alarme(s) falso(s)${falso ? ` (${falso.linha.id}, score ${G(falso.linha.score)}${menor ? ', o mais baixo do dia' : ''})` : ''}.</div>`;
+    $('#a3right').innerHTML = `<p class="h3 step" data-t="${T3.hero}">${HL.id} · ${esc(hero.nome)} no metro ${N(hero.m)} <span>${esc(HL.orgao_sugerido)}</span></p>
+      <div class="step" data-t="${T3.regras}"><div class="sub">Regras para virar linha (basta uma)</div><ul class="rules">${regrasTxt.map((r, i) => `<li data-r="${i}"><i>${i === regraDe(hero) ? '✓' : '·'}</i><span>${r}</span></li>`).join('')}</ul></div>
+      <div class="step" data-t="${T3.partes}"><div class="sub">Score: fórmula do contrato, com os pesos à vista</div><div class="bar">${partes.map(p => `<div data-p="${p[0]}" style="background:${p[3]}"></div>`).join('')}</div>
+        <table class="parts">${partes.map(p => `<tr data-p="${p[0]}"><td><span class="sw" style="background:${p[3]}"></span></td><td>${p[1]}</td><td style="color:var(--muted)">${p[2]}</td><td class="n"><b>${G(SP[p[0]])}</b></td></tr>`).join('')}
+        <tr data-p="total"><td></td><td><b>Score</b></td><td></td><td class="n"><span class="total">${G(HL.score)}</span></td></tr></table></div>
+      <div class="sub step" data-t="${T3.linha}">Linha gravada em <b style="color:var(--ink)">ocorrencias</b> (Postgres)</div>
+      <div class="row">${campos.map(c => `<div><span class="k">${c[0]}</span><span class="val">${esc(c[1])}</span></div>`).join('')}</div>
+      <div class="sub step" data-t="${T3.linha + 2.6}">Evidência guardada em <b style="color:var(--ink)">capturas</b>: quadros em que a câmera viu ${esc(hero.nome)} (imagens geradas por IA)</div>
+      <div class="thumbs step" data-t="${T3.linha + 2.6}">${(HL.evidencias.capturas || []).slice(0, 4).map(id => R.capturas.find(c => c.id === id)).filter(Boolean).map(c =>
+        `<figure><div class="th"><img src="quadros/${esc(c.imagem)}" alt="" onerror="this.closest('figure').remove()">${(a => a && c.deteccoes[0] && a.rotulo === c.deteccoes[0].rotulo ? `<i style="left:${a.caixa[0] * 100}%;top:${a.caixa[1] * 100}%;width:${(a.caixa[2] - a.caixa[0]) * 100}%;height:${(a.caixa[3] - a.caixa[1]) * 100}%"></i>` : '')(CX[c.imagem])}</div><figcaption>${R.viagens[c.viagem].veiculo} · metro ${N(c.m)} · ${c.deteccoes[0] ? esc(c.deteccoes[0].nome) + ' ' + G(c.deteccoes[0].confianca) : 'nada'}</figcaption></figure>`).join('')}</div>`;
+    visaoGeral(); },
+  update(dt) { this.T += dt; if (this.T >= T3.fim) { this.T = T3.fim; this.done = true; } },
+  finish() { this.T = T3.fim; this.done = true; },
+  camera(instant) { visaoGeral(instant); },
+  fim() { return 'O pré-dado termina aqui: uma linha em <b>ocorrencias</b>, com o motivo escrito. Daqui o pós-dado julga e aciona o órgão.'; },
+  draw() {
+    const T = this.T;
+    document.querySelectorAll('.tile').forEach((el, i) => { const k = ease((T - T3.tiles[i]) / 0.8); el.classList.toggle('on', k > 0); el.firstChild.textContent = N(k * el.dataset.v); });
+    const di = clamp(Math.floor((T - 0.3) / 3.2 * R.decisoes.length), 0, R.decisoes.length - 1);
+    $('#ticker').textContent = T < 0.3 ? '' : `log do agente › [${R.decisoes[di].etapa}] ${R.decisoes[di].mensagem}`;
+    document.querySelectorAll('#a3right .step').forEach(el => el.classList.toggle('on', T >= +el.dataset.t));
+    document.querySelectorAll('.rules li').forEach(li => li.classList.toggle('fired', T >= T3.vale && +li.dataset.r === regraDe(hero)));
+    partes.forEach((p, i) => { const on = T >= T3.partes + 0.3 + i * 0.5;
+      $(`.bar [data-p="${p[0]}"]`).style.width = on ? (SP[p[0]] * 100) + '%' : '0'; $(`.parts [data-p="${p[0]}"]`).classList.toggle('on', on); });
+    $('.parts [data-p="total"]').classList.toggle('on', T >= T3.partes + 0.3 + partes.length * 0.5);
+    document.querySelectorAll('.row div').forEach((el, i) => el.classList.toggle('on', T >= T3.linha + 0.25 + i * 0.2));
+    document.querySelectorAll('#a3left tbody tr').forEach((tr, i) => tr.classList.toggle('on', T >= ordem[i].t3));
+    const pl = T >= T3.placar; $('#placar').classList.toggle('on', pl);
+    const gk = $('#gabkey'); if (gk) gk.style.opacity = pl ? 1 : 0.35;
+    if (falso) { const f = $(`#a3left tr[data-id="${falso.linha.id}"] .flag`); if (f) f.hidden = !pl; }
+    const { ctx, w, h } = prep(cvOv);
+    drawRota(ctx, w, h, 0, EXT); ctx.strokeStyle = 'rgba(240,239,236,.14)'; ctx.lineWidth = 7; ctx.lineJoin = 'round'; ctx.stroke(); ctx.strokeStyle = 'rgba(240,239,236,.55)'; ctx.lineWidth = 1.5; ctx.stroke();
+    if (pl) { ctx.setLineDash([4, 3]); ctx.strokeStyle = C.ink2; ctx.lineWidth = 1.5;
+      R.gabarito.problemas.concat(R.gabarito.semaforos.filter(s => s.apagado)).forEach(g => { const b = rotaAt(g.m + (g.extensao_m || 0) / 2), p = project(b[0], b[1], w, h); ctx.beginPath(); ctx.arc(p[0], p[1], 1.25 * REM, 0, 7); ctx.stroke(); });
+      ctx.setLineDash([]); }
+    this.pins = [];
+    ordem.forEach(o => { if (T < o.t3) return; const k = ease((T - o.t3) / 0.5), p = project(o.linha.lon, o.linha.lat, w, h), r = (0.38 + 0.55 * o.linha.score) * REM, yy = p[1] - (1 - k) * 2 * REM;
+      ponto(ctx, p[0], yy, r, C.good, 0.9 * k); this.pins.push({ x:p[0], y:yy, r, o });
+      const ehFalso = pl && o === falso;
+      if (ehFalso) { ctx.beginPath(); ctx.arc(p[0], yy, r + 4, 0, 7); ctx.strokeStyle = C.warn; ctx.lineWidth = 2; ctx.stroke(); }
+      if (o === hero || ehFalso) { const t = ehFalso ? `▲ ${o.linha.id} · ${G(o.linha.score)} · alarme falso` : `${o.linha.id} · ${G(o.linha.score)}`;
+        font(ctx, 0.82, 650); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.strokeStyle = C.page; ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.globalAlpha = k;
+        ctx.strokeText(t, p[0] + r + 0.5 * REM, yy); ctx.fillStyle = C.ink; ctx.fillText(t, p[0] + r + 0.5 * REM, yy); ctx.globalAlpha = 1; } });
+  },
+};
+
+// ---------- controle ----------
+const ACTS = { 1:Act1, 2:Act2, 3:Act3 };
+let act = 1, cur = Act1, playing = true, last = performance.now(), fimEm = 0;
+function go(n) { act = clamp(n, 1, 3); cur = ACTS[act]; document.body.dataset.act = act; fimEm = 0; $('#tip').style.display = 'none';
+  document.querySelectorAll('[data-go]').forEach(b => b.setAttribute('aria-current', String(+b.dataset.go === act)));
+  if (map) map.resize(); cur.enter(); playing = true; $('#play').textContent = '❚❚'; }
+function avancar() { if (!cur.done) cur.finish(); else if (act < 3) go(act + 1); }
+function voltar() { const cedo = act === 1 ? cur.simT - tA < 3 : cur.T < 1.5; if (cedo && act > 1) go(act - 1); else go(act); }
+function alternar() { if (cur.done) { go(act); return; } playing = !playing; $('#play').textContent = playing ? '❚❚' : '▶'; }
+document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(+b.dataset.go)));
+$('#play').addEventListener('click', alternar);
+// Abertura: vídeo curto gerado por IA (abertura.mp4). Sem o arquivo, o botão some.
+const ab = $('#abertura'), vid = ab.querySelector('video');
+vid.addEventListener('error', () => { $('#btn0').hidden = true; });
+if (vid.error || vid.networkState === 3) $('#btn0').hidden = true; // o erro pode ter chegado antes deste script
+function abertura(on) {
+  if ($('#btn0').hidden) return;
+  ab.hidden = !on;
+  if (on) { playing = false; vid.currentTime = 0; vid.play().catch(() => {}); } else { vid.pause(); go(1); }
+}
+vid.addEventListener('ended', () => abertura(false));
+$('#btn0').addEventListener('click', () => abertura(true));
+ab.addEventListener('click', () => abertura(false));
+addEventListener('keydown', e => {
+  if (!ab.hidden) { e.preventDefault(); abertura(false); return; }
+  if (e.key === '0') { abertura(true); return; }
+  if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === 'Enter') { e.preventDefault(); avancar(); }
+  else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); voltar(); }
+  else if (e.key === ' ') { e.preventDefault(); alternar(); }
+  else if ('123'.includes(e.key)) go(+e.key);
+});
+$('#p-map').addEventListener('mousemove', e => {
+  const tip = $('#tip'); if (act !== 3 || !cur.pins) { tip.style.display = 'none'; return; }
+  const b = cvOv.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
+  const hit = cur.pins.find(p => Math.hypot(p.x - x, p.y - y) <= p.r + 6);
+  if (!hit) { tip.style.display = 'none'; return; }
+  tip.innerHTML = `<b>${hit.o.linha.id} · ${esc(hit.o.nome)} · score ${G(hit.o.linha.score)}</b><br>${esc(hit.o.linha.orgao_sugerido)} · metro ${N(hit.o.m)}<br>${esc(hit.o.linha.motivo)}`;
+  tip.style.display = 'block'; tip.style.left = clamp(x + 14, 8, b.width - 23 * REM) + 'px'; tip.style.top = clamp(y + 14, 8, b.height - 9 * REM) + 'px';
+});
+function medir() { REM = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; if (map) map.resize(); }
+addEventListener('resize', () => { medir(); if (act !== 1) visaoGeral(true); });
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (playing) cur.update(dt);
+  cur.draw(now / 1000);
+  const cap = cur.done ? cur.fim() + (act < 3 ? ' <span style="color:var(--muted)">→</span>' : '') : cur.titulo;
+  const el = $('#caption'); if (el.dataset.k !== cap) { el.dataset.k = cap; el.innerHTML = cap; }
+  if (cur.done && /auto/.test(location.hash) && act < 3) { fimEm = fimEm || now; if (now - fimEm > 3000) go(act + 1); }
+  requestAnimationFrame(frame);
+}
+// Para testes e gravação: window.cena.tick(2) avança 2 segundos do ato atual sem depender do relógio.
+window.cena = { go, avancar, mapa:() => map, pausar() { playing = false; $('#play').textContent = '▶'; }, tick(s) { for (let i = 0; i < s / 0.05; i++) cur.update(0.05); cur.draw(performance.now() / 1000); return { act, done:cur.done }; } };
+medir(); go(1); loadMap(); requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
