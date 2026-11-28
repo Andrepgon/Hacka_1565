@@ -40,6 +40,8 @@ class Chamado(BaseModel):
     reparado_em: datetime | None = None
     fechado_em: datetime | None = None
     reaberturas: int = 0
+    viagens_dia_util: int | None = None  # weekday bus trips on the stretch (real SMTR GTFS)
+    linhas: list[str] = Field(default_factory=list)
     linha_do_tempo: list[Marco] = Field(default_factory=list)
     simulado: bool = True
 

@@ -37,7 +37,7 @@ próximo dia: pré-dado conta passagens → sumiu (fecha o chamado) | sinal volt
 | `POST /api/pos-dado/reiniciar` | Zera pré + pós e restaura o gabarito |
 
 ## Falta
-- [ ] `impacto_onibus`: viagens/dia do trecho pelo GTFS (hoje usa só os ônibus que passaram)
+- [x] `impacto_onibus`: viagens/dia útil do trecho pelo **GTFS real da SMTR** (`backend/data/gtfs_impacto.json`, gerado por `backend/scripts/gtfs_impacto.py`). Vai no motivo, no texto do chamado e na ordem dos chamados (reabertos → prazo → viagens/dia)
 - [ ] Chamados e decisões em Postgres (hoje em memória, como o deploy)
 - [ ] Feriados no cálculo de dias úteis
 - [ ] Telas

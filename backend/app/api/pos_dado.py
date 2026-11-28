@@ -112,7 +112,11 @@ async def rejeitar(id_decisao: str, request: Request, body: OperadorRequest | No
 @router.get("/chamados")
 async def chamados(request: Request, status: str | None = None) -> dict:
     rows = [c for c in _pos(request).chamados.values() if status is None or c.status == status]
-    return {"total": len(rows), "chamados": [c.model_dump(mode="json") for c in rows], "aviso": AVISO}
+    # Work order for the crew: open/reopened first, then the earliest deadline, then the busiest stretch.
+    ordem = {"reaberto": 0, "aberto": 1, "reparado": 2, "fechado": 3}
+    rows.sort(key=lambda c: (ordem[c.status], c.prazo_em or date.max, -(c.viagens_dia_util or 0)))
+    return {"total": len(rows), "chamados": [c.model_dump(mode="json") for c in rows], "aviso": AVISO,
+            "ordem": "reabertos, depois prazo mais curto, depois mais viagens de ônibus/dia no trecho"}
 
 
 @router.get("/chamados/{id_chamado}")

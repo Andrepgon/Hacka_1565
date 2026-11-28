@@ -10,7 +10,7 @@ from functools import lru_cache
 
 from app.pos_dado.models import Chamado
 from app.pos_dado.store import MemoryPosDadoStore
-from app.pre_dado.catalogo import CATALOGO_CSV
+from app.pre_dado.catalogo import CATALOGO_CSV, DATA_DIR
 from app.pre_dado.db.store import PreDadoStore
 from app.pre_dado.geo import haversine_m
 from app.pre_dado.models import Ocorrencia
@@ -99,14 +99,38 @@ async def evidencia(oc: Ocorrencia, pre: PreDadoStore, limite: int = 3) -> dict:
             "veiculos": ev.get("veiculos", []), "linhas": ev.get("linhas", [])}
 
 
+GTFS_IMPACTO = DATA_DIR / "gtfs_impacto.json"  # built by scripts/gtfs_impacto.py (real SMTR GTFS)
+DIST_MAX_TRECHO_M = 80.0
+
+
+@lru_cache
+def _trechos_gtfs() -> list[dict]:
+    if not GTFS_IMPACTO.exists():
+        return []
+    return json.loads(GTFS_IMPACTO.read_text(encoding="utf-8")).get("trechos", [])
+
+
+def viagens_no_ponto(lat: float, lon: float) -> tuple[int | None, list[str]]:
+    """Weekday bus trips (all lines) on the stretch nearest to the point, from the SMTR GTFS."""
+    melhor, dist = None, DIST_MAX_TRECHO_M
+    for t in _trechos_gtfs():
+        d = haversine_m(lat, lon, t["lat"], t["lon"])
+        if d <= dist:
+            melhor, dist = t, d
+    return (melhor["viagens_dia_util"], melhor["linhas"]) if melhor else (None, [])
+
+
 def impacto_onibus(oc: Ocorrencia) -> dict:
-    """Who suffers the problem: buses and lines that passed (from the pre-dado row)."""
+    """Who suffers the problem: weekday trips and lines on the stretch (real GTFS) and the
+    buses that actually passed (pre-dado row, SIMULATED)."""
+    viagens, linhas = viagens_no_ponto(oc.lat, oc.lon)
     return {
+        "viagens_dia_util_gtfs": viagens,
+        "linhas_gtfs": linhas,
+        "fonte_gtfs": "GTFS SMTR (dado real)" if viagens is not None else "trecho fora do recorte do GTFS",
         "veiculos_distintos": oc.veiculos_distintos,
-        "linhas_distintas": oc.linhas_distintas,
         "passagens_total": oc.passagens_total,
         "passagens_com_sinal": oc.passagens_com_sinal,
-        "viagens_dia_gtfs": None,  # TODO: trips/day on this stretch from the SMTR GTFS
     }
 
 

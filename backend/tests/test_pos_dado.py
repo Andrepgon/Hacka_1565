@@ -158,3 +158,12 @@ async def test_ciclo_completo_abre_confirma_fecha_e_reabre(make_client):
 
     assert (await client.post("/api/pos-dado/reiniciar")).json() == {"ok": True}
     assert (await client.get("/api/pos-dado/chamados")).json()["total"] == 0
+
+
+def test_impacto_usa_gtfs_real_do_trecho():
+    from app.pos_dado.ferramentas import impacto_onibus, viagens_no_ponto
+
+    viagens, linhas = viagens_no_ponto(-22.90155, -43.55537)  # first point of route 867
+    assert viagens and viagens > 100 and "867" in linhas
+    assert viagens_no_ponto(-22.0, -43.0) == (None, [])  # far from the stretch
+    assert impacto_onibus(ocorrencia(lat=-22.90155, lon=-43.55537))["fonte_gtfs"].startswith("GTFS SMTR")
