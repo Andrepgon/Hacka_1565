@@ -408,6 +408,7 @@ main{position:relative;overflow:hidden}
     <button class="tab on" data-v="mapa" data-tip="Mapa" aria-label="Mapa" aria-current="page" onclick="ir('mapa')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3 3 6v15l6-3 6 3 6-3V3l-6 3-6-3z"/><path d="M9 3v15M15 6v15"/></svg><span class="lbl">Mapa</span></button>
     <button class="tab" data-v="dado" data-tip="Na rua" aria-label="Na rua" onclick="ir('dado')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l3-8 5 16 3-8h5"/></svg><span class="lbl">Na rua</span></button>
     <button class="tab" data-v="chamados" data-tip="Chamados" aria-label="Chamados" onclick="ir('chamados')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg><span class="lbl">Chamados</span></button>
+    <button class="tab" data-v="rotas" data-tip="Rotas" aria-label="Rotas" onclick="ir('rotas')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/></svg><span class="lbl">Rotas</span></button>
     <div class="sp"></div>
   </nav>
   <main>
@@ -443,6 +444,7 @@ main{position:relative;overflow:hidden}
 
     <!-- MAPA / GRÁFICOS -->
     <section class="view hide" id="chamados"><iframe id="chamadosFrame" title="Chamados" data-src="chamados/index.html" style="width:100%;height:100%;border:0;display:block"></iframe></section>
+    <section class="view hide" id="rotas"><iframe id="rotasFrame" title="Rotas" data-src="/rotas?embed=1" style="width:100%;height:100%;border:0;display:block"></iframe></section>
     <section class="view" id="mapa">
       <div id="map"></div>
       <div class="veu" id="veu"></div>
@@ -564,8 +566,9 @@ function moveInd(sem){const t=document.querySelector('nav .tab.on'),i=$('ind');i
 /* o indicador se reposiciona se a barra mudar de tamanho (abrir/fechar, logo carregando) */
 addEventListener('load',()=>moveInd(true));
 function trocar(v){document.querySelectorAll('nav .tab').forEach(t=>{const on=t.dataset.v===v;t.classList.toggle('on',on);on?t.setAttribute('aria-current','page'):t.removeAttribute('aria-current')});moveInd();
-  ['chat','mapa','dado','chamados'].forEach(k=>{const el=$(k);el.classList.toggle('hide',k!==v);if(k===v&&!REDUZ){el.classList.remove('entra');void el.offsetWidth;el.classList.add('entra')}});if(v==='dado'){const f=$('cena');if(!f.getAttribute('src'))f.src=f.dataset.src;f.focus()}
+  ['chat','mapa','dado','chamados','rotas'].forEach(k=>{const el=$(k);el.classList.toggle('hide',k!==v);if(k===v&&!REDUZ){el.classList.remove('entra');void el.offsetWidth;el.classList.add('entra')}});if(v==='dado'){const f=$('cena');if(!f.getAttribute('src'))f.src=f.dataset.src;f.focus()}
   if(v==='chamados'){const f=$('chamadosFrame');if(!f.getAttribute('src'))f.src=f.dataset.src}
+  if(v==='rotas'){const f=$('rotasFrame');if(!f.getAttribute('src'))f.src=f.dataset.src}
   if(v==='mapa'){if(!mapaPronto){iniciarMapa();mapaPronto=true}else{map.invalidateSize()}}}
 
 /* ================= FILTRO ================= */

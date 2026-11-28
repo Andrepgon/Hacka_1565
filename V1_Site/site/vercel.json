@@ -1,16 +1,65 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
-    { "source": "/", "destination": "/olho_na_pista.html" },
-    { "source": "/api/ao-vivo/ocorrencias", "destination": "https://app-production-58520846.up.railway.app/api/pre-dado/ocorrencias" },
-    { "source": "/api/ao-vivo/ocorrencias/:id", "destination": "https://app-production-58520846.up.railway.app/api/pre-dado/ocorrencias/:id" },
-    { "source": "/api/ao-vivo/mundo", "destination": "https://app-production-58520846.up.railway.app/api/pre-dado/mundo" },
-    { "source": "/api/ao-vivo/capturas/:id", "destination": "https://app-production-58520846.up.railway.app/api/pre-dado/capturas/:id" },
-    { "source": "/api/ao-vivo/eventos/:id", "destination": "https://app-production-58520846.up.railway.app/api/pre-dado/eventos/:id" },
-    { "source": "/api/ao-vivo/imagens/:arquivo", "destination": "https://app-production-58520846.up.railway.app/api/pre-dado/imagens/:arquivo" },
-    { "source": "/api/ao-vivo/viagem", "destination": "https://app-production-58520846.up.railway.app/api/pre-dado/viagem" },
-    { "source": "/chamados", "destination": "/chamados/index.html" },
-    { "source": "/api/pos-dado/:path*", "destination": "https://app-production-58520846.up.railway.app/api/pos-dado/:path*" },
-    { "source": "/api/pre-dado/ocorrencias", "destination": "https://app-production-58520846.up.railway.app/api/pre-dado/ocorrencias" }
+    {
+      "source": "/",
+      "destination": "/olho_na_pista.html"
+    },
+    {
+      "source": "/api/ao-vivo/ocorrencias",
+      "destination": "https://app-production-58520846.up.railway.app/api/pre-dado/ocorrencias"
+    },
+    {
+      "source": "/api/ao-vivo/ocorrencias/:id",
+      "destination": "https://app-production-58520846.up.railway.app/api/pre-dado/ocorrencias/:id"
+    },
+    {
+      "source": "/api/ao-vivo/mundo",
+      "destination": "https://app-production-58520846.up.railway.app/api/pre-dado/mundo"
+    },
+    {
+      "source": "/api/ao-vivo/capturas/:id",
+      "destination": "https://app-production-58520846.up.railway.app/api/pre-dado/capturas/:id"
+    },
+    {
+      "source": "/api/ao-vivo/eventos/:id",
+      "destination": "https://app-production-58520846.up.railway.app/api/pre-dado/eventos/:id"
+    },
+    {
+      "source": "/api/ao-vivo/imagens/:arquivo",
+      "destination": "https://app-production-58520846.up.railway.app/api/pre-dado/imagens/:arquivo"
+    },
+    {
+      "source": "/api/ao-vivo/viagem",
+      "destination": "https://app-production-58520846.up.railway.app/api/pre-dado/viagem"
+    },
+    {
+      "source": "/chamados",
+      "destination": "/chamados/index.html"
+    },
+    {
+      "source": "/api/pos-dado/:path*",
+      "destination": "https://app-production-58520846.up.railway.app/api/pos-dado/:path*"
+    },
+    {
+      "source": "/api/pre-dado/ocorrencias",
+      "destination": "https://app-production-58520846.up.railway.app/api/pre-dado/ocorrencias"
+    },
+    {
+      "source": "/rotas",
+      "destination": "https://app-production-58520846.up.railway.app/rotas"
+    },
+    {
+      "source": "/api/rotas",
+      "destination": "https://app-production-58520846.up.railway.app/api/rotas"
+    },
+    {
+      "source": "/api/rotas/:path*",
+      "destination": "https://app-production-58520846.up.railway.app/api/rotas/:path*"
+    },
+    {
+      "source": "/api/pre-dado/mundo",
+      "destination": "https://app-production-58520846.up.railway.app/api/pre-dado/mundo"
+    }
   ]
 }
