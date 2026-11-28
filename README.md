@@ -46,14 +46,19 @@ Tudo em `backend/app/pre_dado/`, `backend/app/api/pre_dado.py`, `backend/tests/t
 
 ## Deploy
 
-_(a preencher: link e um exemplo para o jurado testar.)_
+**https://app-production-58520846.up.railway.app** (Railway, modo demonstração: LLM falso, visão simulada e dados em memória).
 
-Exemplo pela API, enquanto a tela não está pronta:
+_(a preencher: exemplo para o jurado testar pela tela.)_ Enquanto a tela não está pronta, pela API:
 
 ```bash
-curl -X POST <URL>/api/pre-dado/dias -H "Content-Type: application/json" -d '{}'   # simula um dia
-curl <URL>/api/pre-dado/ocorrencias?score_min=0.7                                  # linhas geradas
+URL=https://app-production-58520846.up.railway.app
+curl $URL/health
+curl -X POST $URL/api/pre-dado/dias -H "Content-Type: application/json" -d '{}'   # simula um dia de frota
+curl "$URL/api/pre-dado/ocorrencias?score_min=0.7"                                # linhas geradas
+curl $URL/api/pre-dado/mundo                                                      # gabarito SIMULADO
 ```
+
+Deploy: o serviço usa `deploy/Dockerfile` (variável `RAILWAY_DOCKERFILE_PATH` no Railway). Para atualizar: `railway up --detach`.
 
 ## Rodar local
 
