@@ -15,19 +15,12 @@ body{margin:0}
 .topo{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 28px}
 .marca{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:650;color:var(--navy);letter-spacing:-.01em}
 .marca svg{width:36px;height:36px;display:block}
-.selos{display:flex;gap:8px;align-items:center}
-.selo{display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:999px;font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap}
-.selo-ilu{border:1.5px solid var(--navy);color:var(--navy)}
-.selo-sim{background:var(--ambar);color:var(--tinta)}
-/* dentro do site (aba Boas-vindas): a barra lateral já mostra a marca */
-[data-embed="sim"] .marca{display:none}
-[data-embed="sim"] .topo{justify-content:flex-end}
 
 /* palco: as batidas ocupam a mesma célula e trocam por opacidade */
 .palco{flex:1;display:grid;align-items:center;width:100%;max-width:1160px;margin:0 auto;padding:0 28px}
 .batida{grid-area:1/1;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);column-gap:40px;row-gap:6px;align-items:center;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s ease,visibility 0s linear .3s}
-[data-beat="1"] .b1,[data-beat="2"] .b2,[data-beat="3"] .b3,[data-beat="4"] .b4,[data-beat="5"] .b5,[data-beat="6"] .b6,[data-beat="7"] .b7{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .5s ease .12s,visibility 0s}
-[data-beat="0"] .batida *,[data-beat="1"] .batida:not(.b1) *,[data-beat="2"] .batida:not(.b2) *,[data-beat="3"] .batida:not(.b3) *,[data-beat="4"] .batida:not(.b4) *,[data-beat="5"] .batida:not(.b5) *,[data-beat="6"] .batida:not(.b6) *,[data-beat="7"] .batida:not(.b7) *{animation:none!important}
+[data-beat="1"] .b1,[data-beat="2"] .b2,[data-beat="3"] .b3,[data-beat="4"] .b4,[data-beat="5"] .b5,[data-beat="6"] .b6{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .5s ease .12s,visibility 0s}
+[data-beat="0"] .batida *,[data-beat="1"] .batida:not(.b1) *,[data-beat="2"] .batida:not(.b2) *,[data-beat="3"] .batida:not(.b3) *,[data-beat="4"] .batida:not(.b4) *,[data-beat="5"] .batida:not(.b5) *,[data-beat="6"] .batida:not(.b6) *{animation:none!important}
 [data-paused="sim"] *{animation-play-state:paused!important}
 
 .texto{grid-column:1/-1;text-align:center;padding:2px 0 6px}
@@ -160,53 +153,43 @@ body{margin:0}
 .b6 .bus{transform:translate(160px,80px);animation:passa 3.2s cubic-bezier(.3,.1,.3,1) 1.3s both}
 .b6 .g-sinal{animation:tracar 2.4s linear 1.5s both}
 
-/* fim */
-.b7{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;row-gap:18px}
-.b7 .logo-g{width:112px;height:112px;display:block}
-.cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 18px;border-radius:999px;background:var(--navy);color:#fff!important;font-size:15px;font-weight:650;text-decoration:none;white-space:nowrap;transition:transform .16s var(--out),background-color .2s ease}
-.cta:active{transform:scale(.97)}
-.cta-g{height:56px;padding:0 28px;font-size:18px}
-.cta svg{width:18px;height:18px;display:block}
 
-/* base: indicador e controles */
-.base{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px 24px 0}
-.trilha{display:flex;gap:6px;width:100%;max-width:520px}
+/* base: tocar/pausar, indicador das batidas e recomeçar (só ícones) */
+.base{display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 24px 24px}
+.trilha{display:flex;gap:6px;flex:1;max-width:460px}
+.ico{flex:none;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;padding:0;border-radius:50%;border:1px solid var(--borda);background:#fff;color:var(--tinta);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .16s var(--out),border-color .2s ease}
+.ico:active{transform:scale(.97)}
+.ico svg{width:16px;height:16px;display:block}
+.ico .se-pausado{display:none}
+[data-paused="sim"] .ico .se-pausado{display:block}
+[data-paused="sim"] .ico .se-tocando{display:none}
+@media (hover:hover) and (pointer:fine){.ico:hover{border-color:#b7c3cf}}
+@media (max-width:820px){.base{padding:8px 16px 20px}}
+[data-parado="sim"] .base{display:none}
+/* dentro do site (aba Boas-vindas): a barra lateral já mostra a marca */
+[data-embed="sim"] .topo{display:none}
+[data-embed="sim"] .palco{padding-top:28px}
 .seg{flex:1;height:32px;padding:14px 0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .seg span{display:block;height:4px;border-radius:2px;background:#d3dbe3;overflow:hidden}
 .seg i{display:block;height:100%;border-radius:2px;background:var(--navy);transform-origin:left center}
 [data-beat="1"] .seg1 i,[data-beat="2"] .seg2 i,[data-beat="3"] .seg3 i,[data-beat="4"] .seg4 i,[data-beat="5"] .seg5 i,[data-beat="6"] .seg6 i{animation:enche 6.6s linear both}
 [data-beat="0"] .seg i,[data-beat="1"] .seg1 ~ .seg i,[data-beat="2"] .seg2 ~ .seg i,[data-beat="3"] .seg3 ~ .seg i,[data-beat="4"] .seg4 ~ .seg i,[data-beat="5"] .seg5 ~ .seg i{transform:scaleX(0)}
 [data-rotas="fora"] .seg5{display:none}
-.seg:focus-visible,.ctl:focus-visible,.cta:focus-visible{outline:2px solid var(--ciano);outline-offset:2px}
-.controles{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
-.ctl{display:inline-flex;align-items:center;gap:7px;height:44px;padding:0 15px;border-radius:999px;border:1px solid var(--borda);background:#fff;color:var(--tinta);font:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:transform .16s var(--out),border-color .2s ease}
-.ctl:active{transform:scale(.97)}
-.ctl svg{width:16px;height:16px;display:block}
-.se-pausado{display:none}
-[data-paused="sim"] .se-pausado{display:inline-flex;align-items:center;gap:7px}
-[data-paused="sim"] .se-tocando{display:none}
-.se-tocando{display:inline-flex;align-items:center;gap:7px}
-[data-beat="7"] .so-tocando{display:none}
-.nota{margin:12px auto 18px;max-width:780px;padding:0 24px;text-align:center;font-size:12.5px;line-height:1.5;color:var(--tinta2)}
-.nota b{color:var(--tinta);font-weight:650}
-@media (hover:hover) and (pointer:fine){.ctl:hover{border-color:#b7c3cf}.cta:hover{background:#0a2a7d}}
+.seg:focus-visible,.ico:focus-visible{outline:2px solid var(--ciano);outline-offset:2px}
 
 /* batidas paradas, uma abaixo da outra (prefers-reduced-motion) */
 [data-parado="sim"] *{animation:none!important;transition:none!important}
 [data-parado="sim"] .palco{display:block;padding-top:16px}
 [data-parado="sim"] .batida{opacity:1;visibility:visible;pointer-events:auto;margin:0 0 84px}
-[data-parado="sim"] .trilha,[data-parado="sim"] .ctl{display:none}
 [data-parado="sim"][data-rotas="fora"] .b5{display:none}
 [data-parado="sim"] .seg i{transform:none}
 
 @media (max-width:820px){
 .topo{padding:14px 16px}
 .marca{font-size:15px}.marca svg{width:30px;height:30px}
-.selo{height:26px;padding:0 10px;font-size:10.5px}
 .palco{padding:0 16px;align-items:start}
 .batida{grid-template-columns:minmax(0,1fr);row-gap:12px;align-items:start}
 .painel{max-width:none}
-.base{padding:10px 16px 0}
 .rot{font-size:27px}
 }
 </style>
@@ -282,10 +265,6 @@ body{margin:0}
 <div class="marca">
 <svg viewBox="324 600 1400 850" aria-hidden="true"><use href="#logo"></use></svg>
 <span>Olho na Pista</span>
-</div>
-<div class="selos">
-<span class="selo selo-ilu">Ilustração</span>
-<span class="selo selo-sim" title="Ônibus, câmera, acelerômetro e o 1746 são simulados nesta demonstração">SIMULADO</span>
 </div>
 </header>
 
@@ -500,18 +479,13 @@ body{margin:0}
 </div>
 </section>
 
-<section class="batida b7" aria-label="Fim">
-<svg class="logo-g a" viewBox="324 600 1400 850" role="img" aria-label="Olho na Pista"><use href="#logo"></use></svg>
-<div class="texto">
-<h2 class="a d1">O ônibus já passa por lá. Agora ele avisa.</h2>
-<p class="sub a d2">Veja um dia inteiro da operação, do solavanco ao chamado fechado.</p>
-</div>
-<a class="cta cta-g a d3" data-cta href="/hoje">Ver o dia de hoje<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M4 9h10M10 5l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
-</section>
-
 </main>
 
 <div class="base">
+<button type="button" class="ico" data-act="pausa" aria-label="Pausar a animação">
+<svg class="se-tocando" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3v10M11 3v10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path></svg>
+<svg class="se-pausado" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l8 5-8 5z" fill="currentColor"></path></svg>
+</button>
 <div class="trilha" role="group" aria-label="Batidas da animação">
 <button type="button" class="seg seg1" data-ir="1" aria-label="Ir para a batida 1: o ônibus"><span><i></i></span></button>
 <button type="button" class="seg seg2" data-ir="2" aria-label="Ir para a batida 2: o solavanco"><span><i></i></span></button>
@@ -520,24 +494,12 @@ body{margin:0}
 <button type="button" class="seg seg5" data-ir="5" aria-label="Ir para a batida 5: rotas"><span><i></i></span></button>
 <button type="button" class="seg seg6" data-ir="6" aria-label="Ir para a batida 6: verificação"><span><i></i></span></button>
 </div>
-<div class="controles">
-<button type="button" class="ctl so-tocando" data-act="pausa">
-<span class="se-tocando"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3v10M11 3v10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path></svg>Pausar</span>
-<span class="se-pausado"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3l8 5-8 5z" fill="currentColor"></path></svg>Continuar</span>
-</button>
-<button type="button" class="ctl so-tocando" data-act="pular"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l7 5-7 5zM13 3v10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>Pular</button>
-<button type="button" class="ctl" data-act="denovo"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.5v3h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>Ver de novo</button>
-<a class="cta" data-cta href="/hoje">Ver o dia de hoje</a>
+<button type="button" class="ico" data-act="denovo" aria-label="Recomeçar a animação"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.5v3h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
 </div>
-</div>
-
-<p class="nota"><b>Ilustração.</b> Ônibus, câmera, acelerômetro e o 1746 são <b>simulados</b> nesta demonstração. O trajeto e as viagens por dia são reais (GTFS da SMTR).</p>
 
 </div>
 <script>
 // ---- Troque aqui -----------------------------------------------------------
-// Para onde vai o botão "Ver o dia de hoje".
-const DESTINO_APP = "/hoje";
 // A batida 5 (agente de rotas): "normal" | "em_construcao" | "fora".
 //   "em_construcao" mostra o rótulo "Em construção" na batida;
 //   "fora" tira a batida e o indicador passa a ter cinco.
@@ -548,26 +510,16 @@ const DURACAO_MS = 6600;
 
 (function () {
   var raiz = document.querySelector(".bv");
-  var FIM = 7;
+  var botaoPausa = raiz.querySelector('[data-act="pausa"]');
   var ordem = BATIDA_ROTAS === "fora" ? [1, 2, 3, 4, 6] : [1, 2, 3, 4, 5, 6];
-  var atual = 1, pausado = false, pausaAutomatica = false, timer = null, t0 = 0, resta = DURACAO_MS;
+  var atual = ordem[0], pausado = false, pausaAutomatica = false, timer = null, t0 = 0, resta = DURACAO_MS;
 
   raiz.setAttribute("data-rotas", BATIDA_ROTAS);
-  document.querySelectorAll("[data-cta]").forEach(function (a) { a.setAttribute("href", DESTINO_APP); });
 
   var qs = new URLSearchParams(location.search);
-  // Dentro do site (aba Boas-vindas, ?embed=1): a marca repetida some e o botão final troca a aba do site.
-  if (qs.has("embed")) {
-    raiz.setAttribute("data-embed", "sim");
-    document.addEventListener("click", function (ev) {
-      var a = ev.target.closest("[data-cta]");
-      if (!a) return;
-      try {
-        var irDoSite = window.parent.ir;
-        if (typeof irDoSite === "function") { ev.preventDefault(); irDoSite("hoje"); }
-      } catch (e) {}
-    });
-  }
+  // Dentro do site (aba Boas-vindas, ?embed=1): sem a marca, que a barra lateral já mostra.
+  if (qs.has("embed")) raiz.setAttribute("data-embed", "sim");
+
   var reduz = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (reduz || qs.get("parado") === "1") {
     // Sem movimento: as batidas ficam paradas, uma abaixo da outra.
@@ -584,12 +536,13 @@ const DURACAO_MS = 6600;
   function marcarPausa(v) {
     pausado = v;
     raiz.setAttribute("data-paused", v ? "sim" : "nao");
+    botaoPausa.setAttribute("aria-label", v ? "Continuar a animação" : "Pausar a animação");
   }
   function mostrar(n) {
     atual = n;
     marcarPausa(false);
     raiz.setAttribute("data-beat", String(n));
-    if (n === FIM) clearTimeout(timer); else armar(DURACAO_MS);
+    armar(DURACAO_MS);
   }
   function ir(n) {
     if (n === atual) {
@@ -599,12 +552,12 @@ const DURACAO_MS = 6600;
     }
     mostrar(n);
   }
+  // Depois da última batida a animação volta para a primeira e segue em laço.
   function proxima() {
-    var i = ordem.indexOf(atual);
-    mostrar(i < 0 || i === ordem.length - 1 ? FIM : ordem[i + 1]);
+    ir(ordem[(ordem.indexOf(atual) + 1) % ordem.length]);
   }
   function pausar() {
-    if (pausado || atual === FIM) return;
+    if (pausado) return;
     clearTimeout(timer);
     resta = Math.max(0, resta - (performance.now() - t0));
     marcarPausa(true);
@@ -622,14 +575,13 @@ const DURACAO_MS = 6600;
     if (alvo.hasAttribute("data-ir")) { ir(Number(alvo.getAttribute("data-ir"))); return; }
     var acao = alvo.getAttribute("data-act");
     if (acao === "pausa") { if (pausado) continuar(); else pausar(); }
-    else if (acao === "pular") proxima();
     else if (acao === "denovo") ir(ordem[0]);
   });
 
   // Aba escondida: segura a animação e retoma quando a pessoa volta.
   document.addEventListener("visibilitychange", function () {
     if (document.hidden) {
-      if (!pausado && atual !== FIM) { pausar(); pausaAutomatica = true; }
+      if (!pausado) { pausar(); pausaAutomatica = true; }
     } else if (pausaAutomatica) {
       pausaAutomatica = false;
       continuar();
@@ -637,7 +589,7 @@ const DURACAO_MS = 6600;
   });
 
   var inicio = Number(qs.get("batida"));
-  mostrar(inicio >= 1 && inicio <= FIM ? inicio : ordem[0]);
+  mostrar(ordem.indexOf(inicio) >= 0 ? inicio : ordem[0]);
 })();
 </script>
 </body>
