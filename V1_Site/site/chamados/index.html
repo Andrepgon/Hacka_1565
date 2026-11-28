@@ -320,7 +320,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
     var caixa=det.querySelector(".obs-agente"), p=caixa.querySelector("p"), nota=caixa.querySelector("small");
     p.textContent="O agente está olhando a imagem…"; nota.textContent="";
     pedirObs(m[2]).then(function(r){
-      p.textContent=String(r.texto).replace(/^\W*observação\W*:\s*/i,"");   // o título da caixa já diz isso
+      p.textContent=String(r.texto).replace(/^[\s*]*observação[\s*]*:[\s*]*/i,"");   // o título da caixa já diz isso
       nota.textContent="Gerada por IA sobre a imagem acima"+(m[1]==="chamados/fotos"?", que é ilustrativa e não mostra o local.":".")+" Confira antes de decidir.";
     }).catch(function(){ p.textContent="Observação indisponível agora. Feche e abra os detalhes para tentar de novo."; });
   }
