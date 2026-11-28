@@ -54,10 +54,10 @@ button:disabled{opacity:.55;cursor:wait}
 .aviso.info{background:var(--brand-bg);color:#003a66}
 .aviso.warn{background:var(--att-bg);color:var(--att-ink);border:1px solid var(--att-bd)}
 .aviso.erro{background:#fdecea;color:#7a1710;border:1px solid var(--bad)}
-.layout{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:32px;align-items:start;margin-top:20px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:32px;align-items:start;margin:20px -20px 0 0}
 .col{min-width:0;display:flex;flex-direction:column;gap:28px}
-.lado{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;overscroll-behavior:contain;background:var(--sheet);border:1px solid var(--rule);border-radius:12px;padding:20px}
-@media(max-width:1020px){.layout{grid-template-columns:minmax(0,1fr)}.lado{position:static;max-height:none}}
+.lado{position:sticky;top:0;max-height:100vh;overflow:auto;overscroll-behavior:contain;background:var(--sheet);border-left:1px solid var(--rule);padding:20px}
+@media(max-width:1020px){.layout{grid-template-columns:minmax(0,1fr);margin-right:0}.lado{position:static;max-height:none;border-left:0;border-top:1px solid var(--rule)}}
 @media(max-width:600px){.pagina{padding:16px 12px 40px}h1{font-size:24px}}
 
 
@@ -180,7 +180,6 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
     </main>
 
     <aside class="lado" id="detalhe" aria-label="Chamado em detalhe">
-      <h2>Detalhe do chamado</h2>
       <p class="mut">Escolha um chamado na tabela.</p>
     </aside>
   </div>
@@ -326,7 +325,6 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
       var c=r.chamado,o=r.ocorrencia||{}, pode=c.status==="aberto"||c.status==="reaberto";
       var el=$("detalhe");
       el.innerHTML=
-        '<h2>'+esc(c.servico)+'</h2>'+
         '<p class="sub"><span class="st st-'+esc(c.status)+'">'+esc(SIT[c.status]||c.status)+'</span></p>'+
         '<dl><dt>Onde</dt><dd>'+esc(onde(c))+'</dd>'+
         '<dt>Prazo</dt><dd>'+esc(c.prazo_texto||"–")+(c.prazo_em?" (até "+dia(c.prazo_em)+", "+esc(prazoTxt(c.prazo_em))+")":"")+(c.fonte_protocolo?' <a href="'+esc(c.fonte_protocolo)+'" rel="noopener" target="_blank">Fonte oficial</a>':"")+'</dd>'+
@@ -360,7 +358,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
   $("btnReset").onclick=function(){
     if(!confirm("Apagar ocorrências, decisões e chamados e voltar ao gabarito inicial? Não dá para desfazer.")) return;
     S.sel=null; gravarHash();
-    $("detalhe").innerHTML="<h2>Detalhe do chamado</h2><p class='mut'>Escolha um chamado na tabela.</p>";
+    $("detalhe").innerHTML="<p class='mut'>Escolha um chamado na tabela.</p>";
     agir(post(POS+"/reiniciar"),"Demonstração reiniciada.");
   };
   document.addEventListener("click",function(e){
