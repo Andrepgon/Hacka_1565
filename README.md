@@ -11,7 +11,7 @@ chamados para a Conservação, manda o duvidoso para uma pessoa e **usa os próx
 reparo durou**, reabrindo o chamado com evidência quando não durou.
 
 **Testar agora:** o agente trabalha na tela **Chamados**: https://app-production-58520846.up.railway.app/chamados
-→ **▶ Rodar um dia de ônibus**. O site com mapa e chat está em https://olho-na-pista.vercel.app/.
+→ **▶ Rodar um dia de ônibus**. O site com mapa e chat está em https://olho-na-pista.vercel.app/site.
 
 ## Para quem avalia: onde está cada critério
 
@@ -123,7 +123,8 @@ descontam feriados.
 
 ## Deploy
 
-- **Site (mapa e chat):** https://olho-na-pista.vercel.app/
+- **Site (mapa e chat):** https://olho-na-pista.vercel.app/site
+  (a raiz do Vercel abre a Boas-vindas)
 - **Boas-vindas (o produto em seis batidas, ilustração):** https://app-production-58520846.up.railway.app/boas-vindas
   (a raiz do Railway leva para ela; o botão final abre a tela Hoje)
 - **Chamados (agente do pós-dado):** https://app-production-58520846.up.railway.app/chamados
@@ -134,7 +135,7 @@ acelerômetro e chamados do 1746 são **SIMULADOS** (selo na tela).
 ### Teste do jurado (pela tela, cerca de 3 minutos)
 
 1. Abra **https://app-production-58520846.up.railway.app/chamados** (a tela Chamados, onde o agente de
-   julgamento trabalha). O site https://olho-na-pista.vercel.app/ mostra o mapa e o chat.
+   julgamento trabalha). O site https://olho-na-pista.vercel.app/site mostra o mapa e o chat.
    Se já houver chamados de outro teste, clique em **Reiniciar demo**.
 2. Clique em **▶ Rodar um dia de ônibus**. Com o modelo, o agente leva de 20 a 40 segundos para julgar.
    **Confira:** a faixa azul diz quantas decisões o agente tomou e quantos chamados abriu, e a **Fila do operador**

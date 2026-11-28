@@ -1,8 +1,15 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "rewrites": [
+  "redirects": [
     {
       "source": "/",
+      "destination": "/boas-vindas",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/site",
       "destination": "/olho_na_pista.html"
     },
     {
