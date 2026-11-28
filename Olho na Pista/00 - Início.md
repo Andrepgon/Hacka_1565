@@ -64,6 +64,7 @@ Nome provisório. Usuário principal: **a Prefeitura do Rio** (Secretaria Munici
 - [[Casos de referência]]
 - [[Contexto do Rio]]
 - [[Serviços e órgãos do 1746]]
+- [[Órgãos por tema (vias, semáforos, quebra-molas, ônibus, rodovias)]]
 - [[Diferença para o ChatGPT]]
 - [[Decisão - 1746 ou Conservação direto]]
 - [[Ideia descartada - Comlurb]]
