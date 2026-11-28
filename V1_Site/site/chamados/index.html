@@ -54,10 +54,8 @@ button:disabled{opacity:.55;cursor:wait}
 .aviso.info{background:var(--brand-bg);color:#003a66}
 .aviso.warn{background:var(--att-bg);color:var(--att-ink);border:1px solid var(--att-bd)}
 .aviso.erro{background:#fdecea;color:#7a1710;border:1px solid var(--bad)}
-.layout{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:32px;align-items:start;margin:20px -20px 0 0}
+.layout{margin-top:20px}
 .col{min-width:0;display:flex;flex-direction:column;gap:28px}
-.lado{position:sticky;top:0;max-height:100vh;overflow:auto;overscroll-behavior:contain;background:var(--sheet);border-left:1px solid var(--rule);padding:20px}
-@media(max-width:1020px){.layout{grid-template-columns:minmax(0,1fr);margin-right:0}.lado{position:static;max-height:none;border-left:0;border-top:1px solid var(--rule)}}
 @media(max-width:600px){.pagina{padding:16px 12px 40px}h1{font-size:24px}}
 
 
@@ -179,9 +177,6 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
       </section>
     </main>
 
-    <aside class="lado" id="detalhe" aria-label="Chamado em detalhe">
-      <p class="mut">Escolha um chamado na tabela.</p>
-    </aside>
   </div>
 </div>
 
@@ -319,6 +314,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
     if(S.sel)detalhe(S.sel,true);}
 
   function detalhe(id,silencioso){
+    if(!$("detalhe")) return;
     S.sel=id; gravarHash();
     document.querySelectorAll("#linhas tr").forEach(function(tr){var on=tr.dataset.ch===id;tr.classList.toggle("sel",on);var b=tr.querySelector(".idbtn");if(b)b.setAttribute("aria-pressed",on);});
     get(POS+"/chamados/"+encodeURIComponent(id)).then(function(r){
@@ -358,7 +354,6 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
   $("btnReset").onclick=function(){
     if(!confirm("Apagar ocorrências, decisões e chamados e voltar ao gabarito inicial? Não dá para desfazer.")) return;
     S.sel=null; gravarHash();
-    $("detalhe").innerHTML="<p class='mut'>Escolha um chamado na tabela.</p>";
     agir(post(POS+"/reiniciar"),"Demonstração reiniciada.");
   };
   document.addEventListener("click",function(e){
