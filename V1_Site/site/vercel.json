@@ -1,13 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "redirects": [
+  "rewrites": [
     {
       "source": "/",
-      "destination": "/boas-vindas",
-      "permanent": false
-    }
-  ],
-  "rewrites": [
+      "destination": "/olho_na_pista.html"
+    },
     {
       "source": "/site",
       "destination": "/olho_na_pista.html"

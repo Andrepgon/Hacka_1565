@@ -19,6 +19,9 @@ body{margin:0}
 .selo{display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:999px;font-size:11.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap}
 .selo-ilu{border:1.5px solid var(--navy);color:var(--navy)}
 .selo-sim{background:var(--ambar);color:var(--tinta)}
+/* dentro do site (aba Boas-vindas): a barra lateral já mostra a marca */
+[data-embed="sim"] .marca{display:none}
+[data-embed="sim"] .topo{justify-content:flex-end}
 
 /* palco: as batidas ocupam a mesma célula e trocam por opacidade */
 .palco{flex:1;display:grid;align-items:center;width:100%;max-width:1160px;margin:0 auto;padding:0 28px}
@@ -553,6 +556,18 @@ const DURACAO_MS = 6600;
   document.querySelectorAll("[data-cta]").forEach(function (a) { a.setAttribute("href", DESTINO_APP); });
 
   var qs = new URLSearchParams(location.search);
+  // Dentro do site (aba Boas-vindas, ?embed=1): a marca repetida some e o botão final troca a aba do site.
+  if (qs.has("embed")) {
+    raiz.setAttribute("data-embed", "sim");
+    document.addEventListener("click", function (ev) {
+      var a = ev.target.closest("[data-cta]");
+      if (!a) return;
+      try {
+        var irDoSite = window.parent.ir;
+        if (typeof irDoSite === "function") { ev.preventDefault(); irDoSite("hoje"); }
+      } catch (e) {}
+    });
+  }
   var reduz = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (reduz || qs.get("parado") === "1") {
     // Sem movimento: as batidas ficam paradas, uma abaixo da outra.
