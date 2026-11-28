@@ -6,13 +6,20 @@ and updated, so data other teams loaded into `ocorrencias` is never touched.
 
 import asyncio
 import json
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 from app.pre_dado.db.store import Caixa
 from app.pre_dado.models import Captura, EventoSinal, Ocorrencia
 
 SCHEMA_SQL = Path(__file__).with_name("schema.sql")
+
+
+def _naive(value):
+    """timestamptz comes back tz-aware (UTC, see init); the pipeline compares naive datetimes."""
+    if isinstance(value, datetime) and value.tzinfo is not None:
+        return value.replace(tzinfo=None)
+    return value
 PIPELINE_PREFIX = "pre-dado"
 
 # Column order of `ocorrencias`, without `geom` (derived from lon/lat on write).
@@ -45,6 +52,10 @@ class PostgresPreDadoStore:
 
         # prepare_threshold=None: the Supabase pooler (transaction mode) has no prepared statements.
         self._conn = await psycopg.AsyncConnection.connect(self.url, autocommit=True, prepare_threshold=None)
+        # The pipeline uses naive datetimes. Pin the session to UTC so a naive value written to a
+        # timestamptz column comes back as the same wall-clock time (see _naive), whatever the
+        # server's default TimeZone is (Supabase and Railway differ).
+        await self._conn.execute("SET TIME ZONE 'UTC'")
         async with self._lock:
             await self._conn.execute(SCHEMA_SQL.read_text(encoding="utf-8"))
 
@@ -55,7 +66,7 @@ class PostgresPreDadoStore:
     async def _all(self, sql: str, params: tuple = ()) -> list[tuple]:
         async with self._lock:
             cur = await self._conn.execute(sql, params)
-            return await cur.fetchall()
+            return [tuple(_naive(v) for v in row) for row in await cur.fetchall()]
 
     async def _run(self, sql: str, params: tuple = ()) -> None:
         async with self._lock:

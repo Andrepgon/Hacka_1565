@@ -230,3 +230,14 @@ async def test_api_runs_a_day_and_serves_rows_and_evidence(make_client):
 
 def mundo_semaforos(mundo: dict) -> list[dict]:
     return [{"posicao_m": s["posicao_m"], "apagado": False} for s in mundo["semaforos"]]
+
+
+def test_postgres_store_devolve_datahora_sem_fuso():
+    """Regression: timestamptz comes back tz-aware; the pipeline compares naive datetimes (day 2 crashed)."""
+    from datetime import datetime, timezone
+
+    from app.pre_dado.db.postgres import _naive
+
+    assert _naive(datetime(2026, 11, 28, 6, 3, tzinfo=timezone.utc)) == datetime(2026, 11, 28, 6, 3)
+    assert _naive(datetime(2026, 11, 28, 6, 3)) == datetime(2026, 11, 28, 6, 3)
+    assert _naive("OC-0001") == "OC-0001"
