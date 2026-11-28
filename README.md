@@ -1,6 +1,6 @@
 # Olho na Pista
 
-> Builders Day Rio · 28/11/2026. **README em construção**: os campos marcados com _(a preencher)_ ainda faltam.
+> Builders Day Rio · 28/11/2026.
 
 - **Nome do time:** Gente Boa
 - **Integrantes:** André Gonçalves, Daniel Barbosa, Gabriel Ladeira e João Lavall
@@ -73,7 +73,7 @@ descontam feriados.
 
 ## Deploy
 
-- **Site (mapa e chat):** [PREENCHER: link do Vercel]
+- **Site (mapa e chat):** https://olho-na-pista.vercel.app/ (qualquer usuário e senha entram: login de demonstração)
 - **Central do operador (agente do pós-dado):** https://app-production-58520846.up.railway.app/operador
   (a raiz do Railway leva para ela)
 
@@ -82,7 +82,8 @@ acelerômetro e chamados do 1746 são **SIMULADOS** (selo na tela).
 
 ### Teste do jurado (pela tela, cerca de 3 minutos)
 
-1. Abra **https://app-production-58520846.up.railway.app/operador** (ou o ícone "Central do operador" no site).
+1. Abra **https://olho-na-pista.vercel.app/**, entre com qualquer usuário e senha e clique no ícone
+   **Central do operador** na barra lateral (ou abra direto https://app-production-58520846.up.railway.app/operador).
    Se já houver chamados de outro teste, clique em **Reiniciar demo**.
 2. Clique em **▶ Rodar um dia de ônibus**. Com o modelo, o agente leva de 20 a 40 segundos para julgar.
    **Confira:** a faixa azul diz quantas decisões o agente tomou e quantos chamados abriu, e a **Fila do operador**
