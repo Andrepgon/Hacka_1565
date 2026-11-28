@@ -1,11 +1,25 @@
-"""App factory: mounts /api, /health and serves the front build (SPA) at /.
+"""Fábrica da aplicação FastAPI do Olho na Pista.
 
-    uv run uvicorn app.main:app --reload            # uses .env / environment
-    LLM_FAKE=1 uv run uvicorn app.main:app --reload # no API key needed
+Monta os roteadores sob /api (chat do template, pré-dado, pós-dado e rotas), o /health, a configuração
+pública do navegador (/api/config) e as telas HTML servidas pelo próprio backend:
 
-`app` (last line) is built at import time, so `app.main:app` is the target used
-locally and in deploy/Dockerfile. `uvicorn app.main:create_app --factory` also
-works; tests call create_app() with their own settings.
+- `/` redireciona para `/boas-vindas` (ilustração fixa do produto);
+- `/hoje` é a tela de abertura do app de gestão;
+- `/chamados` e `/operador` servem a tela do operador do pós-dado;
+- `/rotas` serve a página do agente de rotas.
+
+Se `front/dist/index.html` existir (o front React do template), uma rota coringa no fim serve esse build
+em qualquer caminho que nenhuma outra rota atendeu.
+
+Também separa a demonstração por visitante ("salas", ver `app/salas.py`) e faz o boot degradado: se um
+banco falhar ao iniciar, o processo sobe com armazenamento em memória.
+
+    uv run uvicorn app.main:app --reload            # lê .env e o ambiente
+    LLM_FAKE=1 uv run uvicorn app.main:app --reload # sem chave de API
+
+`app` (última linha) é criado na importação, então `app.main:app` é o alvo usado localmente e no
+deploy/Dockerfile. `uvicorn app.main:create_app --factory` também funciona; os testes chamam
+create_app() com as próprias configurações.
 """
 
 import logging
@@ -38,7 +52,7 @@ from app.store import ChatStore, MemoryStore, make_store
 from app.tools import builtin as _builtin_tools  # noqa: F401  (registers the built-in tools)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-logging.getLogger("httpx").setLevel(logging.WARNING)  # its INFO log prints URLs with API keys
+logging.getLogger("httpx").setLevel(logging.WARNING)  # o log INFO do httpx imprime URLs com chaves de API
 log = logging.getLogger(__name__)
 
 
@@ -50,7 +64,23 @@ def create_app(
     fake_script: FakeScript | None = None,
     pre_dado_store: PreDadoStore | None = None,
 ) -> FastAPI:
-    """Build the app. Tests inject settings, store, prices and a scripted fake LLM."""
+    """Monta e devolve a aplicação FastAPI com todos os roteadores, telas e o estado compartilhado.
+
+    Cria o LLM (falso com LLM_FAKE=1 ou com `fake_script`), os serviços do chat, o estado do pré-dado e o
+    armazenamento do pós-dado (Postgres quando há DATABASE_URL, senão memória). Esse é o estado
+    compartilhado em `app.state`, usado por quem chega sem o cookie de sala. Os testes injetam as
+    dependências pelos argumentos.
+
+    Args:
+        settings: Configurações; sem valor, usa `get_settings()` (ambiente e .env).
+        store: Armazenamento dos chats do template; sem valor, `make_store(settings)` escolhe.
+        prices: Tabela de preços do LLM; sem valor, a do `prices.yaml`.
+        fake_script: Roteiro do modelo falso para os testes; quando presente, o LLM é o falso.
+        pre_dado_store: Armazenamento do pré-dado; sem valor, Postgres se houver DATABASE_URL, senão memória.
+
+    Returns:
+        A aplicação pronta para o uvicorn ou para o TestClient.
+    """
     settings = settings or get_settings()
     llm = make_llm(settings, prices=prices, script=fake_script)
     set_llm(llm)
@@ -66,9 +96,24 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        """Inicia os armazenamentos no boot e, no desligamento, fecha o cliente HTTP e os armazenamentos.
+
+        Cada armazenamento que falha ao iniciar é trocado por um em memória e o processo sobe mesmo assim
+        (boot degradado, docs/CONTRATO.md). A queda do store dos chats fica em `services.store_fallback`
+        e aparece no /health; a do pré-dado fica em `PreDado.store_fallback` e aparece em
+        GET /api/pre-dado/mundo; a do pós-dado só vai para o log. Depois reaplica no mundo simulado
+        compartilhado os reparos bons já registrados no pós-dado, para um reinício não trazer de volta um
+        problema que a equipe consertou.
+
+        Args:
+            app: A aplicação que está subindo.
+
+        Yields:
+            Nada; o controle volta ao FastAPI enquanto a aplicação atende.
+        """
         try:
             await services.store.init()
-        except Exception as exc:  # e.g. DATABASE_URL unreachable: boot degraded, not dead
+        except Exception as exc:  # ex.: DATABASE_URL inacessível; o app sobe degradado em vez de cair
             failed = type(services.store).__name__
             log.error("store %s failed at boot (%s); falling back to MemoryStore", failed, type(exc).__name__)
             services.store = MemoryStore()
@@ -76,7 +121,7 @@ def create_app(
         await iniciar_pre_dado(pre_dado)
         try:
             await app.state.pos_dado.init()
-        except Exception as exc:  # the pós-dado must not keep the app down either
+        except Exception as exc:  # o pós-dado também não pode derrubar o app
             log.error("pos-dado store failed at boot (%s); using memory", type(exc).__name__)
             app.state.pos_dado = MemoryPosDadoStore()
         reaplicar_reparos(pre_dado.mundo, pre_dado.rota, app.state.pos_dado)
@@ -90,12 +135,22 @@ def create_app(
     app.state.services = services
     app.state.pre_dado = pre_dado
     app.state.pos_dado = pos_dado
-    app.state.rotas = EstadoRotas()  # last route plan, in memory
+    app.state.rotas = EstadoRotas()  # último plano de rotas, em memória
 
-    normal_padrao: list = []  # the normal of the default world, learned once and shared (read-only)
+    # Normal do mundo padrão, aprendido na primeira sala e reaproveitado por todas (só leitura). Aprender
+    # o normal simula 20 viagens de histórico; a lista serve de caixa para guardar o valor dentro do closure.
+    normal_padrao: list = []
 
     def nova_sala() -> Sala:
-        """A fresh private demo: default world, nothing found yet. Route, image bank and detector are shared."""
+        """Cria e devolve uma demonstração privada nova: mundo padrão e nada encontrado ainda.
+
+        A rota, o banco de imagens e o detector de visão são os do estado compartilhado, e o normal dos
+        trechos é o de `normal_padrao`. O mundo, o armazenamento do pré-dado, o do pós-dado e o plano de
+        rotas são novos e ficam em memória.
+
+        Returns:
+            A sala pronta para `Salas.obter`.
+        """
         mundo = carregar_mundo()
         if not normal_padrao:
             normal_padrao.append(normal_do_mundo(mundo, pre_dado.rota, pre_dado.banco))
@@ -107,7 +162,19 @@ def create_app(
 
     @app.middleware("http")
     async def sala_do_visitante(request: Request, call_next):
-        """Each browser gets its own sala (cookie). curl and scripts without the cookie share app.state."""
+        """Marca em `request.state.sala_id` a sala do visitante e devolve a resposta da rota.
+
+        Um navegador ganha a própria sala pelo cookie `olho_sala`; na primeira visita o cookie é gravado
+        na resposta (duração `TTL_S`, httponly). curl e scripts sem o cookie ficam com `sala_id = None` e
+        usam o estado compartilhado de `app.state`. Com SALAS_POR_VISITANTE=0 todos ficam com None.
+
+        Args:
+            request: Requisição recebida.
+            call_next: Próximo passo da pilha do FastAPI.
+
+        Returns:
+            A resposta da rota, com o cookie da sala quando ele acabou de ser criado.
+        """
         sala_id, marcar = identificar(request) if app.state.salas is not None else (None, False)
         request.state.sala_id = sala_id
         response = await call_next(request)
@@ -121,38 +188,49 @@ def create_app(
 
     @app.get("/health")
     async def health():
+        """Informa se o processo está de pé e o estado do LLM, dos modelos e do store dos chats.
+
+        Responde sempre 200, com `status` "ok" ou "degraded" e o detalhe em `checks` (ver `health_report`).
+        """
         return await health_report(services)
 
     @app.get("/", include_in_schema=False)
     async def raiz():
-        """The deploy opens on the welcome illustration; its last button leads into the app (/hoje, /chamados)."""
+        """Redireciona (307) para /boas-vindas; o último botão dessa ilustração leva ao app (/hoje, /chamados)."""
         return RedirectResponse("/boas-vindas", status_code=307)
 
     @app.get("/chamados", include_in_schema=False)
     @app.get("/operador", include_in_schema=False)
     async def operador():
-        """Operator screen of the pós-dado (plain HTML, same origin as the API)."""
+        """Serve a tela do operador do pós-dado (HTML puro, na mesma origem da API) em /chamados e /operador."""
         return FileResponse(Path(__file__).parent / "pos_dado" / "static" / "operador.html")
 
     @app.get("/boas-vindas", include_in_schema=False)
     async def boas_vindas():
-        """Welcome page: a fixed illustration of the whole product (one HTML file, no build)."""
+        """Serve a página de boas-vindas: uma ilustração fixa do produto inteiro (um arquivo HTML, sem build)."""
         return FileResponse(Path(__file__).parent / "static" / "boas-vindas.html")
 
     @app.get("/hoje", include_in_schema=False)
     async def hoje():
-        """Opening screen of the management app: what happened and what needs the operator (plain HTML)."""
+        """Serve a tela de abertura do app de gestão: o que aconteceu e o que precisa do operador (HTML puro)."""
         return FileResponse(Path(__file__).parent / "static" / "hoje.html")
 
     @app.get("/api/config", include_in_schema=False)
     async def config_publica():
-        """Public browser config, same shape as the Vercel function V1_Site/site/api/config.js.
-        The MapTiler key is a public (domain-restricted) key: it reaches the browser either way."""
+        """Devolve a configuração pública do navegador: `{"maptiler_api_key": ...}`, texto vazio se não houver.
+
+        Tem o mesmo formato da função do Vercel V1_Site/site/api/config.js. A chave do MapTiler (serviço
+        de mapas) é pública e restrita por domínio: chega ao navegador de qualquer jeito.
+        """
         return {"maptiler_api_key": settings.maptiler_api_key or ""}
 
     @app.get("/rotas", include_in_schema=False)
     async def rotas():
-        """Routes page of the route agent (plain HTML, same origin as the API)."""
+        """Serve a página do agente de rotas (HTML puro, na mesma origem da API).
+
+        Raises:
+            HTTPException: 404 se `rotas/static/rotas.html` não existir no disco.
+        """
         pagina = Path(__file__).parent / "rotas" / "static" / "rotas.html"
         if not pagina.is_file():
             raise HTTPException(status_code=404, detail="página de rotas ainda não publicada (rotas/static/rotas.html)")
@@ -163,7 +241,20 @@ def create_app(
 
 
 async def health_report(services: Services) -> dict:
-    """'degraded' when something the chat needs is missing; optional pieces only inform."""
+    """Monta o relatório do /health a partir do LLM, da cascata de modelos e do store dos chats do template.
+
+    O status é "degraded" quando falta a chave da OpenAI (fora do LLM_FAKE), quando a cascata de algum papel
+    (router, answer, embeddings, web_search) não é válida, ou quando o store dos chats está inacessível ou
+    caiu para memória no boot. MapTiler e o build do front só informam e não mudam o status. Os
+    armazenamentos do pré-dado e do pós-dado não entram na conta.
+
+    Args:
+        services: Serviços do app, com as configurações e o store dos chats.
+
+    Returns:
+        `{"status": "ok" | "degraded", "checks": {nome: estado}}`, com as chaves `llm`, `models`, `store`,
+        `maptiler` e `front` em `checks`.
+    """
     s = services.settings
     checks: dict[str, str] = {}
     if s.llm_fake:
@@ -190,7 +281,16 @@ async def health_report(services: Services) -> dict:
 
 
 def mount_front(app: FastAPI, dist: Path) -> None:
-    """Serve front/dist if it exists: real files as is, any other path -> index.html (SPA)."""
+    """Registra a rota coringa que serve o build do front React do template, se ele existir.
+
+    Sem `index.html` em `dist`, não registra nada. Com ele, a rota `/{path:path}` atende qualquer caminho
+    que as rotas anteriores não atenderam: arquivo real dentro de `dist` sai como está, o resto recebe
+    `index.html` (SPA, aplicação de página única).
+
+    Args:
+        app: Aplicação onde a rota é registrada; tem de ser chamada depois das outras rotas.
+        dist: Pasta do build do front (`front/dist` por padrão).
+    """
     index = dist / "index.html"
     if not index.exists():
         return
@@ -198,6 +298,17 @@ def mount_front(app: FastAPI, dist: Path) -> None:
 
     @app.get("/{path:path}", include_in_schema=False)
     async def spa(path: str):
+        """Devolve o arquivo pedido de `dist`, ou `index.html` para qualquer outro caminho.
+
+        Args:
+            path: Caminho pedido, sem a barra inicial.
+
+        Returns:
+            O arquivo, se ele existir dentro de `dist`; senão, `index.html`.
+
+        Raises:
+            HTTPException: 404 para caminhos que começam com "api/" ou "health".
+        """
         if path.startswith(("api/", "health")):
             raise HTTPException(status_code=404)
         target = (root / path).resolve()

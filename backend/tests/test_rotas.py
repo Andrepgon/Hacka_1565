@@ -1,4 +1,4 @@
-"""Route agent: rules (agency, limit, priority), approve/redo, the LLM loop and its guardrail. No network."""
+"""Testa o agente de rotas: regras (órgão, limite, prioridade), aprovar e refazer, o laço do LLM e a trava, trajeto e horários. Sem rede."""
 
 import json
 from datetime import date, timedelta
@@ -14,10 +14,12 @@ CONTRATO = Path(__file__).resolve().parents[2] / "docs" / "contrato-rotas.exempl
 
 
 def _chaves(exemplo: dict, real: dict, onde: str = "plano") -> None:
+    """Confere que ``real`` tem exatamente as chaves de ``exemplo``; a falha cita ``onde`` e a diferença."""
     assert set(exemplo) == set(real), f"{onde}: {set(exemplo) ^ set(real)}"
 
 
 async def _dia_com_chamados(client):
+    """Roda um dia do pós-dado pela API e devolve ``(store do pós-dado, chamados abertos ordenados por id)``, com pelo menos 2."""
     r = await client.post("/api/pos-dado/dia", json={"enderecos": False})
     assert r.status_code == 200, r.text
     pos = client.app.state.pos_dado
@@ -27,9 +29,11 @@ async def _dia_com_chamados(client):
 
 
 async def test_propor_segue_protocolo_limite_e_prioridade(make_client):
+    """Garante que o plano segue as chaves de docs/contrato-rotas.exemplo.json, deixa o COR fora, respeita o teto de paradas, tira o órgão do protocolo, põe urgentes primeiro e explica cada parada, adiada ou fora da Prefeitura."""
     client, _ = make_client()
     pos, abertos = await _dia_com_chamados(client)
-    abertos[-1].prazo_em = date.today() - timedelta(days=1)  # overdue
+    # Prazo estourado.
+    abertos[-1].prazo_em = date.today() - timedelta(days=1)
     abertos[-2].status = "reaberto"
 
     r = await client.post("/api/rotas/propor", json={"max_paradas_por_equipe": 2})
@@ -75,11 +79,13 @@ async def test_propor_segue_protocolo_limite_e_prioridade(make_client):
 
 
 def plano_paradas(plano: dict) -> tuple[set, set]:
+    """Devolve ``(ids com prazo estourado, ids reabertos)`` entre as paradas de todas as rotas do plano."""
     ps = [p for r in plano["rotas"] for p in r["paradas"]]
     return {p["chamado_id"] for p in ps if p["prazo_estourado"]}, {p["chamado_id"] for p in ps if p["reaberto"]}
 
 
 async def test_aprovar_refazer_e_404(make_client):
+    """Garante que aprovar marca a rota com quem aprovou, refazer muda o status para refeita sem trocar as paradas e limpa a aprovação, e órgão inexistente ou plano vazio dão 404."""
     client, _ = make_client()
     assert (await client.get("/api/rotas")).json() == {"plano": None}
     assert (await client.post("/api/rotas/SECONSERVA/aprovar", json={"quem": "ana"})).status_code == 404
@@ -101,6 +107,7 @@ async def test_aprovar_refazer_e_404(make_client):
 
 
 def _paradas() -> list[dict]:
+    """Devolve três paradas de buraco: CH-1 normal, CH-2 com prazo estourado e CH-3 reaberta."""
     base = {"protocolo_1746": "SIM", "servico": "Reparo de buraco", "logradouro": "Rua A", "bairro": "Campo Grande",
             "prazo_texto": "6 dias úteis", "motivo": "", "ordem": 0}
     return [
@@ -114,17 +121,20 @@ def _paradas() -> list[dict]:
 
 
 def _llm_roteirizado() -> FakeScript:
+    """Instala um LLM falso global e devolve o roteiro onde o teste empilha as respostas do modelo."""
     script = FakeScript()
     set_llm(make_llm(make_settings(), script=script))
     return script
 
 
 def _proposta(ordem: list[str]) -> dict:
+    """Monta uma resposta roteirizada do LLM que chama propor_rota com a ordem dada e um motivo por chamado."""
     return {"tool_calls": [{"name": "propor_rota", "args": {
         "ordem": ordem, "motivos": [{"chamado_id": c, "motivo": f"motivo do agente {c}"} for c in ordem]}}]}
 
 
 async def test_llm_viola_trava_e_corrige_na_segunda():
+    """Garante que a trava recusa uma ordem com não urgente antes de urgente, que a segunda proposta certa vale com os motivos do agente e que o pedido do gestor vai dentro de <dados>."""
     script = _llm_roteirizado()
     script.push("answer", {"tool_calls": [{"name": "distancias", "args": {}}]},
                 _proposta(["CH-1", "CH-2", "CH-3"]), _proposta(["CH-3", "CH-2", "CH-1"]))
@@ -139,6 +149,7 @@ async def test_llm_viola_trava_e_corrige_na_segunda():
 
 
 async def test_llm_viola_duas_vezes_cai_para_regra():
+    """Garante que duas propostas recusadas fazem a ordem e os motivos saírem pela regra, com a parada não urgente por último e o decisor dizendo que o modelo falhou."""
     script = _llm_roteirizado()
     script.push("answer", _proposta(["CH-1", "CH-2", "CH-3"]), _proposta(["CH-1", "CH-2", "CH-9"]))
     paradas, travas, decisor = await agente.ordenar_equipe("SECONSERVA", _paradas(), usar_llm=True)
@@ -149,6 +160,7 @@ async def test_llm_viola_duas_vezes_cai_para_regra():
 
 
 def test_conferir_rota():
+    """Garante que conferir_rota aceita a ordem com urgentes primeiro e recusa não urgente antes de urgente, chamado faltando e chamado repetido; e que a rota tem distância maior que zero."""
     ps = _paradas()
     assert agente.conferir_rota(["CH-2", "CH-3", "CH-1"], ps) == []
     assert agente.conferir_rota(["CH-1", "CH-2", "CH-3"], ps)
@@ -158,6 +170,11 @@ def test_conferir_rota():
 
 
 async def test_pagina_rotas(make_client):
+    """Garante que /rotas responde 200 quando app/rotas/static/rotas.html existe, e 404 citando o arquivo quando não existe.
+
+    Como rotas.html está no repositório, o ramo do 404 não roda; o teste não confere o conteúdo
+    da página.
+    """
     client, _ = make_client()
     r = await client.get("/rotas")
     pagina = Path(agente.__file__).parent / "static" / "rotas.html"
@@ -168,9 +185,11 @@ async def test_pagina_rotas(make_client):
 
 
 def test_regra_ordena_por_prazo_antes_da_distancia():
+    """Garante que, pela regra, o prazo mais curto vem antes mesmo quando a parada fica mais longe da base."""
     from app.rotas.agente import ordem_regra
 
     def parada(cid, prazo, viagens, lat):
+        """Monta uma parada não urgente com prazo, viagens por dia e latitude dados."""
         return {"chamado_id": cid, "prazo_em": prazo, "prazo_estourado": False, "reaberto": False,
                 "viagens_dia": viagens, "lat": lat, "lon": -43.55537}
 
@@ -180,23 +199,32 @@ def test_regra_ordena_por_prazo_antes_da_distancia():
 
 
 async def test_config_publica_entrega_a_chave_do_mapa(make_client):
+    """Garante que /api/config devolve só a chave pública do mapa (MapTiler)."""
     client, _ = make_client(maptiler_api_key="mt-publica")
     assert (await client.get("/api/config")).json() == {"maptiler_api_key": "mt-publica"}
 
 
 async def test_trajeto_sem_roteador_avisa_linha_reta():
+    """Garante que, sem roteador, o trajeto cai para a linha reta, avisa a fonte e ainda dá distância.
+
+    O teste não injeta um cliente HTTP: depende do bloqueio de rede do conftest para o roteador
+    falhar. Com RUN_REAL_LLM_TESTS=1, a chamada vai ao roteador de verdade.
+    """
     from app.rotas.trajeto import FONTE_RETA, trajeto
 
-    r = await trajeto([(-22.90155, -43.55537), (-22.905, -43.56), (-22.90155, -43.55537)])  # offline in tests
+    # Sem rede nos testes.
+    r = await trajeto([(-22.90155, -43.55537), (-22.905, -43.56), (-22.90155, -43.55537)])
     assert r["trajeto_fonte"] == FONTE_RETA and r["km"] > 0 and len(r["trajeto"]) == 3
 
 
 async def test_trajeto_usa_a_geometria_do_roteador():
+    """Garante que, com o roteador respondendo, o trajeto usa a geometria, a distância em km e a duração em minutos dele, com a fonte das ruas."""
     import httpx
 
     from app.rotas.trajeto import FONTE_RUAS, trajeto
 
     def responde(req):
+        """Responde como o OSRM (roteador de ruas): uma rota de 5230 m e 900 s."""
         assert "/route/v1/driving/" in str(req.url)
         return httpx.Response(200, json={"code": "Ok", "routes": [{"distance": 5230.0, "duration": 900.0,
                               "geometry": {"coordinates": [[-43.55, -22.90], [-43.56, -22.91], [-43.55, -22.90]]}}]})
@@ -208,16 +236,19 @@ async def test_trajeto_usa_a_geometria_do_roteador():
 
 
 def test_melhor_horario_regra():
+    """Garante que semáforo apagado é urgente às 7h–8h e que buraco, serviço barulhento, fica entre 8h e 16h."""
     from app.rotas.horario import melhor_horario
 
     semaforo = melhor_horario("semaforo_apagado", -22.90155, -43.55537)
     assert semaforo["melhor_horario"] == "7h–8h" and semaforo["horario_motivo"].startswith("Urgente")
     buraco = melhor_horario("buraco", -22.90155, -43.55537)
     hora = int(buraco["melhor_horario"].split("h")[0])
-    assert 8 <= hora < 16 and buraco["ruidoso"] is True  # noisy: never before 8h, inside the 7h-16h shift
+    # Barulhento: nunca antes das 8h, dentro do turno de 7h a 16h.
+    assert 8 <= hora < 16 and buraco["ruidoso"] is True
 
 
 def test_agenda_nao_sobrepoe_paradas():
+    """Garante que a agenda põe as chegadas em ordem, com pelo menos a duração do serviço (60 min) entre elas, e espera o melhor horário (9h)."""
     from app.rotas.horario import agendar
 
     base = {"lat": -22.90155, "lon": -43.55537}
@@ -226,17 +257,30 @@ def test_agenda_nao_sobrepoe_paradas():
     agendar(paradas, base)
     minutos = [int(p["chegada"].split("h")[0]) * 60 + int(p["chegada"].split("h")[1]) for p in paradas]
     assert minutos == sorted(minutos) and all(b - a >= 60 for a, b in zip(minutos, minutos[1:]))
-    assert minutos[0] >= 9 * 60  # waited for the quieter hour
+    # Esperou a hora de menos trânsito.
+    assert minutos[0] >= 9 * 60
 
 
 def _p(cid, dur, rotulo_motivo="", lat=-22.902, lon=-43.556, **kw):
+    """Monta uma parada silenciosa, sem prazo estourado e não reaberta.
+
+    Args:
+        cid: id do chamado.
+        dur: duração do serviço, em minutos.
+        rotulo_motivo: texto de ``horario_motivo``; começar com "Urgente" torna a parada urgente.
+        lat: latitude em graus decimais.
+        lon: longitude em graus decimais.
+        **kw: outros campos da parada.
+    """
     return {"chamado_id": cid, "lat": lat, "lon": lon, "duracao_min": dur, "horario_motivo": rotulo_motivo,
             "melhor_horario": "7h–8h", "ruidoso": False, "prazo_estourado": False, "reaberto": False, **kw}
 
 
 def test_capacidade_e_tempo_nao_numero_fixo():
+    """Garante que a capacidade do turno é tempo: cabem mais de 4 serviços leves, só 2 de 3 horas, e as deixadas trazem a hora em que terminariam."""
     from app.rotas.horario import caber_no_turno
-    leves = [_p(f"L{i}", 30) for i in range(14)]  # 30 min + ~10 min setup: ~13 fit in 9h
+    # 30 min de serviço + ~10 min de preparo: ~13 cabem nas 9 h do turno.
+    leves = [_p(f"L{i}", 30) for i in range(14)]
     dentro, fora = caber_no_turno(leves, agente.BASE)
     assert len(dentro) > 4 and fora, "serviço leve: cabe bem mais que 4 no turno"
     pesados = [_p(f"P{i}", 180) for i in range(5)]
@@ -246,6 +290,7 @@ def test_capacidade_e_tempo_nao_numero_fixo():
 
 
 def test_urgente_nunca_sai_por_falta_de_tempo():
+    """Garante que a parada urgente fica no turno mesmo passando das 16h e não é a removida pelo corte."""
     from app.rotas.horario import caber_no_turno, cortar_turno
     ps = [_p("P1", 300), _p("U1", 300, "Urgente: vai no começo do turno.")]
     dentro, fora = caber_no_turno(ps, agente.BASE)
@@ -256,8 +301,10 @@ def test_urgente_nunca_sai_por_falta_de_tempo():
 
 
 def test_corte_depois_da_ordem_adia_o_que_passa_das_16h():
+    """Garante que, depois da ordem final, a parada não urgente que termina depois das 16h sai e as restantes são renumeradas dentro do turno."""
     from app.rotas.horario import cortar_turno
-    ps = [_p("A", 240), _p("B", 240), _p("C", 120)]  # 7h->~11h, ->~15h, C ends ~17h
+    # A vai de 7h a ~11h, B até ~15h, C terminaria ~17h.
+    ps = [_p("A", 240), _p("B", 240), _p("C", 120)]
     removidas = cortar_turno(ps, agente.BASE)
     assert [p["chamado_id"] for p, _ in removidas] == ["C"]
     assert [p["ordem"] for p in ps] == [1, 2] and not any(p["fora_do_turno"] for p in ps)

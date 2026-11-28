@@ -1,11 +1,14 @@
-"""Street-following route geometry for each crew: base -> stops (in the chosen order) -> base.
+"""Trajeto de cada equipe pelas ruas: base -> paradas (na ordem escolhida) -> base.
 
-Uses an OSRM server (open-source router on OpenStreetMap data). Its `driving` profile follows the street network
-and respects one-way streets and turn restrictions, so the line on the map and the km are what a truck drives.
-Default: the public OSRM demo server (fair-use, no key); set ROTAS_ROTEADOR_URL to use another one.
+Usa um servidor OSRM (Open Source Routing Machine, roteador de código aberto sobre os dados do OpenStreetMap). O
+perfil `driving` segue a malha de ruas e respeita mão única e conversões proibidas, então a linha no mapa e o km
+são o que um caminhão percorre. Sem ROTAS_ROTEADOR_URL, usa o servidor público de demonstração do OSRM (uso
+justo, sem chave); o cofre (Dados/Fontes de dados.md) o registra como sem garantia e só para poucas chamadas.
 
-If the router does not answer (offline, tests, rate limit), the route falls back to straight lines and says so in
-`trajeto_fonte`: the page shows the warning instead of pretending it follows the streets.
+Se o roteador não responde (sem rede, testes, limite de uso), a rota cai para linha reta x 1,3 e diz isso em
+`trajeto_fonte`: a página mostra o aviso em vez de fingir que segue as ruas.
+
+As respostas boas do roteador ficam num cache em memória do processo, sem limite de tamanho nem expiração.
 """
 
 import asyncio
@@ -19,22 +22,44 @@ from app.pre_dado.geo import haversine_m
 log = logging.getLogger(__name__)
 
 ROTEADOR_URL = os.environ.get("ROTAS_ROTEADOR_URL", "https://router.project-osrm.org").rstrip("/")
-TEMPO_MAX_S = 8.0
+TEMPO_MAX_S = 8.0  # tempo máximo de cada chamada ao roteador, em segundos
 FONTE_RUAS = "ruas (OSRM sobre OpenStreetMap, respeita a mão das vias)"
 FONTE_RETA = "linha reta (roteador indisponível agora)"
 FATOR_RETA = 1.3
 
+# Chave: os pontos arredondados a 5 casas; valor: o resultado do roteador. Só guarda respostas do OSRM.
 _cache: dict[tuple, dict] = {}
 
 
 def _linha_reta(pontos: list[tuple[float, float]]) -> dict:
+    """Devolve o trajeto em linha reta entre os pontos, para quando não há roteador.
+
+    Args:
+        pontos: `[(lat, lon), ...]` na ordem da visita; pode ser vazia.
+
+    Returns:
+        Dicionário com `km` (linha reta x FATOR_RETA, uma casa decimal), `minutos` None, `trajeto` como
+        `[[lon, lat], ...]` e `trajeto_fonte` = FONTE_RETA.
+    """
     metros = sum(haversine_m(*a, *b) for a, b in zip(pontos, pontos[1:]))
     return {"km": round(metros * FATOR_RETA / 1000, 1), "minutos": None,
             "trajeto": [[lon, lat] for lat, lon in pontos], "trajeto_fonte": FONTE_RETA}
 
 
 async def trajeto(pontos: list[tuple[float, float]], http: httpx.AsyncClient | None = None) -> dict:
-    """`pontos` = [(lat, lon), ...] in visiting order. Returns km, minutes, [lon, lat] line and its source."""
+    """Pede ao OSRM o trajeto pelas ruas que passa pelos pontos na ordem; sem resposta, devolve a linha reta.
+
+    Não levanta exceção: falha de rede, HTTP diferente de 200 ou resposta sem rota caem para `_linha_reta`, com
+    um aviso no log. Menos de dois pontos também vira linha reta, sem chamar o roteador.
+
+    Args:
+        pontos: `[(lat, lon), ...]` na ordem da visita.
+        http: Cliente HTTP a reusar (os testes passam um falso); None abre e fecha um cliente só para a chamada.
+
+    Returns:
+        Dicionário com `km` (uma casa decimal), `minutos` (tempo de direção pelo roteador, arredondado; None na
+        linha reta), `trajeto` como `[[lon, lat], ...]` e `trajeto_fonte` (FONTE_RUAS ou FONTE_RETA).
+    """
     if len(pontos) < 2:
         return _linha_reta(pontos)
     chave = tuple((round(a, 5), round(b, 5)) for a, b in pontos)
@@ -57,14 +82,23 @@ async def trajeto(pontos: list[tuple[float, float]], http: httpx.AsyncClient | N
                "trajeto": rota["geometry"]["coordinates"], "trajeto_fonte": FONTE_RUAS}
         _cache[chave] = out
         return out
-    except Exception as exc:  # offline, rate-limited, bad answer: say it, never fake it
+    except Exception as exc:  # sem rede, limite de uso, resposta ruim: avisa, nunca finge que segue as ruas
         log.warning("router unavailable (%s): straight lines", type(exc).__name__)
         return _linha_reta(pontos)
 
 
 async def completar(rotas: list[dict], base: dict) -> None:
-    """Adds `trajeto`, `trajeto_fonte`, `minutos` and the real `km` to every route, in parallel."""
+    """Acrescenta `trajeto`, `trajeto_fonte`, `minutos` e o `km` final a cada rota, alterando-as no lugar.
+
+    As rotas são traçadas em paralelo, uma chamada ao roteador por rota (menos as que vêm do cache). Rota sem
+    paradas recebe km 0, trajeto vazio, `minutos` None e `trajeto_fonte` de linha reta.
+
+    Args:
+        rotas: Rotas do plano, cada uma com `paradas` na ordem final.
+        base: Ponto de saída e de volta, com `lat` e `lon`.
+    """
     async def uma(r: dict) -> None:
+        """Traça base -> paradas -> base de uma rota e grava o resultado nela."""
         pontos = [(base["lat"], base["lon"]), *((p["lat"], p["lon"]) for p in r["paradas"]), (base["lat"], base["lon"])]
         r.update(await trajeto(pontos) if r["paradas"] else _linha_reta([]))
     await asyncio.gather(*(uma(r) for r in rotas))

@@ -6,6 +6,11 @@ o artigo do 1746. Cada linha de `data/protocolos_prefeitura.csv` guarda a URL de
 bruta da consulta fica em `data/fontes/carta_de_servicos_2026-11-28.json`.
 
 Use `protocolo(rotulo_ou_subtipo)` para consultar e `prazo_final(protocolo, inicio)` para a data limite.
+Um rótulo sem linha na tabela levanta `ProtocoloDesconhecido`, para o código nunca chutar um órgão.
+`via_especial(logradouro)` reconhece as vias concedidas, em que a Prefeitura não executa o reparo.
+
+Limites declarados (Olho na Pista/Arquitetura/Protocolos da Prefeitura.md): dias e horas úteis não
+descontam feriados, e os prazos podem mudar na Carta de Serviços.
 """
 
 import csv
@@ -23,6 +28,21 @@ UNIDADES: tuple[str, ...] = ("dias_uteis", "dias_corridos", "horas_corridas", "h
 
 @dataclass(frozen=True)
 class Protocolo:
+    """Uma linha de `data/protocolos_prefeitura.csv`: o serviço oficial, o órgão e o prazo de um rótulo.
+
+    Attributes:
+        rotulo: Rótulo do problema no catálogo fechado do pré-dado (ex.: "buraco").
+        subtipo_id: Id do subtipo no catálogo (ex.: 14 para buraco).
+        servico_oficial: Nome do serviço na Carta de Serviços (ou no artigo do 1746).
+        orgao: Sigla do órgão (ex.: SECONSERVA).
+        orgao_nome: Nome por extenso do órgão.
+        prazo_valor: Quantidade do prazo; None quando a unidade é "sem_prazo".
+        prazo_unidade: Unidade do prazo: dias úteis, dias corridos, horas corridas, horas úteis ou sem prazo.
+        fonte_url: URL de onde a linha veio (sempre https).
+        consultado_em: Data da consulta à fonte, como está no CSV.
+        observacao: Nota livre da linha; vazia quando não há.
+    """
+
     rotulo: str
     subtipo_id: int
     servico_oficial: str
@@ -36,6 +56,7 @@ class Protocolo:
 
     @property
     def prazo_texto(self) -> str:
+        """Devolve o prazo por extenso (ex.: "6 dias úteis", "24 horas") ou o texto de sem prazo fixo."""
         if self.prazo_unidade == "sem_prazo" or self.prazo_valor is None:
             return "sem prazo fixo (emergência acompanhada pelo órgão)"
         nomes = {"dias_uteis": "dias úteis", "dias_corridos": "dias corridos",
@@ -44,16 +65,30 @@ class Protocolo:
 
     @property
     def prazo_dias_uteis(self) -> int | None:
-        """Kept for callers that only understand business days."""
+        """Devolve o prazo em dias úteis, ou None quando a unidade do prazo é outra.
+
+        Atende quem só entende dias úteis: o pós-dado grava este valor em `Jurisdicao.prazo_dias_uteis` e
+        no chamado. Prazos em horas ou em dias corridos (ex.: lixo_na_via, 24 horas) ficam com None aqui;
+        `prazo_texto` traz o prazo de qualquer unidade.
+        """
         return self.prazo_valor if self.prazo_unidade == "dias_uteis" else None
 
 
 class ProtocoloDesconhecido(LookupError):
-    """No protocol for this label: the caller must not guess an agency."""
+    """Não há protocolo para o rótulo ou subtipo pedido; quem chama não pode chutar um órgão."""
 
 
 @lru_cache
 def carregar() -> dict[str, Protocolo]:
+    """Lê `data/protocolos_prefeitura.csv` uma vez e devolve os protocolos por rótulo (cache).
+
+    Returns:
+        Dicionário `rotulo -> Protocolo`, na ordem das linhas do CSV.
+
+    Raises:
+        ValueError: Linha com unidade de prazo fora de `UNIDADES`, com valor e unidade que não combinam
+            (valor vazio só com "sem_prazo") ou com `fonte_url` que não começa com https://.
+    """
     out: dict[str, Protocolo] = {}
     with PROTOCOLOS_CSV.open(encoding="utf-8", newline="") as fh:
         for row in csv.DictReader(fh):
@@ -74,7 +109,17 @@ def carregar() -> dict[str, Protocolo]:
 
 
 def protocolo(chave: str | int) -> Protocolo:
-    """By label ('buraco') or by catalogue subtype id (14)."""
+    """Devolve o protocolo oficial de um rótulo ou de um id de subtipo.
+
+    Args:
+        chave: Rótulo do catálogo ("buraco") ou id do subtipo (14).
+
+    Returns:
+        O protocolo da linha correspondente do CSV.
+
+    Raises:
+        ProtocoloDesconhecido: Nenhuma linha tem esse rótulo ou esse id.
+    """
     tabela = carregar()
     if isinstance(chave, int):
         for p in tabela.values():
@@ -86,6 +131,7 @@ def protocolo(chave: str | int) -> Protocolo:
 
 
 def _somar_dias_uteis(inicio: datetime, dias: int) -> datetime:
+    """Devolve `inicio` mais `dias` dias de segunda a sexta, mantendo a hora (feriados não são descontados)."""
     d, n = inicio, 0
     while n < dias:
         d += timedelta(days=1)
@@ -95,7 +141,11 @@ def _somar_dias_uteis(inicio: datetime, dias: int) -> datetime:
 
 
 def _somar_horas_uteis(inicio: datetime, horas: int) -> datetime:
-    """Business hours counted as whole hours on weekdays (no office-hours window: stated simplification)."""
+    """Devolve `inicio` mais `horas` horas cheias contadas só de segunda a sexta.
+
+    Não há janela de expediente nem desconto de feriados (simplificação declarada). Nenhuma linha atual do
+    CSV usa a unidade "horas_uteis".
+    """
     d, n = inicio, 0
     while n < horas:
         d += timedelta(hours=1)
@@ -105,7 +155,17 @@ def _somar_horas_uteis(inicio: datetime, horas: int) -> datetime:
 
 
 def prazo_final(p: Protocolo, inicio: datetime) -> datetime | None:
-    """Deadline for a ticket opened at `inicio`. Holidays are not discounted (stated in the README)."""
+    """Calcula a data limite de um chamado aberto em `inicio`, segundo a unidade do prazo do protocolo.
+
+    Feriados não são descontados (limite declarado no README).
+
+    Args:
+        p: Protocolo do rótulo da ocorrência.
+        inicio: Momento de abertura do chamado.
+
+    Returns:
+        A data limite, ou None quando o protocolo não tem prazo fixo.
+    """
     if p.prazo_unidade == "sem_prazo" or p.prazo_valor is None:
         return None
     if p.prazo_unidade == "dias_uteis":
@@ -117,8 +177,10 @@ def prazo_final(p: Protocolo, inicio: datetime) -> datetime | None:
     return _somar_horas_uteis(inicio, p.prazo_valor)
 
 
-# Roads where the city is not the one that repairs (vault note "Órgãos por tema"). Match on the official
-# street name. The ticket still follows the city service that supervises it.
+# Vias em que a Prefeitura não executa o reparo (nota do cofre "Órgãos por tema"). Cada item é
+# (trechos do nome do logradouro, responsável, nota). O casamento é pelo nome oficial da rua.
+# No pós-dado, o órgão do chamado vira o responsável daqui e o serviço continua o do protocolo do subtipo.
+# Na nota do cofre, a Transolímpica com a ViaRio está marcada "A confirmar".
 VIAS_ESPECIAIS: tuple[tuple[tuple[str, ...], str, str], ...] = (
     (("linha amarela", "carlos lacerda"), "LAMSA (fiscalização: SMCG)",
      "Linha Amarela: concessão da Lamsa; a Prefeitura fiscaliza pelo serviço 'Fiscalização da manutenção da "
@@ -129,6 +191,16 @@ VIAS_ESPECIAIS: tuple[tuple[tuple[str, ...], str, str], ...] = (
 
 
 def via_especial(logradouro: str | None) -> tuple[str, str] | None:
+    """Diz se o logradouro é uma via concedida de `VIAS_ESPECIAIS` e quem responde por ela.
+
+    Compara em minúsculas, procurando cada trecho de nome dentro do logradouro.
+
+    Args:
+        logradouro: Nome da rua da ocorrência; None ou vazio nunca casa.
+
+    Returns:
+        A tupla (responsável, nota) da primeira via que casar, ou None.
+    """
     via = (logradouro or "").lower()
     for nomes, responsavel, nota in VIAS_ESPECIAIS:
         if any(n in via for n in nomes):

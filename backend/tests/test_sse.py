@@ -1,3 +1,5 @@
+"""Testa o envelope e a ordem dos eventos SSE (Server-Sent Events) do chat do template: turn.start, seq, cost, done, erro e ping."""
+
 import asyncio
 
 from app.events import Emitter
@@ -6,6 +8,7 @@ from conftest import decision, parse_sse, post_chat, types
 
 
 async def test_event_order_and_envelope(make_client):
+    """Garante que o turno começa em turn.start com chat_id, termina em cost e done, numera seq de 1 em diante sem buraco e usa um só turn_id."""
     client, script = make_client()
     script.push("router", decision("answer"))
     script.push("answer", "Olá, tudo certo por aqui.")
@@ -20,6 +23,7 @@ async def test_event_order_and_envelope(make_client):
 
 
 async def test_model_failure_sends_error_then_done(make_client):
+    """Garante que a falha do modelo manda um error llm_unavailable com referência antes do done."""
     client, script = make_client()
     script.push("router", decision("answer"))
     script.push("answer", RuntimeError("provider down"))
@@ -31,13 +35,16 @@ async def test_model_failure_sends_error_then_done(make_client):
 
 
 async def _collect(gen) -> list[str]:
+    """Consome o gerador assíncrono e devolve os quadros SSE na ordem."""
     return [frame async for frame in gen]
 
 
 async def test_relay_turns_unexpected_exception_into_error_then_done():
+    """Garante que uma exceção inesperada no meio do turno vira um error "internal" com referência de 12 caracteres, seguido de done."""
     emitter = Emitter("t1")
 
     async def source():
+        """Emite turn.start e depois levanta ValueError."""
         yield emitter.make("turn.start", chat_id="c")
         raise ValueError("bug")
 
@@ -48,9 +55,11 @@ async def test_relay_turns_unexpected_exception_into_error_then_done():
 
 
 async def test_relay_sends_keepalive_ping():
+    """Garante que, enquanto a fonte demora, o relay manda o comentário ": ping" para manter a conexão e ainda termina em done."""
     emitter = Emitter("t1")
 
     async def slow():
+        """Emite turn.start e espera 50 ms antes de terminar."""
         yield emitter.make("turn.start", chat_id="c")
         await asyncio.sleep(0.05)
 

@@ -1,7 +1,7 @@
-"""Static guards: rules of CONTRATO.md checked by reading the code (ast), no imports run.
+"""Testa por leitura do código (AST, sem rodar imports) regras do docs/CONTRATO.md.
 
-Rule 1: every LLM call goes through app.llm.call_model, so only app/llm.py may
-import a provider SDK.
+Regra: toda chamada a LLM passa por app.llm.call_model, então só app/llm.py pode importar o
+SDK de um provedor (openai, langchain_openai).
 """
 
 import ast
@@ -9,11 +9,15 @@ from pathlib import Path
 
 APP_DIR = Path(__file__).resolve().parents[1] / "app"
 PROVIDER_SDKS = {"openai", "langchain_openai"}
-ALLOWED = {"llm.py"}  # paths relative to app/
+# Caminhos relativos a app/.
+ALLOWED = {"llm.py"}
 
 
 def provider_imports(path: Path) -> list[str]:
-    """Provider SDK modules imported anywhere in the file (top level or inside functions)."""
+    """Devolve os módulos de SDK de provedor importados em qualquer lugar do arquivo (no topo ou dentro de funções).
+
+    Imports relativos (``from . import x``) não contam.
+    """
     tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
     found = []
     for node in ast.walk(tree):
@@ -28,6 +32,7 @@ def provider_imports(path: Path) -> list[str]:
 
 
 def test_only_llm_py_imports_provider_sdks():
+    """Garante que nenhum arquivo de app/ fora de app/llm.py importa o SDK de um provedor de LLM."""
     offenders = {}
     for path in sorted(APP_DIR.rglob("*.py")):
         rel = path.relative_to(APP_DIR).as_posix()
@@ -39,5 +44,8 @@ def test_only_llm_py_imports_provider_sdks():
 
 
 def test_guard_sees_the_sdk_import_in_llm_py():
-    """If this fails, the scanner above is broken (it would pass for the wrong reason)."""
+    """Garante que o leitor de imports enxerga o import do SDK em app/llm.py.
+
+    Se este teste falha, o leitor está quebrado e o teste anterior passaria pelo motivo errado.
+    """
     assert "langchain_openai" in provider_imports(APP_DIR / "llm.py")

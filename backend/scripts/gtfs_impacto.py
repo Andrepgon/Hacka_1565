@@ -1,11 +1,19 @@
-"""Bus trips per weekday along the demo route, from the SMTR GTFS (real data).
+"""Conta as viagens de ônibus por dia útil ao longo da rota da demo, a partir do GTFS da SMTR (dado real).
 
-For every sample point of the route (each PASSO_M meters), counts the weekday trips of every
-GTFS shape that passes within RAIO_M, and the lines (route_short_name) behind them.
-Frequency-based trips count one departure per headway between start and end.
+GTFS (General Transit Feed Specification) é o formato aberto de horários e trajetos do transporte
+público. SMTR é a Secretaria Municipal de Transportes do Rio. Rode na pasta backend/:
 
     uv run python scripts/gtfs_impacto.py <gtfs_schedule.zip>
-writes data/gtfs_impacto.json (read by app.pos_dado.ferramentas.impacto_onibus).
+
+Para cada ponto amostrado da rota da linha 867 (a cada PASSO_M = 50 m), soma as viagens de dia útil
+(serviço U_REG) de todo shape (traçado) do GTFS que passa a até RAIO_M = 25 m do ponto e lista as
+linhas (route_short_name) desses shapes. Uma viagem definida em frequencies.txt conta uma partida
+por intervalo (headway) entre o início e o fim da faixa. O resultado cobre só o corredor da 867;
+fora dele não há trecho.
+
+Grava backend/data/gtfs_impacto.json, versionado para o deploy não depender de serviço de fora. Quem
+lê: app.pos_dado.ferramentas (viagens_no_ponto e a ferramenta impacto_onibus do agente de
+julgamento) e app.rotas.horario (viagens_por_hora, para o melhor horário do serviço).
 """
 
 import csv
@@ -21,20 +29,49 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.pre_dado.geo import carregar_rota  # noqa: E402
 from app.pre_dado.sim.mundo import ROTA_PADRAO  # noqa: E402
 
-PASSO_M, RAIO_M, SERVICO = 50.0, 25.0, "U_REG"  # U_REG = weekdays in calendar.txt
+PASSO_M, RAIO_M, SERVICO = 50.0, 25.0, "U_REG"  # U_REG = dia útil no calendar.txt
 SAIDA = Path(__file__).resolve().parents[1] / "data" / "gtfs_impacto.json"
 
 
 def segundos(hhmmss: str) -> int:
+    """Converte um horário "HH:MM:SS" do GTFS em segundos desde a meia-noite.
+
+    Horas acima de 23 (viagens que passam da meia-noite no GTFS) entram sem ajuste.
+
+    Raises:
+        ValueError: o texto não tem três partes inteiras separadas por ":".
+    """
     h, m, s = (int(x) for x in hhmmss.split(":"))
     return h * 3600 + m * 60 + s
 
 
 def ler(z: zipfile.ZipFile, nome: str):
+    """Devolve um leitor de dicionários para um CSV de dentro do zip do GTFS.
+
+    Args:
+        z: zip do GTFS já aberto.
+        nome: nome do arquivo dentro do zip, por exemplo "trips.txt".
+
+    Returns:
+        Um csv.DictReader (uma linha por vez, nome da coluna -> valor em texto). O arquivo interno
+        não é fechado aqui.
+    """
     return csv.DictReader(io.TextIOWrapper(z.open(nome), encoding="utf-8-sig"))
 
 
 def dist_ponto_segmento_m(lat, lon, a, b) -> float:
+    """Devolve a distância em metros de um ponto ao segmento de reta entre `a` e `b`.
+
+    Usa uma projeção plana local centrada no ponto (111.320 m por grau de latitude, e a longitude
+    encolhida pelo cosseno da latitude), boa para distâncias curtas. Se `a` e `b` coincidem, mede
+    até `a`.
+
+    Args:
+        lat: latitude do ponto, em graus.
+        lon: longitude do ponto, em graus.
+        a: um extremo do segmento, como (lat, lon) em graus.
+        b: o outro extremo, como (lat, lon) em graus.
+    """
     k = 111_320.0
     cx = math.cos(math.radians(lat))
     px, py = 0.0, 0.0
@@ -46,9 +83,31 @@ def dist_ponto_segmento_m(lat, lon, a, b) -> float:
 
 
 def main(gtfs: str) -> None:
+    """Grava SAIDA com as viagens e linhas de cada trecho de 50 m da rota e imprime um resumo.
+
+    Passos: amostra a rota de backend/data/sim/rota.json a cada PASSO_M; separa os shapes com algum
+    ponto dentro da caixa da rota mais 0,003 grau de folga (cerca de 330 m na latitude); e, para
+    cada amostra, soma os shapes com algum segmento a até RAIO_M. Só entram viagens do serviço SERVICO (U_REG)
+    que têm shape_id.
+
+    Cada item de "trechos" no JSON tem posicao_m (metros desde o início da rota), lat, lon,
+    viagens_dia_util, linhas (ordenadas) e viagens_por_hora (24 números, hora 0 a 23).
+
+    As duas contagens não usam a mesma conta. O total do dia soma max(1, (fim - início) // headway)
+    por faixa de frequencies.txt, e uma viagem sem faixa conta 1. O perfil por hora conta as partidas
+    de range(início, fim, headway), pela hora da partida (sem o tempo de viagem até o trecho), e
+    deixa de fora as viagens sem faixa. Por isso a soma de viagens_por_hora no mesmo trecho pode
+    passar de viagens_dia_util (a faixa que não fecha um headway inteiro ganha uma partida a mais) ou
+    ficar abaixo dele (viagens sem faixa).
+
+    Args:
+        gtfs: caminho do gtfs_schedule.zip.
+    """
     rota = carregar_rota(ROTA_PADRAO)
     amostras = [rota.ponto(i * PASSO_M) for i in range(int(rota.comprimento_m // PASSO_M) + 1)]
     lats, lons = [a[0] for a in amostras], [a[1] for a in amostras]
+    # Pré-filtro: shape sem nenhum ponto nesta caixa (rota + 0,003 grau, cerca de 330 m na
+    # latitude) nem é medido.
     margem = 0.003
     caixa = (min(lats) - margem, max(lats) + margem, min(lons) - margem, max(lons) + margem)
 
@@ -59,7 +118,7 @@ def main(gtfs: str) -> None:
         for f in ler(z, "frequencies.txt"):
             ini, fim, passo = segundos(f["start_time"]), segundos(f["end_time"]), max(1, int(f["headway_secs"]))
             viagens_freq[f["trip_id"]] += max(1, (fim - ini) // passo)
-            for t in range(ini, max(ini + 1, fim), passo):  # departure hour (approximation: no travel offset)
+            for t in range(ini, max(ini + 1, fim), passo):  # hora da partida (aproximação: sem o tempo de viagem até o trecho)
                 hora_freq[f["trip_id"]][(t // 3600) % 24] += 1
         por_shape: dict[str, int] = defaultdict(int)
         hora_shape: dict[str, list[int]] = defaultdict(lambda: [0] * 24)

@@ -1,11 +1,15 @@
-"""Vision detector: says what a camera frame shows, from a closed list of labels.
+"""Detector de visão: diz o que um quadro da câmera mostra, a partir de uma lista fechada de rótulos.
 
-Two implementations behind the same interface:
-- `DetectorModelo` sends the image pixels to a vision model through `app.llm.call_model`
-  (the only LLM entry point of the app) and validates the answer against the closed list.
-- `DetectorSimulado` is used without an API key (LLM_FAKE=1, tests): it reads the label the
-  image bank declares for the file and adds misses and false alarms. It never sees pixels,
-  and its name says so in every detection it produces.
+Duas implementações com a mesma interface (`DetectorVisao`):
+- `DetectorModelo` manda os pixels da imagem a um modelo multimodal por `app.llm.call_model`
+  (o único ponto de entrada de LLM do app) e valida a resposta contra a lista fechada.
+- `DetectorSimulado` lê o rótulo que o banco de imagens declara para o arquivo e sorteia perdas e
+  alarmes falsos. Nunca vê pixels, e o nome dele ("simulado-v1") aparece em cada detecção.
+
+A API escolhe `DetectorModelo` só com LLM_FAKE desligado, chave da OpenAI presente e todos os
+arquivos do banco no disco; fora disso usa `DetectorSimulado`. Como o repositório traz só o
+manifesto do banco, sem as imagens, o deploy roda `DetectorSimulado`, e `DetectorModelo` roda
+nos testes com o modelo substituído.
 """
 
 import base64
@@ -25,34 +29,96 @@ from app.pre_dado.sim.mundo import BancoImagens
 
 log = logging.getLogger(__name__)
 
-ROTULO_LOMBADA = "lombada"  # not a problem: lets the agent learn where speed bumps are
+# Lombada não é problema: a câmera informa para o agente aprender onde ficam as lombadas
+# que ainda não estão na lista da cidade.
+ROTULO_LOMBADA = "lombada"
+# Rótulos que o modelo pode responder: os 16 do catálogo mais "lombada".
 ROTULOS_VISAO = tuple(sorted([*ROTULOS, ROTULO_LOMBADA]))
-VISION_ROLE = "router"  # cheap multimodal model of the cascade
+# Papel do modelo multimodal barato da cascata do roteador (MODEL_ROUTER em docs/CONTRATO.md).
+VISION_ROLE = "router"
 
 
 @dataclass(frozen=True)
 class Achado:
+    """Um rótulo achado num quadro.
+
+    Attributes:
+        rotulo: rótulo de `ROTULOS_VISAO` (no simulado, o rótulo declarado no manifesto).
+        confianca: confiança de 0 a 1, com 2 casas.
+    """
+
     rotulo: str
     confianca: float
 
 
 class DetectorVisao(Protocol):
+    """Interface comum dos detectores de visão que o agente de percepção usa.
+
+    Attributes:
+        nome: nome do detector; vai para `Deteccao.modelo_nome`.
+    """
+
     nome: str
 
-    async def detectar(self, imagem: str, chave: str = "") -> list[Achado]: ...
+    async def detectar(self, imagem: str, chave: str = "") -> list[Achado]:
+        """Devolve o que o quadro mostra.
+
+        Args:
+            imagem: nome do arquivo no banco de imagens.
+            chave: id do quadro; o detector simulado usa para sortear, o de modelo ignora.
+
+        Returns:
+            Os achados do quadro; lista vazia quando não há problema visível.
+        """
+        ...
 
 
 class DetectorSimulado:
+    """Detector que não olha pixels: usa o rótulo do manifesto e sorteia perdas e alarmes falsos.
+
+    O sorteio depende só da seed e da chave (ou do nome da imagem), então o mesmo quadro dá sempre
+    o mesmo resultado.
+
+    Attributes:
+        nome: "simulado-v1", gravado em cada detecção.
+        banco: banco de imagens de onde vem o rótulo declarado.
+        seed: seed do sorteio.
+        taxa_perda: chance de não achar um problema que está no quadro.
+        taxa_falso: chance de achar "buraco" num quadro sem problema.
+    """
+
     nome = "simulado-v1"
 
     def __init__(self, banco: BancoImagens, seed: int = 0, taxa_perda: float = 0.12, taxa_falso: float = 0.02):
+        """Guarda o banco e os parâmetros do sorteio.
+
+        Args:
+            banco: banco de imagens com o rótulo de cada arquivo.
+            seed: seed do sorteio.
+            taxa_perda: chance, de 0 a 1, de perder um problema (12% por padrão).
+            taxa_falso: chance, de 0 a 1, de um alarme falso em quadro sem problema (2% por padrão).
+        """
         self.banco, self.seed, self.taxa_perda, self.taxa_falso = banco, seed, taxa_perda, taxa_falso
 
     async def detectar(self, imagem: str, chave: str = "") -> list[Achado]:
+        """Devolve o achado simulado do quadro.
+
+        Quadro "nada" (ou arquivo fora do manifesto): na maioria das vezes lista vazia; com chance
+        `taxa_falso`, um "buraco" com confiança entre 0,50 e 0,68. Quadro com rótulo: com chance
+        `taxa_perda`, lista vazia; senão, o rótulo declarado com confiança entre 0,62 e 0,96. Um
+        quadro "lombada" devolve "lombada" do mesmo jeito.
+
+        Args:
+            imagem: nome do arquivo no banco de imagens.
+            chave: id do quadro; quando vazio, o sorteio usa o nome da imagem.
+
+        Returns:
+            Lista com no máximo um `Achado`.
+        """
         rng = random.Random(zlib.crc32(f"{self.seed}:{chave or imagem}".encode()))
         rotulo = self.banco.rotulo_de(imagem)
         if rotulo == ROTULO_NADA:
-            if rng.random() < self.taxa_falso:  # shadow or puddle taken for a pothole
+            if rng.random() < self.taxa_falso:  # sombra ou poça tomada por buraco
                 return [Achado("buraco", round(rng.uniform(0.5, 0.68), 2))]
             return []
         if rng.random() < self.taxa_perda:
@@ -61,11 +127,15 @@ class DetectorSimulado:
 
 
 class _AchadoModelo(BaseModel):
+    """Um achado na resposta estruturada do modelo; rótulo fora de `ROTULOS_VISAO` falha na validação."""
+
     rotulo: Literal[ROTULOS_VISAO]  # type: ignore[valid-type]
     confianca: float = Field(ge=0, le=1)
 
 
 class RespostaVisao(BaseModel):
+    """Esquema da resposta estruturada que o modelo de visão precisa devolver."""
+
     achados: list[_AchadoModelo]
 
 
@@ -81,15 +151,40 @@ Regras:
 
 
 class DetectorModelo:
-    """Vision model on the image pixels. Answers are cached by content hash."""
+    """Modelo de visão sobre os pixels da imagem. As respostas ficam em cache pelo hash do conteúdo.
+
+    O cache vive na memória do objeto, sem limite de tamanho, e só guarda respostas de chamadas
+    que não deram erro.
+
+    Attributes:
+        nome: "modelo:router", gravado em cada detecção.
+        banco: banco de imagens de onde vêm os arquivos.
+    """
 
     nome = f"modelo:{VISION_ROLE}"
 
     def __init__(self, banco: BancoImagens):
+        """Guarda o banco de imagens e começa com o cache vazio."""
         self.banco = banco
         self._cache: dict[str, list[Achado]] = {}
 
     async def detectar(self, imagem: str, chave: str = "") -> list[Achado]:
+        """Manda o quadro ao modelo multimodal e devolve os achados validados.
+
+        Lê o arquivo do banco, consulta o cache pelo SHA-256 dos bytes e, se não estiver lá,
+        chama `call_model` com o prompt de visão e a imagem em base64. Erros não sobem: arquivo
+        ausente ou falha da chamada viram lista vazia e uma linha de log, para um quadro não parar
+        o dia.
+
+        Args:
+            imagem: nome do arquivo no banco de imagens (PNG ou JPEG).
+            chave: aceito pela interface e ignorado aqui; o cache usa o conteúdo do arquivo.
+
+        Returns:
+            Os achados com confiança arredondada a 2 casas; lista vazia quando o modelo não acha
+            nada, quando a resposta não vem no esquema `RespostaVisao`, quando o arquivo não
+            existe ou quando a chamada falha.
+        """
         caminho = self.banco.caminho(imagem)
         if not caminho.is_file():
             log.warning("frame image missing from the bank; nothing detected")
@@ -112,7 +207,7 @@ class DetectorModelo:
                 ],
                 schema=RespostaVisao,
             )
-        except Exception as exc:  # the day must not stop because one frame failed
+        except Exception as exc:  # o dia não pode parar porque um quadro falhou
             log.error("vision call failed (%s)", type(exc).__name__)
             return []
         parsed = result.parsed

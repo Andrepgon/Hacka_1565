@@ -1,4 +1,4 @@
-"""Boas-vindas: the page is served as one file and is a looping illustration that never claims to be live (offline)."""
+"""Testa a tela /boas-vindas sem rede: um arquivo só, ilustração em laço que nunca diz que é "ao vivo"."""
 
 from pathlib import Path
 
@@ -6,20 +6,29 @@ PAGINA = Path(__file__).parent.parent / "app" / "static" / "boas-vindas.html"
 
 
 async def test_boas_vindas_e_servida(make_client):
+    """Garante que /boas-vindas responde HTML, cita o GTFS (dados de horário do transporte) da SMTR como dado real, marca o chamado como Simulado e nunca diz "ao vivo"."""
     client, _ = make_client()
     r = await client.get("/boas-vindas")
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/html")
-    assert "GTFS da SMTR" in r.text  # what is real in the story is named
-    assert "Simulado" in r.text  # the 1746 call in the story is still marked as simulated
+    # O que é real na história aparece com o nome da fonte.
+    assert "GTFS da SMTR" in r.text
+    # O chamado do 1746 na história continua marcado como simulado.
+    assert "Simulado" in r.text
     assert "ao vivo" not in r.text.lower()
 
 
 def test_boas_vindas_e_um_arquivo_so():
+    """Garante que a página não carrega script, fonte nem biblioteca de fora, não tem sobra de template e tem as seis batidas em laço, sem tela final."""
     html = PAGINA.read_text(encoding="utf-8")
-    assert "<script src" not in html and "<link" not in html  # no library, no font, no build
-    assert "{{" not in html  # nothing left over from the design canvas
+    # Sem biblioteca, sem fonte externa, sem build.
+    assert "<script src" not in html and "<link" not in html
+    # Nada sobrou do canvas de design.
+    assert "{{" not in html
     for valor in ('"normal"', '"em_construcao"', '"fora"'):
-        assert valor in html  # the three states of the routes beat
+        # Os três estados da batida das rotas.
+        assert valor in html
     for n in range(1, 7):
-        assert f'class="batida b{n}"' in html  # the six beats
-    assert 'class="batida b7"' not in html and "data-cta" not in html  # it loops; no closing screen, no way out
+        # As seis batidas.
+        assert f'class="batida b{n}"' in html
+    # Fica em laço: sem tela de encerramento e sem botão de saída.
+    assert 'class="batida b7"' not in html and "data-cta" not in html

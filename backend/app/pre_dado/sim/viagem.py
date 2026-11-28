@@ -1,7 +1,8 @@
-"""Simulated bus trips over the world: speed, accelerometer peaks and camera frames.
+"""Viagens de ônibus simuladas sobre o mundo: velocidade, picos do acelerômetro e quadros da câmera.
 
-One sample per second, as an on-board unit would report: position, speed and the peak
-vertical and lateral acceleration within that second. Deterministic for a given seed.
+Uma amostra por segundo, como um equipamento de bordo informaria: posição, velocidade e o pico de
+aceleração vertical e lateral naquele segundo. Com a mesma seed, a viagem sai sempre igual.
+Os números de velocidade, espera e pico abaixo são parâmetros do simulador.
 """
 
 import random
@@ -11,9 +12,11 @@ from app.pre_dado.geo import Rota
 from app.pre_dado.models import Amostra, Quadro, Viagem
 from app.pre_dado.sim.mundo import DESVIAVEL, OBSTACULO, VERTICAL, ZONA_LENTA, BancoImagens, Mundo
 
-ESPACO_QUADROS_M = 20.0  # one frame every 20 m
-ERRO_GPS_M = 3.0
-CHANCE_DE_PEGAR_BURACO = 0.25  # a driver who sees a pothole swerves; one in four fails to dodge it
+ESPACO_QUADROS_M = 20.0  # um quadro a cada 20 m
+ERRO_GPS_M = 3.0  # desvio padrão do erro de posição, em metros
+# O motorista que vê o buraco desvia; em uma de cada quatro passagens não consegue. O desvio deixa
+# um pico lateral acima do limite do detector, por isso o desvio lateral também é evidência de buraco.
+CHANCE_DE_PEGAR_BURACO = 0.25
 
 
 def simular_viagem(
@@ -26,11 +29,32 @@ def simular_viagem(
     inicio: datetime,
     seed: int,
 ) -> Viagem:
+    """Simula uma viagem de ônibus do início do trajeto até o fim do mundo simulado.
+
+    A cada segundo, o ônibus anda na velocidade de cruzeiro do motorista e reduz em alagamento,
+    obstáculo, lombada e semáforo. Semáforo funcionando fecha em parte das viagens e o ônibus
+    espera; semáforo apagado faz o ônibus cruzar devagar sem parar. Problemas verticais dão pico
+    vertical quando a roda cai e pico lateral quando o motorista desvia; obstáculos dão pico lateral.
+    A posição informada leva erro de GPS. A viagem termina no fim do trecho ou depois de 3 horas.
+
+    Args:
+        mundo: mundo simulado com problemas, semáforos e lombadas.
+        rota: trajeto da linha, para converter metros em lat/lon.
+        banco: banco de imagens de onde saem os quadros da câmera.
+        id_veiculo: id do ônibus.
+        id_linha: código da linha.
+        inicio: data e hora de saída.
+        seed: semente do sorteio; a mesma seed repete a mesma viagem.
+
+    Returns:
+        A `Viagem` com uma amostra por segundo e um quadro a cada `ESPACO_QUADROS_M` metros.
+    """
     rng = random.Random(seed)
     fim = min(mundo.extensao_m, rota.comprimento_m)
-    cruzeiro = rng.uniform(28, 38) / 3.6  # m/s; each driver has a pace
-    # Red lights this trip hits (seconds still to wait) and the vertical problems the wheel goes over.
-    # A pothole is seen and dodged most of the time; a manhole cover or a badly closed trench is not.
+    cruzeiro = rng.uniform(28, 38) / 3.6  # m/s; cada motorista tem um ritmo
+    # Semáforos fechados que esta viagem pega (segundos que ainda faltam de espera) e os problemas
+    # verticais em que a roda cai. O buraco é visto e desviado quase sempre; o tampão de bueiro e a
+    # obra mal fechada, não: a chance de cair cresce com a severidade.
     espera = {i: rng.uniform(8, 40) for i, s in enumerate(mundo.semaforos) if not s.apagado and rng.random() < 0.55}
     acerta = {
         p.id: rng.random() < (CHANCE_DE_PEGAR_BURACO if p.rotulo in DESVIAVEL else 0.5 + 0.45 * p.severidade)
@@ -55,7 +79,7 @@ def simular_viagem(
         for i, sem in enumerate(mundo.semaforos):
             dist = sem.posicao_m - s
             if sem.apagado and -5 <= dist <= 25:
-                alvo = min(alvo, 18 / 3.6)  # dark traffic light: crosses carefully, never waits
+                alvo = min(alvo, 18 / 3.6)  # semáforo apagado: cruza com cuidado e nunca espera
             elif espera.get(i, 0) > 0 and 0 <= dist <= 35:
                 if dist <= 6:
                     alvo, parado_em = 0.0, i
@@ -77,16 +101,16 @@ def simular_viagem(
                 if acerta[p.id]:
                     pico_v = max(pico_v, (0.55 + 0.9 * p.severidade) * min(1.0, kmh / 25) + rng.gauss(0, 0.07))
                 elif p.rotulo in DESVIAVEL:
-                    # Swerved around it: the lateral axis feels the manoeuvre (wider for a bigger hole).
+                    # Desviou: o eixo lateral sente a manobra (maior quanto maior o buraco).
                     pico_l = max(pico_l, 0.36 + 0.2 * p.severidade + rng.gauss(0, 0.04))
                 else:
-                    pico_l = max(pico_l, rng.uniform(0.15, 0.3))  # the wheel missed it by chance
+                    pico_l = max(pico_l, rng.uniform(0.15, 0.3))  # a roda passou ao lado por acaso
             elif p.rotulo in OBSTACULO:
                 pico_l = max(pico_l, 0.4 + 0.3 * p.severidade + rng.gauss(0, 0.04))
         for lomb in mundo.lombadas:
             if s < lomb.posicao_m <= s_novo:
                 pico_v = max(pico_v, 0.45 * min(1.6, kmh / 10) + rng.gauss(0, 0.05))
-        if rng.random() < 0.0015:  # loose cargo, door slam, sensor glitch
+        if rng.random() < 0.0015:  # carga solta, porta batendo, falha do sensor
             pico_v = max(pico_v, rng.uniform(0.5, 1.1))
 
         t += 1.0
@@ -112,7 +136,18 @@ def simular_viagem(
 
 
 def _o_que_a_camera_ve(mundo: Mundo, s: float) -> str:
-    """Label of the image the front camera takes at position `s` (it looks ahead)."""
+    """Devolve o rótulo da imagem que a câmera frontal tira na posição `s`.
+
+    A câmera olha para a frente, então vê o problema alguns metros antes de chegar nele.
+    A ordem de prioridade é problema, semáforo apagado e lombada; sem nenhum, "nada".
+
+    Args:
+        mundo: mundo simulado.
+        s: posição real do ônibus, em metros ao longo do trajeto (sem erro de GPS).
+
+    Returns:
+        Um rótulo de `catalogo.ROTULOS`, "lombada" ou "nada".
+    """
     for p in mundo.problemas:
         if p.posicao_m - 25 <= s <= p.posicao_m + p.extensao_m + 3:
             return p.rotulo
@@ -136,7 +171,25 @@ def simular_dia(
     id_linha: str = "867",
     seed: int = 1,
 ) -> list[Viagem]:
-    """A day of service: `viagens` trips spread from 06:00, run by `veiculos` different buses."""
+    """Simula um dia de serviço e devolve as viagens em ordem de saída.
+
+    As viagens saem a cada 45 minutos a partir das 6h e se revezam entre `veiculos` ônibus
+    ("SIM-001", "SIM-002"...). A viagem i usa a seed `seed * 1000 + i`.
+
+    Args:
+        mundo: mundo simulado do dia.
+        rota: trajeto da linha.
+        banco: banco de imagens dos quadros.
+        dia: o dia simulado; só a data conta, a hora é trocada por 6h.
+        viagens: quantas viagens simular.
+        veiculos: quantos ônibus diferentes fazem as viagens.
+        id_linha: código da linha; o padrão "867" é a linha Barra de Guaratiba - Terminal Campo Grande,
+            cujo trajeto está em `data/sim/rota.json`.
+        seed: seed do dia.
+
+    Returns:
+        A lista de `viagens` viagens simuladas, da primeira à última saída.
+    """
     base = dia.replace(hour=6, minute=0, second=0, microsecond=0)
     return [
         simular_viagem(

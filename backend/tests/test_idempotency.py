@@ -1,7 +1,10 @@
+"""Testa a idempotência do chat do template pelo client_message_id, a recusa de chat ocupado e o endpoint de histórico."""
+
 from conftest import decision, post_chat, text_of
 
 
 async def test_same_client_message_id_replays_without_new_llm_call(make_client):
+    """Garante que reenviar o mesmo client_message_id repete a resposta sem nova chamada ao LLM e sem duplicar mensagens no histórico."""
     client, script = make_client()
     script.push("router", decision("answer"))
     script.push("answer", "Resposta única.")
@@ -18,6 +21,7 @@ async def test_same_client_message_id_replays_without_new_llm_call(make_client):
 
 
 async def test_busy_chat_is_rejected(make_client):
+    """Garante que um chat com o lock ocupado recebe o erro chat_busy e o turno ainda termina em done."""
     client, _ = make_client()
     lock = client.app.state.services.locks["c2"]
     await lock.acquire()
@@ -31,6 +35,7 @@ async def test_busy_chat_is_rejected(make_client):
 
 
 async def test_history_endpoint(make_client):
+    """Garante que /api/chats/{id} dá 404 para chat inexistente e devolve as mensagens do chat, com a última resposta do assistente."""
     client, script = make_client()
     assert (await client.get("/api/chats/nope")).status_code == 404
     script.push("router", decision("answer"))

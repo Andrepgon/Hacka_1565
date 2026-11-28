@@ -1,9 +1,12 @@
+"""Testa o corte do histórico do chat do template por tokens, a ida e volta do SQLiteStore e o /health."""
+
 from app.main import health_report
 from app.memory import trim_history
 from app.store import SQLiteStore
 
 
 def test_trim_keeps_last_question_and_whole_turns():
+    """Garante que o corte por tokens mantém a última pergunta e só tira turnos inteiros (pergunta e resposta), começando a sobra por uma mensagem do usuário."""
     long = "x" * 4000
     history = [
         {"role": "user", "content": long}, {"role": "assistant", "content": long},
@@ -17,15 +20,18 @@ def test_trim_keeps_last_question_and_whole_turns():
 
 
 def test_trim_noop_when_it_fits():
+    """Garante que um histórico que cabe no limite volta inteiro, sem nada cortado."""
     history = [{"role": "user", "content": "oi"}]
     assert trim_history(history, 100) == (history, [])
 
 
 async def test_sqlite_store_roundtrip(tmp_path):
+    """Garante que o SQLiteStore grava e lê de volta mensagens, fontes, resposta a um client_message_id e pendência, e que ensure_chat pode ser chamado duas vezes."""
     store = SQLiteStore(str(tmp_path / "chats.db"))
     await store.init()
     await store.ensure_chat("c")
-    await store.ensure_chat("c")  # idempotent
+    # Idempotente.
+    await store.ensure_chat("c")
     await store.add_message("c", "user", "oi", client_message_id="m1")
     await store.add_message("c", "assistant", "olá", sources=[{"n": 1}], reply_to="m1")
     await store.update_chat("c", pending={"id": "p"}, summary="s")
@@ -38,6 +44,7 @@ async def test_sqlite_store_roundtrip(tmp_path):
 
 
 async def test_health(make_client):
+    """Garante que o /health diz ok com LLM falso e degraded quando o LLM falso é desligado sem chave da OpenAI."""
     client, _ = make_client()
     data = (await client.get("/health")).json()
     assert data["status"] == "ok" and data["checks"]["llm"] == "fake"

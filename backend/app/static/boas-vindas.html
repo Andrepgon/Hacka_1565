@@ -499,6 +499,10 @@ body{margin:0}
 
 </div>
 <script>
+// Boas-vindas, servida em /boas-vindas (app/main.py; a raiz "/" redireciona para cá): ilustração fixa do produto
+// em seis batidas que trocam sozinhas, em laço, sem chamar a API. Os botões da base pausam, recomeçam e pulam
+// para uma batida. Parâmetros da URL: ?embed (dentro do site, sem a marca do topo), ?batida=N (começa na batida N, se ela existir)
+// e ?parado=1 (mostra as batidas paradas, uma abaixo da outra, como com movimento reduzido no sistema).
 // ---- Troque aqui -----------------------------------------------------------
 // A batida 5 (agente de rotas): "normal" | "em_construcao" | "fora".
 //   "em_construcao" mostra o rótulo "Em construção" na batida;
@@ -508,6 +512,11 @@ const BATIDA_ROTAS = "normal";
 const DURACAO_MS = 6600;
 // ---------------------------------------------------------------------------
 
+/**
+ * Liga a animação: aplica BATIDA_ROTAS, o modo embed e o modo parado, registra os cliques e a troca de aba e
+ * mostra a batida inicial (a de ?batida=N quando N está na ordem; senão, a primeira). No modo parado
+ * (?parado=1 ou movimento reduzido no sistema), só marca a página e sai, sem timer.
+ */
 (function () {
   var raiz = document.querySelector(".bv");
   var botaoPausa = raiz.querySelector('[data-act="pausa"]');
@@ -527,23 +536,27 @@ const DURACAO_MS = 6600;
     return;
   }
 
+  /** Agenda a troca para a próxima batida daqui a `ms` milissegundos e guarda quando o timer começou. */
   function armar(ms) {
     clearTimeout(timer);
     resta = ms;
     t0 = performance.now();
     timer = setTimeout(proxima, ms);
   }
+  /** Marca a animação como pausada (true) ou tocando (false) e troca o rótulo acessível do botão de pausa. */
   function marcarPausa(v) {
     pausado = v;
     raiz.setAttribute("data-paused", v ? "sim" : "nao");
     botaoPausa.setAttribute("aria-label", v ? "Continuar a animação" : "Pausar a animação");
   }
+  /** Mostra a batida `n`, tira a pausa e agenda a próxima troca com a duração cheia. */
   function mostrar(n) {
     atual = n;
     marcarPausa(false);
     raiz.setAttribute("data-beat", String(n));
     armar(DURACAO_MS);
   }
+  /** Vai para a batida `n`; se `n` já é a atual, passa pela batida 0 e força um reflow para as animações recomeçarem. */
   function ir(n) {
     if (n === atual) {
       // Mesma batida: zera e volta, para as animações recomeçarem.
@@ -552,22 +565,25 @@ const DURACAO_MS = 6600;
     }
     mostrar(n);
   }
-  // Depois da última batida a animação volta para a primeira e segue em laço.
+  /** Vai para a batida seguinte de `ordem`; depois da última, volta para a primeira e segue em laço. */
   function proxima() {
     ir(ordem[(ordem.indexOf(atual) + 1) % ordem.length]);
   }
+  /** Pausa o timer e as animações CSS, guardando quanto tempo falta na batida atual. Já pausada, não faz nada. */
   function pausar() {
     if (pausado) return;
     clearTimeout(timer);
     resta = Math.max(0, resta - (performance.now() - t0));
     marcarPausa(true);
   }
+  /** Retoma a animação pausada e agenda a próxima troca com o tempo que faltava. Tocando, não faz nada. */
   function continuar() {
     if (!pausado) return;
     marcarPausa(false);
     armar(resta);
   }
 
+  /** Trata os botões da base: data-ir pula para a batida; data-act "pausa" alterna pausa e "denovo" volta à primeira. */
   raiz.addEventListener("click", function (ev) {
     var alvo = ev.target.closest("[data-ir],[data-act]");
     if (!alvo) return;
@@ -578,7 +594,7 @@ const DURACAO_MS = 6600;
     else if (acao === "denovo") ir(ordem[0]);
   });
 
-  // Aba escondida: segura a animação e retoma quando a pessoa volta.
+  /** Aba escondida: segura a animação e retoma quando a pessoa volta, só se a pausa foi automática. */
   document.addEventListener("visibilitychange", function () {
     if (document.hidden) {
       if (!pausado) { pausar(); pausaAutomatica = true; }

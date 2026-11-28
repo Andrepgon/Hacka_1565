@@ -17,7 +17,7 @@
 body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.47 -apple-system,BlinkMacSystemFont,'Segoe UI Variable Text','Segoe UI',system-ui,Roboto,sans-serif}
 a{color:var(--pri)}
 .app{display:flex;min-height:100vh}
-/* ===== BARRA DE TELAS: igual em todas as telas (Hoje, Na rua, Chamados, Rotas). Copie este bloco de CSS e o <nav>. ===== */
+/* ===== BARRA DE TELAS (links para Hoje, Na rua, Chamados e Rotas). hoje.html e operador.html não têm esta barra. Some no modo ?embed. ===== */
 .telas{flex:0 0 232px;background:var(--card);border-right:1px solid var(--bd);padding:18px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
 .telas .marca{display:flex;flex-direction:column;line-height:1.2;padding:2px 12px 16px}
 .telas .marca b{font-size:15.5px;letter-spacing:-.01em}.telas .marca span{font-size:12px;color:var(--mut)}
@@ -93,9 +93,10 @@ footer{margin-top:24px;font-size:12.5px;color:var(--mut)}
 </style>
 </head>
 <body>
+<!-- Com ?embed na URL (aba Rotas do site na Vercel, dentro de um iframe), a classe "embed" esconde a barra de telas. -->
 <script>if(new URLSearchParams(location.search).has('embed'))document.documentElement.classList.add('embed')</script>
 <div class="app">
-<!-- BARRA DE TELAS: igual em todas as telas. Marque a tela atual com aria-current="page". -->
+<!-- BARRA DE TELAS: a tela atual vai marcada com aria-current="page". "Na rua" aparece desligada, como "em construção". -->
 <nav class="telas" aria-label="Telas">
   <div class="marca"><b>Olho na Pista</b><span>Prefeitura do Rio</span></div>
   <a href="/hoje"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Hoje</a>
@@ -153,23 +154,51 @@ footer{margin-top:24px;font-size:12.5px;color:var(--mut)}
 </main>
 </div>
 <script>
+// Tela Rotas, servida em /rotas (app/main.py): mostra o plano do dia do agente de rotas, com uma rota por órgão
+// (a equipe do órgão que resolve), as paradas em ordem, o horário, os motivos e as travas que o código aplicou.
+// O gestor aprova uma rota, aprova todas ou pede outra rota com um texto livre. O plano vem de /api/rotas/*,
+// os chamados de /api/pos-dado/chamados e o traçado da linha 867 de /api/pre-dado/mundo. O mapa é interativo
+// (MapLibre com estilo da MapTiler) quando há chave; sem chave, é um desenho esquemático em SVG.
+
+/** Devolve o primeiro elemento da página que casa com o seletor CSS `s`, ou null. */
 const $ = s => document.querySelector(s);
+/** Escapa &, <, >, aspas e apóstrofo para inserir um valor no HTML gerado; null e undefined viram "". */
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+/** Formata um número com o separador de milhar do pt-BR. */
 const num = v => Number(v).toLocaleString("pt-BR");
+/** Formata uma data "aaaa-mm-dd" como "dia da semana, dd/mm" em pt-BR; valor vazio vira "". */
 const dataBR = d => d ? new Date(d + "T12:00").toLocaleDateString("pt-BR", {weekday:"short", day:"2-digit", month:"2-digit"}) : "";
+// plano: o último plano recebido da API (ou null). rotaBase: pontos [lat, lon] da linha 867.
+// ocupadoAgora: true enquanto uma ação está em curso, para a sincronização automática não rodar junto.
 let plano = null, rotaBase = [], ocupadoAgora = false;
-// Same colours as the Chamados screen, so an agency looks the same everywhere.
+// Cor de cada órgão. As cinco primeiras são as mesmas da página Chamados do site (V1_Site/site/chamados/index.html);
+// RIOLUZ, SEOP e SMDE repetem as do backend (app/rotas/agente.py, CORES). Esta tabela tem prioridade sobre r.cor.
 const COR = {"SECONSERVA":"#d95926","RIO-AGUAS":"#3987e5","COMLURB":"#199e70","CET-RIO":"#d55181","LIGHT":"#c98500",
              "RIOLUZ":"#8250df","SEOP":"#cf222e","SMDE":"#6e7781"};
+/** Devolve a cor da rota: a da tabela COR pelo órgão, senão a cor que veio no plano, senão um cinza. */
 const corDe = r => COR[r.orgao] || r.cor || "#566474";
 
+/** Mostra o texto `t` na faixa de aviso; texto vazio (ou ausente) esconde a faixa. */
 function aviso(t){ const m = $("#msg"); m.textContent = t || ""; m.style.display = t ? "block" : "none"; }
+/**
+ * Chama a API com corpo JSON e devolve a resposta já lida como objeto.
+ * @param {string} path caminho da rota, por exemplo "/api/rotas/propor".
+ * @param {RequestInit} opts opções do fetch (method, body); o cabeçalho Content-Type é sempre JSON.
+ * @returns {Promise<object>} o corpo da resposta; corpo que não é JSON vira {}.
+ * @throws {Error} quando o status não é 2xx, com o campo `detail` da resposta ou "erro <status>".
+ */
 async function api(path, opts = {}){
   const r = await fetch(path, {headers: {"Content-Type": "application/json"}, ...opts});
   const body = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(body.detail || `erro ${r.status}`);
   return body;
 }
+/**
+ * Roda uma ação com todos os botões desligados e marca a tela como ocupada enquanto ela dura.
+ * Um erro da ação aparece na faixa de aviso como "Não deu: ..." e não sobe para quem chamou.
+ * Não redesenha a tela: quem chama faz o render.
+ * @param {() => Promise<void>} fn a ação, normalmente uma chamada a `api` que troca `plano`.
+ */
 async function ocupado(fn){
   ocupadoAgora = true;
   document.querySelectorAll("button").forEach(b => b.disabled = true);
@@ -177,14 +206,26 @@ async function ocupado(fn){
   finally { document.querySelectorAll("button").forEach(b => b.disabled = false); ocupadoAgora = false; }
 }
 
-// Sync with Chamados: the plan must cover exactly the open/reopened tickets. If they changed (a day was run, a
-// ticket was confirmed, repaired or reopened on the Chamados screen), the agent plans again by itself.
+// Sincronização com Chamados: o plano deve cobrir exatamente os chamados abertos e reabertos. Se eles mudaram
+// (rodou um dia, um chamado foi confirmado, reparado ou reaberto em Chamados), a tela pede um plano novo sozinha.
+
+/** Devolve, em ordem alfabética, os ids de chamado do plano: paradas das rotas, adiados e fora da Prefeitura. Sem plano, []. */
 function idsDoPlano(p){
   if (!p) return [];
   return [...p.rotas.flatMap(r => r.paradas.map(x => x.chamado_id)), ...(p.adiadas || []).map(a => a.chamado_id),
           ...(p.fora_da_prefeitura || []).map(a => a.chamado_id)].sort();
 }
+/** Escreve o estado da sincronização na pílula do topo. */
 function marcarSync(texto){ $("#sync").textContent = texto; }
+/**
+ * Compara os chamados abertos e reabertos de /api/pos-dado/chamados com os ids do plano e, se mudaram (ou se
+ * `forcar`), pede um plano novo em POST /api/rotas/propor e redesenha a tela.
+ * O plano novo traz todas as rotas de novo com status "proposta": aprovações e rotas refeitas do plano anterior
+ * não passam para ele. Sem nenhum chamado aberto, limpa o plano sem chamar a API de rotas. Não faz nada enquanto
+ * outra ação está em curso.
+ * @param {boolean} forcar true pede o plano novo mesmo sem mudança (botão "Recalcular").
+ * @returns {Promise<void>} rejeita se a leitura dos chamados falhar; o erro do pedido de plano vai para a faixa de aviso.
+ */
 async function sincronizar(forcar){
   if (ocupadoAgora) return;
   const ch = await api("/api/pos-dado/chamados");
@@ -206,15 +247,29 @@ async function sincronizar(forcar){
   marcarSync("Sincronizado com Chamados às " + agora.toLocaleTimeString("pt-BR", {hour:"2-digit", minute:"2-digit"}) + " de " + dia);
 }
 
-// Interactive map (MapLibre + MapTiler style). Key from /api/config: the Vercel function on the site, the backend
-// on Railway (both read MAPTILER_API_KEY). Without a key, the schematic SVG below is used.
+// Mapa interativo (MapLibre com estilo da MapTiler). A chave vem de /api/config: no site, a função da Vercel
+// (V1_Site/site/api/config.js); no Railway, o backend (app/main.py). As duas leem MAPTILER_API_KEY.
+// Sem chave, a tela usa o desenho esquemático em SVG (desenharEsquema).
+// mapa: o mapa MapLibre, criado uma vez. marcos: marcadores na tela. chaveMT: a chave lida (null = ainda não lida).
 let mapa = null, marcos = [], chaveMT = null;
+/**
+ * Lê a chave pública da MapTiler em /api/config uma vez só e guarda o resultado em `chaveMT`.
+ * @returns {Promise<string>} a chave, ou "" quando a rota falha, responde com erro ou não tem chave.
+ */
 async function lerChave(){
   if (chaveMT !== null) return chaveMT;
   try { const r = await fetch("/api/config"); chaveMT = r.ok ? ((await r.json()).maptiler_api_key || "").trim() : ""; }
   catch (_) { chaveMT = ""; }
   return chaveMT;
 }
+/**
+ * Desenha o plano no mapa interativo. Na primeira vez, cria o mapa, esconde o SVG e adiciona as camadas da linha
+ * 867 (cinza) e das rotas (linha cheia para aprovada, tracejada para esperando aprovação).
+ * Cada rota segue o `trajeto` pelas ruas quando ele tem mais de um ponto; senão, liga base, paradas e base em
+ * linha reta. Põe um marcador numerado por parada, com popup, e um para a base, e enquadra tudo.
+ * @returns {Promise<boolean>} false quando não há chave ou a biblioteca MapLibre não carregou (nada é desenhado);
+ *   true quando o mapa foi atualizado.
+ */
 async function mapaInterativo(){
   const chave = await lerChave();
   if (!chave || !window.maplibregl) return false;
@@ -260,15 +315,21 @@ async function mapaInterativo(){
   return true;
 }
 
+/** Redesenha a legenda e o mapa: tenta o mapa interativo e, se ele não estiver disponível ou falhar, usa o SVG. */
 function desenharMapa(){
   desenharLegenda();
   mapaInterativo().then(ok => { if (!ok) desenharEsquema(); }).catch(() => desenharEsquema());
 }
 
+/**
+ * Desenha o plano no SVG esquemático (600 × 420): a linha 867 ao fundo, uma polilinha por rota (tracejada se não
+ * está aprovada), um círculo numerado por parada e um quadrado para a base. Projeta latitude e longitude num plano,
+ * corrigindo a longitude pelo cosseno da latitude média. Sem pontos para mostrar, deixa o SVG vazio.
+ */
 function desenharEsquema(){
   const svg = $("#mapa");
   const rotas = plano?.rotas || [];
-  // Frame the work area (base + stops); the 867 line is only background. Without stops, show the whole line.
+  // Enquadra a área de trabalho (base e paradas); a linha 867 é só fundo. Sem paradas, mostra a linha inteira.
   const pts = [];
   rotas.forEach(r => r.paradas.forEach(p => pts.push([p.lat, p.lon])));
   if (pts.length && plano?.base) pts.push([plano.base.lat, plano.base.lon]);
@@ -278,6 +339,7 @@ function desenharEsquema(){
   const [la0, la1, lo0, lo1] = [Math.min(...lats), Math.max(...lats), Math.min(...lons), Math.max(...lons)];
   const W = 600, H = 420, pad = 40, k = Math.cos((la0 + la1) / 2 * Math.PI / 180);
   const sx = (W - 2*pad) / Math.max((lo1 - lo0) * k, 1e-6), sy = (H - 2*pad) / Math.max(la1 - la0, 1e-6), s = Math.min(sx, sy);
+  /** Converte latitude e longitude em [x, y] do SVG, com a margem `pad` e o eixo y para cima. */
   const xy = (la, lo) => [pad + (lo - lo0) * k * s, H - pad - (la - la0) * s];
   let h = "";
   if (rotaBase.length) h += `<polyline points="${rotaBase.map(p => xy(...p).join(",")).join(" ")}" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width="5" stroke-linecap="round"/>`;
@@ -296,6 +358,11 @@ function desenharEsquema(){
   svg.innerHTML = h;
 }
 
+/**
+ * Monta a legenda do mapa: uma cor por equipe, a base, o aviso do tracejado e a origem do traçado. Diz
+ * "pelas ruas (OSRM · OpenStreetMap)" só quando todas as rotas têm `trajeto_fonte` começando por "ruas";
+ * senão, avisa que o roteador está indisponível e os trechos estão em linha reta.
+ */
 function desenharLegenda(){
   const rotas = plano?.rotas || [];
   $("#legenda").innerHTML = rotas.map(r => `<span><i class="dot" style="background:${corDe(r)}"></i>${esc(r.equipe)}</span>`).join("") +
@@ -306,6 +373,11 @@ function desenharLegenda(){
       : `<span style="color:var(--bad)">Roteador indisponível agora: trechos em linha reta</span>`) : "");
 }
 
+/**
+ * Redesenha a coluna de rotas, o bloco "Fora do plano de hoje" e o mapa a partir de `plano`.
+ * O botão "Aprovar todas" só aparece se há rota não aprovada. Rotas não aprovadas ganham os botões "Aprovar rota"
+ * e "Pedir outra rota", com a caixa de texto do pedido do gestor.
+ */
 function render(){
   const rotas = plano?.rotas || [];
   $("#btn-aprovar-todas").hidden = !rotas.some(r => r.status !== "aprovada");
@@ -342,6 +414,7 @@ function render(){
       rode um dia em <a href="/chamados">Chamados</a>.</div>`;
 
   const ad = plano?.adiadas || [], fo = plano?.fora_da_prefeitura || [];
+  /** Monta o item de lista de um chamado fora do plano; `quem` é o órgão (adiados) ou o responsável (fora da Prefeitura). */
   const item = (a, quem) => `<li><b>${esc(a.servico || a.chamado_id)}</b> · ${esc(quem)} <span class="chid">${esc(a.chamado_id)}</span><div class="meta">${esc(a.motivo)}</div></li>`;
   $("#adiadas").innerHTML = ad.map(a => item(a, a.orgao)).join("");
   $("#fora").innerHTML = fo.map(a => item(a, a.responsavel)).join("");
@@ -349,6 +422,12 @@ function render(){
   desenharMapa();
 }
 
+/**
+ * Carga inicial: lê o traçado da linha 867 (falha vira traçado vazio), o último plano em GET /api/rotas e
+ * sincroniza com Chamados. Depois sincroniza de novo a cada 20 s e ao voltar para a aba, só com a aba visível;
+ * erros dessas sincronizações automáticas são ignorados. Se a leitura do plano ou a primeira sincronização
+ * falharem, a promessa rejeita e a sincronização automática não é ligada.
+ */
 async function carregar(){
   try { const m = await api("/api/pre-dado/mundo"); rotaBase = m.rota?.pontos || []; } catch (_) { rotaBase = []; }
   const r = await api("/api/rotas");
@@ -359,12 +438,19 @@ async function carregar(){
   document.addEventListener("visibilitychange", () => { if (!document.hidden) sincronizar(false).catch(() => {}); });
 }
 
+/** Botão "Recalcular": pede um plano novo mesmo que os chamados abertos não tenham mudado. */
 $("#btn-propor").onclick = () => sincronizar(true).catch(e => aviso("Não deu: " + e.message));
+/** Botão "Aprovar todas": aprova, uma por vez, cada rota ainda não aprovada, com autor "gestor". */
 $("#btn-aprovar-todas").onclick = () => ocupado(async () => {
   for (const r of plano.rotas.filter(r => r.status !== "aprovada"))
     plano = await api(`/api/rotas/${encodeURIComponent(r.orgao)}/aprovar`, {method: "POST", body: JSON.stringify({quem: "gestor"})});
   render();
 });
+/**
+ * Trata os botões gerados nos cartões de rota. data-aprovar: aprova a rota do órgão com autor "gestor".
+ * data-abrir: mostra ou esconde a caixa do pedido. data-refazer: manda o texto do gestor para
+ * POST /api/rotas/{órgão}/refazer, que devolve o plano com a rota refeita.
+ */
 document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   if (b.dataset.aprovar) ocupado(async () => {

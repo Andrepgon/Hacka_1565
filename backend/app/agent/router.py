@@ -1,7 +1,7 @@
-"""Router: structured decision (reason -> action -> args), validated in code.
+"""Roteador do chat do template: decisão estruturada (motivo, ação, argumentos), validada no código.
 
-The LLM proposes, the code decides: an action outside the allowed list, a
-missing argument or output that does not parse all become `clarify`.
+O LLM propõe, o código decide: ação fora da lista permitida, argumento obrigatório faltando ou
+saída que não se converte em `Decision` viram `clarify` (uma pergunta ao usuário).
 """
 
 from datetime import date
@@ -16,13 +16,20 @@ from app.llm import call_model
 
 DEFAULT_QUESTION = "Não entendi bem. Pode explicar com outras palavras o que você precisa?"
 PROPOSE_QUESTION = "O que exatamente você quer que eu registre?"
-MAX_OPTIONS = 4  # options of a clarify question (front, Telegram and WhatsApp follow this cap)
-MAX_SUGGESTIONS = 3  # next-step suggestions per answer
-ROUTER_HISTORY = 6  # the router only needs the recent context
+# Máximo de opções de uma pergunta de clarify.
+MAX_OPTIONS = 4
+# Máximo de sugestões de próximo pedido por resposta.
+MAX_SUGGESTIONS = 3
+# Quantas mensagens recentes do histórico o roteador recebe.
+ROUTER_HISTORY = 6
 
 
+# Saída estruturada do roteador. Sem docstring de propósito: o pydantic põe a docstring da classe
+# no JSON schema que o modelo recebe, e as descrições dos campos já são o texto para o modelo.
+# Campos: reason (motivo), action (nome de uma ação permitida), question/options (só clarify),
+# summary (só propose), query (só agent) e suggestions (próximos pedidos curtos).
 class Decision(BaseModel):
-    # `reason` comes FIRST so the model thinks before choosing.
+    # `reason` vem PRIMEIRO para o modelo pensar antes de escolher a ação.
     reason: str = Field(description="Pense em 1-3 frases: o que o usuário quer, se precisa de dados, se falta algo.")
     action: str = Field(description="Nome de UMA das ações permitidas listadas no prompt.")
     question: str | None = Field(default=None, description="Só para clarify: a pergunta ao usuário.")
@@ -33,6 +40,20 @@ class Decision(BaseModel):
 
 
 def validate_decision(decision: Decision | None, allowed: list[str]) -> Decision:
+    """Aplica as regras do código à decisão do modelo e devolve uma decisão sempre executável.
+
+    - Sem decisão ou ação fora de `allowed`: vira `clarify` com `DEFAULT_QUESTION`.
+    - `propose` sem resumo: vira `clarify` com `PROPOSE_QUESTION`.
+    - `clarify` sem pergunta: recebe `DEFAULT_QUESTION`.
+    - `options` e `suggestions` são cortadas em `MAX_OPTIONS` e `MAX_SUGGESTIONS`; lista vazia vira None.
+
+    Args:
+        decision: Decisão convertida da saída do modelo, ou None se não deu para converter.
+        allowed: Ações aceitas neste turno.
+
+    Returns:
+        A mesma decisão, ajustada no lugar, ou uma decisão nova de `clarify`.
+    """
     if decision is None or decision.action not in allowed:
         return Decision(reason="decisão inválida; pedindo esclarecimento", action="clarify",
                         question=DEFAULT_QUESTION)
@@ -46,12 +67,33 @@ def validate_decision(decision: Decision | None, allowed: list[str]) -> Decision
 
 
 def describe_pending(pending: dict | None) -> str:
+    """Devolve o texto da proposta pendente para o prompt: "nenhuma" ou o resumo cercado por `<dados>`."""
     if not pending:
         return "nenhuma"
     return fence(pending["summary"])
 
 
 async def decide(message: str, history: list[dict], pending: dict | None, deps: TurnDeps) -> Decision:
+    """Pede ao modelo do papel `router` a decisão do turno e devolve a decisão validada.
+
+    O prompt `router.md` recebe o escopo (APP_SCOPE ou "assistente geral"), as ações permitidas,
+    a proposta pendente e a data de hoje. O modelo vê só as últimas `ROUTER_HISTORY` mensagens.
+
+    Args:
+        message: Mensagem atual do usuário.
+        history: Histórico já cortado, sem a mensagem atual.
+        pending: Proposta pendente do chat, ou None. Com proposta, `confirm` e `cancel` entram
+            nas ações permitidas.
+        deps: Dependências do turno (configurações e controle de custo).
+
+    Returns:
+        A `Decision` depois de `validate_decision`.
+
+    Raises:
+        BudgetExceeded: A chamada passaria do orçamento do turno.
+        ModelUnavailableError: Todos os modelos do papel `router` falharam.
+        ModelConfigError: O papel `router` não está configurado.
+    """
     allowed = allowed_actions(has_pending=pending is not None)
     system = render(
         "router",

@@ -1,7 +1,11 @@
-"""Guardrails: scope lock, fences for untrusted data, citation check.
+"""Proteções do chat do template: cerca para dados não confiáveis, trava de escopo e conferência de citações.
 
-The LLM infers, the code decides. Everything here is deterministic except the
-scope classifier, which fails closed (no verdict = refuse).
+O LLM infere, o código decide. Tudo aqui é determinístico, menos o classificador de escopo, que
+falha fechado (sem veredito, o chamador recusa).
+
+Quem importa este módulo é o chat do template (`app/agent/`, `app/tools/builtin.py`,
+`app/memory.py`). `app/pos_dado/agente.py` e `app/rotas/agente.py` escrevem a cerca `<dados>`
+no próprio código e não chamam `fence` nem `defang`.
 """
 
 import logging
@@ -16,7 +20,7 @@ from app.llm import ModelUnavailableError, call_model
 log = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
-# Fences: untrusted text (web, documents, user text inside prompts)
+# Cercas: texto não confiável (web, documentos, texto do usuário dentro de prompts)
 # ---------------------------------------------------------------------------
 
 FENCE_OPEN, FENCE_CLOSE = "<dados>", "</dados>"
@@ -28,26 +32,49 @@ _FENCE_TAGS = re.compile(r"</?\s*dados\s*>", re.IGNORECASE)
 
 
 def defang(text: str) -> str:
-    """Remove fence tags so untrusted text cannot close the fence from inside."""
+    """Devolve o texto sem as tags `<dados>` e `</dados>` (qualquer caixa), para que ele não feche a cerca por dentro.
+
+    None ou texto vazio viram "".
+    """
     return _FENCE_TAGS.sub("", text or "")
 
 
 def fence(text: str) -> str:
+    """Devolve o texto, já sem tags de cerca, entre `<dados>` e `</dados>`, cada tag numa linha própria."""
     return f"{FENCE_OPEN}\n{defang(text)}\n{FENCE_CLOSE}"
 
 
 # ---------------------------------------------------------------------------
-# Scope lock: cheap classifier on the router role
+# Trava de escopo: classificador barato no papel `router`
 # ---------------------------------------------------------------------------
 
 
+# Saída estruturada do classificador de escopo. Sem docstring de propósito: o pydantic põe a
+# docstring da classe no JSON schema que o modelo recebe. Campos: reason (motivo em uma frase)
+# e in_scope (se a mensagem está dentro do escopo).
 class ScopeVerdict(BaseModel):
     reason: str = Field(description="Uma frase: por que está dentro ou fora do escopo.")
     in_scope: bool
 
 
 async def check_scope(message: str, scope: str, ledger: CostLedger | None = None) -> bool | None:
-    """True = in scope, False = out, None = could not verify (caller refuses)."""
+    """Pergunta ao modelo do papel `router` se a mensagem cabe no escopo e devolve o veredito.
+
+    A mensagem vai cercada por `<dados>`, com o prompt `scope.md`.
+
+    Args:
+        message: Mensagem do usuário.
+        scope: Escopo do app em uma frase (APP_SCOPE).
+        ledger: Controle de custo do turno, ou None para não contar.
+
+    Returns:
+        True se está no escopo, False se está fora, None se não deu para verificar (todos os
+        modelos falharam ou a saída não se converteu). O chamador recusa no caso None.
+
+    Raises:
+        BudgetExceeded: A chamada passaria do orçamento do turno.
+        ModelConfigError: O papel `router` não está configurado.
+    """
     from app.agent.prompts import render
 
     messages = [
@@ -62,22 +89,26 @@ async def check_scope(message: str, scope: str, ledger: CostLedger | None = None
 
 
 # ---------------------------------------------------------------------------
-# Citation check: drop sentences that cite unknown sources, renumber the rest
+# Conferência de citações: tira frases que citam fontes desconhecidas e renumera o resto
 # ---------------------------------------------------------------------------
 
+# Marcador de citação: [1], [1, 2] ou [1; 2].
 CITE = re.compile(r"\[(\d+(?:\s*[,;]\s*\d+)*)\]")
 _SEP = re.compile(r"\s*[,;]\s*")
 _TERMINATORS = ".!?"
 
 
 def _ref_numbers(group: str) -> list[int]:
+    """Devolve os números de um marcador, na ordem escrita (ex.: "1, 2" vira [1, 2])."""
     return [int(x) for x in _SEP.split(group.strip())]
 
 
 def _sentences(line: str) -> list[str]:
-    """Split a line after . ! ? when whitespace and an uppercase letter follow.
+    """Divide uma linha em frases e devolve os pedaços em ordem.
 
-    The uppercase test keeps "2.5" and "art. 2" in one sentence.
+    Corta depois de `.`, `!` ou `?` só quando vêm espaço e depois uma letra maiúscula. Esse teste
+    da maiúscula mantém "2.5" e "art. 2" numa frase só. O espaço entre as frases fica fora dos
+    pedaços.
     """
     parts, begin, i, size = [], 0, 0, len(line)
     while i < size:
@@ -96,12 +127,24 @@ def _sentences(line: str) -> list[str]:
 
 
 def _is_grounded(sentence: str, valid: set[int]) -> bool:
+    """Diz se a frase fica: True se ela não tem marcador ou se ao menos um número citado está em `valid`."""
     refs = [n for m in CITE.finditer(sentence) for n in _ref_numbers(m.group(1))]
     return not refs or any(n in valid for n in refs)
 
 
 def _relabel(sentence: str, valid: set[int], new_number: dict[int, int]) -> str:
-    """Rewrite markers with the new numbering; markers left empty disappear."""
+    """Reescreve os marcadores da frase com a numeração nova e devolve a frase.
+
+    Cada número válido ganha um número novo na ordem da primeira aparição no texto inteiro, e
+    vira um marcador próprio (`[1, 2]` vira `[1][2]`); repetidos no mesmo marcador saem.
+    Marcador sem nenhum número válido some, junto com o espaço antes dele.
+
+    Args:
+        sentence: Frase com marcadores.
+        valid: Números de fonte que existem.
+        new_number: Numeração nova compartilhada entre as frases (número original para número
+            novo). É atualizada no lugar.
+    """
     out: list[str] = []
     cursor = 0
     for m in CITE.finditer(sentence):
@@ -115,7 +158,8 @@ def _relabel(sentence: str, valid: set[int], new_number: dict[int, int]) -> str:
         if labels:
             out.append("".join(f"[{k}]" for k in labels))
         elif out:
-            out[-1] = out[-1].rstrip()  # no orphan space before the punctuation
+            # Sem espaço sobrando antes da pontuação.
+            out[-1] = out[-1].rstrip()
         cursor = m.end()
     out.append(sentence[cursor:])
     return "".join(out)
@@ -123,18 +167,33 @@ def _relabel(sentence: str, valid: set[int], new_number: dict[int, int]) -> str:
 
 @dataclass
 class CitationCheck:
+    """Resultado da conferência de citações.
+
+    Attributes:
+        text: Texto conferido, com os marcadores renumerados.
+        used: Números originais das fontes citadas, na ordem nova (o número novo é a posição + 1).
+        removed: Frases tiradas por citarem só fontes que não existem.
+    """
+
     text: str
-    used: list[int] = field(default_factory=list)  # original numbers, in new order (new n = index + 1)
+    used: list[int] = field(default_factory=list)
     removed: list[str] = field(default_factory=list)
 
 
 def check_citations(text: str, valid: set[int]) -> CitationCheck:
-    """Grounding check after generation.
+    """Confere as citações do texto gerado e devolve o texto limpo e o que foi usado e tirado.
 
-    - A marker [n] with no matching source is removed.
-    - A sentence that had markers and none of them is valid is removed whole.
-    - A sentence without markers stays (that is how the model says "not found").
-    - Valid markers are renumbered [1], [2]... in order of appearance.
+    - Um marcador [n] sem fonte correspondente é apagado.
+    - Uma frase que tinha marcadores e nenhum deles é válido sai inteira.
+    - Uma frase sem marcador fica (é assim que o modelo diz "não encontrei").
+    - Os marcadores válidos são renumerados [1], [2]... na ordem em que aparecem.
+
+    As quebras de parágrafo são mantidas, nunca duas seguidas. O log registra só quantas frases
+    saíram, nunca o texto delas.
+
+    Args:
+        text: Resposta do modelo.
+        valid: Números de fonte que existem neste turno.
     """
     new_number: dict[int, int] = {}
     dropped: list[str] = []
@@ -142,7 +201,7 @@ def check_citations(text: str, valid: set[int]) -> CitationCheck:
     for raw in text.splitlines():
         if not raw.strip():
             if lines and lines[-1] != "":
-                lines.append("")  # keep paragraph breaks, never two in a row
+                lines.append("")
             continue
         survivors = []
         for sentence in _sentences(raw):
@@ -154,6 +213,7 @@ def check_citations(text: str, valid: set[int]) -> CitationCheck:
             lines.append(" ".join(survivors))
     while lines and lines[-1] == "":
         lines.pop()
-    if dropped:  # count only: the sentences are answer content and stay out of the log
+    # Só a contagem: as frases são conteúdo da resposta e ficam fora do log.
+    if dropped:
         log.info("citation check removed %d sentence(s)", len(dropped))
     return CitationCheck(text="\n".join(lines).strip(), used=list(new_number), removed=dropped)

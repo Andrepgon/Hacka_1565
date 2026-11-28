@@ -1,7 +1,9 @@
-"""Street and neighbourhood of a point, from the city's official street layer.
+"""Logradouro e bairro de um ponto, pela camada oficial de logradouros da Prefeitura.
 
-Source: Prefeitura do Rio, ArcGIS layer CadLog/Trechos_Logradouros (fields `completo`,
-`bairro`). Optional: any failure returns None and the occurrence is written without address.
+Fonte: Prefeitura do Rio, camada ArcGIS CadLog/Trechos_Logradouros (campos `completo` e
+`bairro`), consultada ao vivo pela rede. É opcional: qualquer falha devolve None e a
+ocorrência é gravada sem endereço. Usado por POST /api/pre-dado/dias quando
+`enderecos=True` (o padrão).
 """
 
 import logging
@@ -14,9 +16,35 @@ CAMADA = "https://pgeo3.rio.rj.gov.br/arcgis/rest/services/CadLog/Trechos_Lograd
 
 
 def geocodificador_oficial(http: httpx.AsyncClient, raio_m: int = 30, timeout_s: float = 6.0):
+    """Cria uma função de geocodificação reversa com cache próprio e a devolve.
+
+    Args:
+        http: Cliente HTTP compartilhado do app.
+        raio_m: Distância de busca do trecho de logradouro em volta do ponto, em metros.
+        timeout_s: Tempo máximo de cada consulta, em segundos.
+
+    Returns:
+        Uma função assíncrona `geocodificar(lat, lon)`, no formato de
+        `percepcao.Geocodificador`.
+    """
     cache: dict[tuple[float, float], dict | None] = {}
 
     async def geocodificar(lat: float, lon: float) -> dict | None:
+        """Consulta a camada oficial e devolve o logradouro e o bairro do ponto.
+
+        O cache usa lat e lon arredondadas a 4 casas e guarda também as falhas, que não
+        são consultadas de novo pela mesma função. Pede um registro só
+        (`resultRecordCount=1`) e devolve o primeiro.
+
+        Args:
+            lat: Latitude, em graus (WGS 84).
+            lon: Longitude, em graus (WGS 84).
+
+        Returns:
+            {"logradouro": ..., "bairro": ...}, com os campos `completo` e `bairro` da camada;
+            None quando nenhum trecho está no raio ou a consulta falha (rede, socket
+            bloqueado nos testes, camada fora do ar). A falha não é propagada.
+        """
         key = (round(lat, 4), round(lon, 4))
         if key in cache:
             return cache[key]
@@ -31,7 +59,7 @@ def geocodificador_oficial(http: httpx.AsyncClient, raio_m: int = 30, timeout_s:
             features = resp.json().get("features") or []
             attrs = features[0]["attributes"] if features else None
             cache[key] = {"logradouro": attrs.get("completo"), "bairro": attrs.get("bairro")} if attrs else None
-        except Exception as exc:  # network, blocked socket in tests, layer offline
+        except Exception as exc:  # rede, socket bloqueado nos testes, camada fora do ar
             log.warning("official street lookup failed (%s)", type(exc).__name__)
             cache[key] = None
         return cache[key]

@@ -34,7 +34,7 @@ header.topo h1{margin:0;font-size:28px;line-height:1.15;font-weight:650;letter-s
 .link{background:none;border:0;padding:6px 2px;color:var(--mut);font-size:13.5px;text-decoration:underline;text-underline-offset:3px}
 .link:hover{color:var(--tx)}
 
-/* big numbers */
+/* números grandes */
 .grandes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:24px}
 .grande{display:block;text-decoration:none;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:20px 22px;transition:border-color .15s ease,transform 160ms var(--ease-out)}
 @media (hover:hover) and (pointer:fine){.grande:hover{border-color:var(--pri)}}
@@ -94,6 +94,7 @@ footer{margin-top:28px;font-size:12px;color:var(--mut)}
 </style>
 </head>
 <body>
+<!-- Com ?embed na URL (aba Hoje do site na Vercel, dentro de um iframe), a classe "embed" tira a largura máxima do conteúdo. -->
 <script>if(new URLSearchParams(location.search).has("embed"))document.documentElement.classList.add("embed")</script>
 <div class="app">
 
@@ -140,8 +141,17 @@ footer{margin-top:28px;font-size:12px;color:var(--mut)}
 </div>
 
 <script>
+// Tela Hoje, servida em /hoje (app/main.py): o resumo do último dia simulado. Mostra três números grandes
+// (problemas ativos na rua, o que precisa do operador e a proporção de chamados no prazo contra a meta da
+// Seconserva), um gráfico de problemas ativos por tipo e a lista curta do que precisa do operador.
+// Lê /api/pos-dado/painel, /api/pos-dado/fila, /api/pos-dado/chamados e /api/pre-dado/ocorrencias, e tem os
+// botões para rodar um dia de ônibus e reiniciar a demonstração.
+
+/** Devolve o primeiro elemento da página que casa com o seletor CSS `s`, ou null. */
 const $ = s => document.querySelector(s);
+/** Escapa &, <, >, aspas e apóstrofo para inserir um valor no HTML gerado; null e undefined viram "". */
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+/** Devolve só a data "aaaa-mm-dd" de um texto ISO; vazio ou null vira "". */
 const dia = iso => (iso || "").slice(0,10);
 const hojeISO = new Date().toLocaleDateString("sv");  // yyyy-mm-dd no relógio local, como o prazo da API
 const calmo = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -167,22 +177,41 @@ const TIPO = {14:["Buraco","buraco"], 16:["Obra mal fechada","obra"], 17:["Bueir
   9:["Animal morto","alerta"], 10:["Mato alto","folha"], 85:["Alagamento","gota"], 31:["Árvore caída","arvore"], 26:["Poste","luz"],
   27:["Fio caído","raio"], 24:["Luminária apagada","luz"], 40:["Semáforo apagado","semaforo"], 42:["Faixa apagada","faixa"],
   39:["Carro abandonado","carro"], 47:["Ponto de ônibus","onibus"]};
+/** Devolve [nome, ícone] do subtipo pelo id do catálogo; id fora da tabela vira ["Outro problema", "alerta"]. */
 const tipo = id => TIPO[id] || ["Outro problema", "alerta"];
+/** Devolve o HTML do ícone do subtipo `id`, decorativo (aria-hidden). */
 const ico = id => `<span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24">${P[tipo(id)[1]]}</svg></span>`;
+// Status de ocorrência que contam como problema ativo na rua (os outros não entram em "Problemas na rua" nem no gráfico).
 const ATIVA = new Set(["nova", "persistente", "em_verificacao"]);
 
 const atual = {};  // último valor mostrado em cada número grande, para animar a mudança
+/**
+ * Mostra o número `alvo` no elemento, contando a partir do último valor mostrado em 700 ms (desaceleração cúbica).
+ * Com movimento reduzido ou sem mudança, troca o número direto.
+ * @param {HTMLElement} el elemento do número; o `id` dele é a chave em `atual`.
+ * @param {number|null} alvo valor a mostrar; null mostra "–".
+ * @param {string} sufixo texto depois do número, por exemplo "%".
+ */
 function contar(el, alvo, sufixo = ""){
   if (alvo == null){ el.textContent = "–"; atual[el.id] = null; return; }
   const de = atual[el.id] ?? 0; atual[el.id] = alvo;
   if (calmo || de === alvo){ el.textContent = alvo + sufixo; return; }
   const t0 = performance.now(), dur = 700;
+  /** Desenha um quadro da contagem no instante `t` e pede o próximo até chegar ao fim. */
   const passo = t => { const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3);
     el.textContent = Math.round(de + (alvo - de) * e) + sufixo; if (p < 1) requestAnimationFrame(passo); };
   requestAnimationFrame(passo);
 }
 
+/** Escreve o texto `t` na linha de aviso abaixo do topo. */
 function aviso(t){ $("#msg").textContent = t; }
+/**
+ * Chama a API com corpo JSON e devolve a resposta já lida como objeto.
+ * @param {string} path caminho da rota, por exemplo "/api/pos-dado/painel".
+ * @param {RequestInit} opts opções do fetch (method, body); o cabeçalho Content-Type é sempre JSON.
+ * @returns {Promise<object>} o corpo da resposta; corpo que não é JSON vira {}.
+ * @throws {Error} quando o status não é 2xx, com o campo `detail` da resposta ou "erro <status>".
+ */
 async function api(path, opts = {}){
   const r = await fetch(path, {headers:{"Content-Type":"application/json"}, ...opts});
   const body = await r.json().catch(() => ({}));
@@ -190,6 +219,14 @@ async function api(path, opts = {}){
   return body;
 }
 
+/**
+ * Busca painel, fila, chamados e ocorrências em paralelo e redesenha números, gráfico e lista.
+ * O último dia simulado é a maior data de `ultima_vez_em` entre as ocorrências; "novo" é a ocorrência ativa cuja
+ * `primeira_vez_em` cai nesse dia. "Precisam de você" soma os itens da fila do operador, os chamados reabertos e
+ * os chamados abertos com `prazo_em` antes da data de hoje no relógio do navegador. A cor da proporção no prazo
+ * compara com `meta_seconserva` do painel.
+ * @returns {Promise<void>} termina quando a tela está desenhada; um erro de qualquer rota rejeita a promessa.
+ */
 async function carregar(){
   const [painel, fila, chamados, ocs] = await Promise.all([
     api("/api/pos-dado/painel"), api("/api/pos-dado/fila"), api("/api/pos-dado/chamados"), api("/api/pre-dado/ocorrencias")]);
@@ -200,6 +237,7 @@ async function carregar(){
   const novos = ativas.filter(o => dia(o.primeira_vez_em) === ref);
 
   // O que precisa de você: fila do operador, chamados reabertos pelos ônibus, prazo vencido.
+  // Cada item leva a /chamados com o id da decisão (t-<id>) ou do chamado como âncora.
   const itens = fila.itens.map(({decisao:d, ocorrencia:o}) => ({sub: o?.subtipo_id, bairro: o?.bairro || o?.logradouro, tag: "confirmar", ruim: false,
     href: `/chamados#t-${d.id}`, rotulo: d.id}));
   ch.filter(c => c.status === "reaberto" || ((c.status === "aberto") && c.prazo_em && c.prazo_em < hojeISO)).forEach(c => {
@@ -245,19 +283,31 @@ async function carregar(){
     : `<li class="vazio">${ref ? "Nada esperando você." : "Rode um dia para começar."}</li>`;
 }
 
+/**
+ * Roda uma ação com os botões "Rodar um dia" e "Reiniciar" desligados e, se ela der certo, recarrega a tela.
+ * Um erro aparece na linha de aviso como "Não deu: ..." e não sobe para quem chamou. No fim, o botão volta ao texto
+ * "Rodar um dia de ônibus".
+ * @param {() => Promise<void>} fn a ação, normalmente uma chamada a `api`.
+ */
 async function acao(fn){
   const b = $("#btn-dia"); b.disabled = true; $("#btn-reset").disabled = true;
   try { await fn(); await carregar(); } catch (e){ aviso("Não deu: " + e.message); }
   finally { b.disabled = false; $("#btn-reset").disabled = false; $("#btn-txt").textContent = "Rodar um dia de ônibus"; }
 }
+/** Botão "Rodar um dia de ônibus": chama POST /api/pos-dado/dia e mostra quantas viagens o dia simulou. */
 $("#btn-dia").onclick = () => acao(async () => {
   $("#btn-txt").textContent = "Os ônibus estão rodando…"; aviso("");
   const r = await api("/api/pos-dado/dia", {method:"POST", body:"{}"});
   aviso(`${r.pre_dado.resumo.viagens} viagens simuladas no dia.`);
 });
+/** Botão "Reiniciar": depois da confirmação do navegador, chama POST /api/pos-dado/reiniciar. */
 $("#btn-reset").onclick = () => { if (confirm("Apagar tudo e voltar ao início da demo?")) acao(async () => {
   await api("/api/pos-dado/reiniciar", {method:"POST"}); aviso("Demo reiniciada."); }); };
-// Dentro do site (Vercel, ?embed=1): Chamados e Rotas trocam a aba do site em vez de abrir uma página dentro da outra.
+/**
+ * Dentro do site (Vercel, ?embed=1): os links para Chamados e Rotas chamam a função `ir` da página do site e
+ * trocam de aba, em vez de abrir uma página dentro da outra. Nessa troca a âncora do link não é usada. Fora do
+ * modo embed, ou sem `ir` na página de fora, o link segue normal.
+ */
 document.addEventListener("click", e => {
   const a = e.target.closest('a[href^="/chamados"],a[href^="/rotas"]');
   if (!a || !document.documentElement.classList.contains("embed")) return;

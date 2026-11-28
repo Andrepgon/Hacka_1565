@@ -1,13 +1,16 @@
-"""When to go: the best hour of the crew's shift for each stop. RULE, not LLM.
+"""Quando ir: o melhor horário do turno da equipe para cada parada, a agenda e a capacidade do turno. REGRA, sem LLM.
 
-Inputs:
-- `data/janelas_servico.csv`: per service, whether it is urgent (goes at the start of the shift), whether it is
-  noisy (only from 8h) and the hours it may be done. These are the TEAM'S RULES, to be confirmed with each agency
-  and the municipal noise law: the page says so.
-- Bus trips per hour on the stretch (real SMTR GTFS, `data/gtfs_impacto.json`), used as a proxy for traffic:
-  the crew goes in the hour with the fewest buses passing.
+Entradas:
+- `data/janelas_servico.csv`: por serviço, se é urgente (vai no começo do turno), se faz barulho (só a partir
+  das 8h), as horas em que pode ser feito e a duração estimada. São REGRAS DO TIME, a confirmar com cada órgão e
+  com a lei municipal de ruído (FONTE_JANELAS); a página avisa. A duração do tapa-buraco tem referência pública
+  (coluna `fonte_duracao`); as outras são estimativa do time.
+- Viagens de ônibus por hora no trecho, em `data/gtfs_impacto.json`, tiradas do GTFS (dados de horário do
+  transporte) real da SMTR (Secretaria Municipal de Transportes). Servem de indicador de trânsito: a equipe vai
+  na hora com menos ônibus passando.
 
-Shift: 7h to 16h (SIMULATED).
+Turno: 7h às 16h (SIMULADO). Deslocamento entre paradas: linha reta x 1,3 a VELOCIDADE_KMH, mais PREPARO_MIN.
+A urgência do serviço é lida do texto de `horario_motivo` começar com "Urgente" (escrito por `melhor_horario`).
 """
 
 import csv
@@ -25,6 +28,18 @@ FONTE_JANELAS = "regra do time, a confirmar com o órgão e com a lei municipal 
 
 @dataclass(frozen=True)
 class Janela:
+    """Uma linha de janelas_servico.csv: quando e quanto tempo um serviço pode ser feito.
+
+    Attributes:
+        rotulo: Rótulo do subtipo (o mesmo de `Protocolo.rotulo`).
+        urgente: Vai no começo do turno, qualquer que seja o trânsito.
+        ruidoso: Faz barulho: só a partir das 8h.
+        hora_inicio: Primeira hora permitida (0-23).
+        hora_fim: Hora em que a janela fecha (exclusiva).
+        duracao_min: Duração estimada do serviço, em minutos.
+        observacao: Texto acrescentado ao motivo do horário; pode ser vazio.
+    """
+
     rotulo: str
     urgente: bool
     ruidoso: bool
@@ -36,6 +51,7 @@ class Janela:
 
 @lru_cache
 def janelas() -> dict[str, Janela]:
+    """Lê janelas_servico.csv uma vez (cache) e devolve a janela de cada serviço por rótulo."""
     with JANELAS_CSV.open(encoding="utf-8", newline="") as fh:
         return {r["rotulo"]: Janela(r["rotulo"], r["urgente"] == "sim", r["ruidoso"] == "sim", int(r["hora_inicio"]),
                                     int(r["hora_fim"]), int(r["duracao_min"]), r["observacao"])
@@ -43,6 +59,18 @@ def janelas() -> dict[str, Janela]:
 
 
 def onibus_por_hora(lat: float, lon: float) -> list[int] | None:
+    """Devolve as viagens de ônibus por hora do trecho GTFS mais próximo do ponto.
+
+    Só considera trechos até DIST_MAX_TRECHO_M (o mesmo raio de `pos_dado.ferramentas.viagens_no_ponto`) que
+    tenham `viagens_por_hora`.
+
+    Args:
+        lat: Latitude, em graus.
+        lon: Longitude, em graus.
+
+    Returns:
+        Lista de 24 números, o índice é a hora do dia; None se nenhum trecho com esse dado estiver perto.
+    """
     melhor, dist = None, DIST_MAX_TRECHO_M
     for t in _trechos_gtfs():
         d = haversine_m(lat, lon, t["lat"], t["lon"])
@@ -52,7 +80,22 @@ def onibus_por_hora(lat: float, lon: float) -> list[int] | None:
 
 
 def melhor_horario(rotulo: str | None, lat: float, lon: float) -> dict:
-    """{'melhor_horario': '10h–11h', 'onibus_hora': 37, 'horario_motivo': '...'}"""
+    """Escolhe a melhor hora do turno para um serviço num ponto e explica a escolha.
+
+    Serviço urgente: 7h, qualquer que seja o trânsito. Os outros: dentro da janela do serviço cortada pelo turno
+    (7h às 16h), a hora com menos ônibus no trecho (empate: a mais cedo); sem dado de ônibus, a primeira hora
+    permitida. Serviço fora de janelas_servico.csv usa janela de 7h às 16h, sem urgência nem barulho, com 60 min.
+
+    Args:
+        rotulo: Rótulo do subtipo (`Protocolo.rotulo`), ou None sem protocolo.
+        lat: Latitude da parada, em graus.
+        lon: Longitude da parada, em graus.
+
+    Returns:
+        Dicionário com `melhor_horario` (ex.: "10h–11h"), `onibus_hora` (ônibus/h nessa hora, ou None),
+        `horario_motivo` (frase em português; começa com "Urgente" só para serviço urgente), `ruidoso` e
+        `duracao_min`.
+    """
     j = janelas().get(rotulo or "")
     if j is None:
         j = Janela(rotulo or "", False, False, TURNO_INICIO, TURNO_FIM, 60, "")
@@ -83,19 +126,36 @@ def melhor_horario(rotulo: str | None, lat: float, lon: float) -> dict:
             "horario_motivo": motivo, "ruidoso": j.ruidoso, "duracao_min": j.duracao_min}
 
 
-VELOCIDADE_KMH = 25.0  # crew truck in the city (simulated), for the gap between stops
-PREPARO_MIN = 10  # park, signal the area
+VELOCIDADE_KMH = 25.0  # caminhão da equipe na cidade (simulado), para o deslocamento entre paradas
+PREPARO_MIN = 10  # estacionar e sinalizar a área (os 10 min de preparo de docs/contrato-rotas.md)
 
 
 def _hhmm(minutos: float) -> str:
+    """Formata minutos desde a meia-noite como hora do relógio (560 -> "9h20"), arredondando o minuto."""
     m = int(round(minutos))
     return f"{m // 60}h{m % 60:02d}"
 
 
 def agendar(paradas: list[dict], base: dict) -> None:
-    """Sets `chegada`/`saida` (e.g. "9h20") on each stop, in visiting order: one stop at a time, each starting
-    after the previous one ends plus the drive; a stop waits for its best hour only if that hour is still ahead
-    and the wait fits the shift. Updates `melhor_horario`/`horario_motivo` when the plan moves a stop."""
+    """Escreve a agenda de cada parada, na ordem da visita, alterando as paradas no lugar.
+
+    Uma parada por vez: começa depois do fim da anterior mais o deslocamento (linha reta x 1,3 a
+    VELOCIDADE_KMH, mais PREPARO_MIN), a primeira saindo da base às 7h. Serviço com barulho não começa antes das
+    8h. Uma parada espera pela sua melhor hora só se essa hora ainda estiver à frente e o serviço terminar até
+    as 16h; se a hora de início cair em outra hora, `melhor_horario` e `horario_motivo` passam a dizer a hora
+    real. Só o serviço urgente pela janela (`horario_motivo` começa com "Urgente") é tratado como urgente
+    aqui: sai sem esperar e pode começar às 7h mesmo com barulho. Paradas com prazo estourado ou reabertas
+    seguem a regra dos outros serviços.
+
+    Args:
+        paradas: Paradas na ordem da visita, com `lat`, `lon`, `melhor_horario`, `horario_motivo`, `ruidoso`
+            e `duracao_min` (sem duração, vale 60 min).
+        base: Ponto de saída, com `lat` e `lon`.
+
+    Returns:
+        None. Cada parada ganha `chegada` e `saida` (ex.: "9h20") e `fora_do_turno` (True se termina depois
+        das 16h).
+    """
     from app.pre_dado.geo import haversine_m as dist
 
     t = TURNO_INICIO * 60.0
@@ -109,7 +169,7 @@ def agendar(paradas: list[dict], base: dict) -> None:
         inicio = max(t, cedo)
         dur = p.get("duracao_min") or 60
         if not urg and ideal > inicio and ideal + dur <= TURNO_FIM * 60:
-            inicio = ideal  # worth waiting for the quieter hour
+            inicio = ideal
         elif not urg and int(inicio // 60) != ideal // 60:
             por_hora = onibus_por_hora(p["lat"], p["lon"])
             h = int(inicio // 60)
@@ -123,13 +183,26 @@ def agendar(paradas: list[dict], base: dict) -> None:
 
 
 def _deslocamento_min(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    """Devolve os minutos de um ponto a outro: linha reta x 1,3 a VELOCIDADE_KMH, mais PREPARO_MIN."""
     return haversine_m(lat1, lon1, lat2, lon2) * 1.3 / 1000 / VELOCIDADE_KMH * 60 + PREPARO_MIN
 
 
 def caber_no_turno(candidatas: list[dict], base: dict) -> tuple[list[dict], list[tuple[dict, str]]]:
-    """RULE: the day's capacity is TIME, not a fixed number of stops. Walks the stops in priority order and keeps
-    each one whose service (duration + drive + setup, noisy only from 8h) still ends by 16h. Urgent stops always
-    stay (flagged `fora_do_turno` if they overflow). Returns (kept, [(left_out, 'would end at 17h10')])."""
+    """REGRA: a capacidade do dia é TEMPO, não um número fixo de paradas.
+
+    Percorre as paradas na ordem recebida e mantém cada uma cujo serviço (deslocamento, preparo e duração; com
+    barulho só a partir das 8h) ainda termina até as 16h. Ao contrário de `agendar`, não espera pela melhor hora. As
+    urgentes ficam sempre, mesmo passando das 16h; aqui contam como urgentes o serviço urgente pela janela, o
+    prazo estourado e a parada reaberta. Uma parada que não coube não ocupa tempo do turno.
+
+    Args:
+        candidatas: Paradas em ordem de prioridade.
+        base: Ponto de saída, com `lat` e `lon`.
+
+    Returns:
+        Tupla `(mantidas, deixadas)`: `mantidas` na ordem recebida; `deixadas` como `[(parada, "17h10")]`, com a
+        hora em que o serviço terminaria.
+    """
     t, lat, lon = TURNO_INICIO * 60.0, base["lat"], base["lon"]
     dentro, fora = [], []
     for p in candidatas:
@@ -147,8 +220,20 @@ def caber_no_turno(candidatas: list[dict], base: dict) -> tuple[list[dict], list
 
 
 def cortar_turno(paradas: list[dict], base: dict) -> list[tuple[dict, str]]:
-    """RULE, after the final order: a non-urgent stop that ends after 16h leaves the route (postponed), and the
-    clock is recomputed. Changes `paradas` in place; returns [(removed, 'would end at 16h40')]."""
+    """REGRA, depois da ordem final: parada não urgente que termina depois das 16h sai da rota e a agenda é refeita.
+
+    Repete `agendar` e tira, a cada volta, a última parada fora do turno que não seja urgente (serviço urgente
+    pela janela, prazo estourado ou reaberta), até nenhuma sobrar. Altera `paradas` no lugar e renumera `ordem`
+    a partir de 1.
+
+    Args:
+        paradas: Paradas na ordem final.
+        base: Ponto de saída, com `lat` e `lon`.
+
+    Returns:
+        Lista `[(parada_removida, "16h40")]`, com a hora de saída agendada no momento do corte, na ordem em que
+        foram removidas; vazia se tudo coube.
+    """
     removidas = []
     while True:
         agendar(paradas, base)

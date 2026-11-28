@@ -1,4 +1,4 @@
-"""Tool registry: `@tool` turns an async function into an OpenAI function tool.
+"""Registro de ferramentas do chat do template: `@tool` transforma uma função assíncrona numa ferramenta da OpenAI.
 
     class WeatherArgs(BaseModel):
         city: str = Field(description="Nome da cidade")
@@ -7,8 +7,9 @@
     async def weather(args: WeatherArgs, ctx: ToolContext) -> ToolResult:
         ...
 
-The description and the pydantic fields ARE the tool's prompt: write them for
-the model (when to use, what each field means, what comes back).
+A descrição e os campos pydantic SÃO o prompt da ferramenta: são escritos para o modelo (quando
+usar, o que cada campo significa, o que volta). O schema vai em modo estrito
+(`llm.openai_strict_schema`).
 """
 
 import asyncio
@@ -25,19 +26,31 @@ from app.tools.base import ToolContext, ToolResult
 
 log = logging.getLogger(__name__)
 
-MAX_MODEL_CHARS = 12_000  # protects the context window from huge tool outputs
+# Limite de caracteres do `for_model` de uma ferramenta: protege a janela de contexto do modelo
+# de saídas enormes. O excesso é cortado por run_tool.
+MAX_MODEL_CHARS = 12_000
 
 ToolFn = Callable[[BaseModel, ToolContext], Awaitable[ToolResult]]
 
 
 @dataclass
 class ToolSpec:
+    """Uma ferramenta registrada.
+
+    Attributes:
+        name: Nome que o modelo usa para chamar a ferramenta.
+        description: Texto que o modelo lê para decidir quando usá-la.
+        args_model: Classe pydantic dos argumentos.
+        fn: A função assíncrona `(args, ctx) -> ToolResult`.
+    """
+
     name: str
     description: str
     args_model: type[BaseModel]
     fn: ToolFn
 
     def openai_schema(self) -> dict:
+        """Devolve a ferramenta no formato `function` da OpenAI, com o schema estrito dos argumentos."""
         return {
             "type": "function",
             "function": {
@@ -53,7 +66,20 @@ REGISTRY: dict[str, ToolSpec] = {}
 
 
 def tool(description: str, name: str | None = None) -> Callable[[ToolFn], ToolFn]:
+    """Devolve um decorador que registra a função em `REGISTRY` como ferramenta.
+
+    Args:
+        description: Texto da ferramenta para o modelo (espaços nas pontas são tirados).
+        name: Nome da ferramenta; sem ele, usa o nome da função. Um nome repetido substitui o
+            registro anterior.
+    """
     def register(fn: ToolFn) -> ToolFn:
+        """Registra `fn` e a devolve sem alteração.
+
+        Raises:
+            TypeError: A função não é assíncrona ou o primeiro parâmetro não é um modelo pydantic.
+                Como o decorador roda no import, o erro aparece no boot.
+        """
         if not inspect.iscoroutinefunction(fn):
             raise TypeError(f"tool {fn.__name__} must be async")
         params = list(inspect.signature(fn).parameters)
@@ -68,23 +94,47 @@ def tool(description: str, name: str | None = None) -> Callable[[ToolFn], ToolFn
 
 
 def unregister(name: str) -> None:
+    """Tira a ferramenta do registro, se existir; só os testes usam."""
     REGISTRY.pop(name, None)
 
 
 def openai_tools(names: list[str] | None = None) -> list[dict]:
+    """Devolve os schemas OpenAI das ferramentas pedidas.
+
+    Args:
+        names: Nomes a oferecer, na ordem desejada; nomes não registrados são ignorados.
+            None devolve todas, na ordem de registro.
+
+    Returns:
+        Lista de schemas; vazia se nenhuma ferramenta corresponder.
+    """
     specs = REGISTRY.values() if names is None else [REGISTRY[n] for n in names if n in REGISTRY]
     return [s.openai_schema() for s in specs]
 
 
 async def run_tool(name: str, raw_args: dict, ctx: ToolContext) -> ToolResult:
-    """Validate args, run the tool with a timeout, never raise (errors go back to the model).
+    """Valida os argumentos, roda a ferramenta com tempo máximo e devolve o resultado, sem levantar erro.
 
-    The one exception is BudgetExceeded: it must abort the whole turn (refusal "budget").
+    Os erros voltam ao modelo como `ToolResult` com status `error`: ferramenta desconhecida,
+    argumentos inválidos, tempo esgotado (TOOL_TIMEOUT_S) ou exceção da ferramenta (só o nome do
+    tipo vai ao modelo; a pilha vai ao log). Um `for_model` maior que `MAX_MODEL_CHARS` é cortado,
+    com um aviso do tamanho original.
+
+    Args:
+        name: Nome da ferramenta pedida pelo modelo.
+        raw_args: Argumentos como o modelo mandou.
+        ctx: Contexto do turno.
+
+    Returns:
+        O resultado da ferramenta ou o resultado de erro.
+
+    Raises:
+        BudgetExceeded: A única exceção que passa: ela interrompe o turno inteiro (recusa "budget").
     """
     spec = REGISTRY.get(name)
     if spec is None:
         return ToolResult.error(f"ferramenta desconhecida: {name}")
-    # Strict mode sends null for optional fields: drop them so pydantic defaults apply.
+    # O modo estrito manda null nos campos opcionais: tirá-los deixa valer o padrão do pydantic.
     clean = {k: v for k, v in (raw_args or {}).items() if v is not None}
     try:
         args = spec.args_model.model_validate(clean)

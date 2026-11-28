@@ -83,24 +83,60 @@ details summary{cursor:pointer;color:var(--pri);margin-top:6px}footer{margin:30p
   real da linha 867. Viagens por dia vêm do GTFS real da SMTR. API: <a href="/docs">/docs</a>.</footer>
 </main>
 <script>
+// Central do operador do pós-dado, servida em /chamados e /operador (app/main.py), na mesma origem da API.
+// Mostra os indicadores do painel, a fila do operador (decisões que o agente de julgamento mandou para revisão
+// humana), os chamados do 1746 SIMULADO e as últimas decisões do agente. Os botões rodam um dia de ônibus,
+// reiniciam a demonstração, confirmam ou descartam um item da fila e registram a baixa da equipe.
+// Tudo usa as rotas /api/pos-dado/*; a tela só mostra o que a API devolve e não decide nada.
+
+/** Devolve o primeiro elemento da página que casa com o seletor CSS `s`, ou null. */
 const $ = s => document.querySelector(s);
+/** Escapa &, <, >, aspas e apóstrofo para inserir um valor no HTML gerado; null e undefined viram "". */
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+/** Formata uma data ISO como "dd/mm, hh:mm" em pt-BR; valor vazio vira "". */
 const fmt = d => d ? new Date(d).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}) : "";
+// Texto de cada ação do agente de julgamento, na lista "O que o agente decidiu".
 const ACAO = {abrir_chamado:"Abriu chamado", anexar:"Anexou a chamado existente", revisao_humana:"Mandou para o operador", descartar:"Descartou"};
+// Texto de cada evento da linha do tempo de um chamado.
 const EVENTO = {aberto:"Chamado aberto", evidencia_anexada:"Evidência anexada", baixa_da_equipe:"Equipe deu baixa",
   fechado_pelos_onibus:"Fechado pelos ônibus", reaberto_pelos_onibus:"Reaberto pelos ônibus"};
+/** Devolve o nome gravado como autor da decisão do operador: sempre "operador" (a tela não tem login). */
 const quem = () => "operador";
 
+/** Mostra o texto `t` na faixa de aviso do topo; texto vazio esconde a faixa. */
 function aviso(t){ const m=$("#msg"); m.textContent=t; m.style.display=t?"block":"none"; }
+/**
+ * Chama a API com corpo JSON e devolve a resposta já lida como objeto.
+ * @param {string} path caminho da rota, por exemplo "/api/pos-dado/fila".
+ * @param {RequestInit} opts opções do fetch (method, body); o cabeçalho Content-Type é sempre JSON.
+ * @returns {Promise<object>} o corpo da resposta; corpo que não é JSON vira {}.
+ * @throws {Error} quando o status não é 2xx, com o campo `detail` da resposta ou "erro <status>".
+ */
 async function api(path, opts={}){
   const r = await fetch(path, {headers:{"Content-Type":"application/json"}, ...opts});
   const body = await r.json().catch(()=>({}));
   if(!r.ok) throw new Error(body.detail || `erro ${r.status}`);
   return body;
 }
+/** Devolve "logradouro, bairro" de uma ocorrência ou chamado; sem nenhum dos dois, a latitude e a longitude com 5 casas. */
 function onde(o){ return [o.logradouro, o.bairro].filter(Boolean).join(", ") || `${(+o.lat).toFixed(5)}, ${(+o.lon).toFixed(5)}`; }
+/**
+ * Descreve o impacto no transporte do trecho, como vem do GTFS (dados de horário do transporte) da SMTR.
+ * @param {number} v viagens de ônibus por dia útil no trecho.
+ * @param {string[]} linhas linhas de ônibus que passam no trecho.
+ * @returns {string} "N viagens de ônibus/dia útil · M linhas", ou "" quando `v` é zero ou vazio.
+ */
 function viagens(v, linhas){ return v ? `${v} viagens de ônibus/dia útil · ${linhas.length} linhas` : ""; }
 
+/**
+ * Busca painel, fila, chamados e decisões em paralelo e redesenha a tela inteira.
+ * Na fila, o órgão mostrado é o `orgao_sugerido` da ocorrência (catálogo de subtipos do pré-dado); nos chamados,
+ * é o `orgao` do chamado, definido por `jurisdicao()` em app/pos_dado/ferramentas.py: o órgão da tabela de
+ * protocolos, a concessionária numa via concedida ou, sem protocolo, o `orgao_sugerido`. A lista de decisões mostra só as 30 primeiras que a
+ * API devolve (a API manda da mais recente para a mais antiga). A ordem dos chamados é a da API, e o texto
+ * "Ordem de trabalho" é o campo `ordem` da resposta.
+ * @returns {Promise<void>} termina quando a tela está desenhada; um erro de qualquer rota rejeita a promessa.
+ */
 async function carregar(){
   const [painel, fila, chamados, dec] = await Promise.all([
     api("/api/pos-dado/painel"), api("/api/pos-dado/fila"), api("/api/pos-dado/chamados"), api("/api/pos-dado/decisoes")]);
@@ -150,12 +186,22 @@ async function carregar(){
     : `<div class="vazio">Sem decisões ainda.</div>`;
 }
 
+/**
+ * Roda uma ação da tela com todos os botões desligados e, se ela der certo, recarrega a tela.
+ * Um erro da ação ou da recarga aparece na faixa de aviso como "Não deu: ..." e não sobe para quem chamou.
+ * @param {() => Promise<void>} fn a ação, normalmente uma ou mais chamadas a `api`.
+ * @param {HTMLElement} [btn] não é usado; nenhum chamador passa este argumento.
+ */
 async function acao(fn, btn){
   document.querySelectorAll("button").forEach(b => b.disabled = true);
   try { await fn(); await carregar(); } catch(e){ aviso("Não deu: " + e.message); }
   finally { document.querySelectorAll("button").forEach(b => b.disabled = false); }
 }
 
+/**
+ * Botão "Rodar um dia de ônibus": chama POST /api/pos-dado/dia, que simula um dia no pré-dado e roda o
+ * julgamento do pós-dado, e resume no aviso as viagens, as decisões e os chamados abertos, fechados e reabertos.
+ */
 $("#btn-dia").onclick = () => acao(async () => {
   aviso("Rodando um dia de ônibus e o agente julgando cada ocorrência (com o modelo, leva uns 20 a 40 segundos)...");
   const r = await api("/api/pos-dado/dia", {method:"POST", body:"{}"});
@@ -164,8 +210,15 @@ $("#btn-dia").onclick = () => acao(async () => {
     `${p.decisoes.length} decisões do agente · ${p.chamados_abertos.length} chamados abertos · ` +
     `${p.chamados_fechados.length} fechados e ${p.chamados_reabertos.length} reabertos pelos ônibus.`);
 });
+/** Botão "Reiniciar demo": depois da confirmação do navegador, chama POST /api/pos-dado/reiniciar. */
 $("#btn-reset").onclick = () => { if (confirm("Apagar tudo e voltar ao início?")) acao(async () => {
   await api("/api/pos-dado/reiniciar", {method:"POST"}); aviso("Demo reiniciada."); }); };
+/**
+ * Trata os botões gerados nos cartões (um ouvinte só, porque os cartões são redesenhados a cada carga).
+ * Botão com data-op: confirma ou rejeita a decisão da fila em POST /api/pos-dado/decisoes/{id}/{op}, com a nota
+ * digitada (ou null). Botão com data-baixa: registra a baixa da equipe em POST /api/pos-dado/chamados/{id}/baixa,
+ * com qualidade "bom" ou "malfeito" e autor "equipe".
+ */
 document.addEventListener("click", e => {
   const b = e.target.closest("button[data-op],button[data-baixa]"); if (!b) return;
   const id = b.dataset.id;

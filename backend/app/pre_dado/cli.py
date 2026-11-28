@@ -1,7 +1,9 @@
-"""Run simulated days in the terminal and print what the perception agent wrote.
+"""Roda dias simulados no terminal e imprime o que o agente de percepção gravou.
 
-    uv run python -m app.pre_dado.cli            # one day, simulated vision detector
-    uv run python -m app.pre_dado.cli --dias 3   # three days on the same store
+    uv run python -m app.pre_dado.cli            # um dia, com o detector de visão simulado
+    uv run python -m app.pre_dado.cli --dias 3   # três dias seguidos sobre o mesmo store
+
+Usa sempre o store em memória e o `DetectorSimulado`: não precisa de banco nem de chave.
 """
 
 import argparse
@@ -18,6 +20,18 @@ from app.pre_dado.visao.detector import DetectorSimulado
 
 
 async def main(dias: int, viagens: int, seed: int) -> None:
+    """Simula `dias` dias seguidos sobre o mesmo store em memória e imprime cada dia.
+
+    Para cada dia, imprime as ocorrências (id, status, posição aproximada em metros no trajeto,
+    score, subtipo, órgão sugerido e motivo), o placar contra o gabarito, quantos sinais e grupos
+    o agente descartou e as lombadas que a câmera reconheceu. O normal do trecho é aprendido uma vez e
+    vale para todos os dias. O primeiro dia é 28/11/2026, o dia do Builders Day Rio.
+
+    Args:
+        dias: quantos dias simular.
+        viagens: viagens por dia.
+        seed: seed do primeiro dia; o dia n usa `seed + n`.
+    """
     mundo, rota, banco = carregar_mundo(), carregar_rota(ROTA_PADRAO), carregar_banco()
     store, detector = MemoryPreDadoStore(), DetectorSimulado(banco)
     normal = normal_do_mundo(mundo, rota, banco)

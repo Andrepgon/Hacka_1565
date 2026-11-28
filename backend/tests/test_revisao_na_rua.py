@@ -1,5 +1,6 @@
-"""Human check from the "Na rua" screen: confirm keeps the row, "the agent was wrong" discards it.
-No network and no API key."""
+"""Testa a revisão humana da tela "Na rua": "tem problema" mantém a ocorrência, "sem problema" (o agente errou) a descarta.
+
+Sem rede e sem chave de API."""
 from datetime import date, datetime
 
 import pytest
@@ -15,6 +16,7 @@ AGORA = datetime(2026, 11, 28, 16, 30)
 
 
 async def _store_com_um_dia():
+    """Roda um dia simulado (28/11, semente 1) num store em memória e devolve o store com as ocorrências."""
     mundo, rota, banco = carregar_mundo(), carregar_rota(ROTA_PADRAO), carregar_banco()
     store = MemoryPreDadoStore()
     await store.init()
@@ -25,6 +27,7 @@ async def _store_com_um_dia():
 
 @pytest.mark.asyncio
 async def test_sem_problema_descarta_e_registra_quem():
+    """Garante que "sem problema" descarta a ocorrência, registra veredito, quem e o status anterior nas evidências e põe a nota no motivo."""
     store = await _store_com_um_dia()
     oc = (await store.listar_ocorrencias())[0]
     novo = await registrar_revisao(store, oc.id, Revisao(veredito="sem_problema", quem="jurado", nota="é lombada"),
@@ -38,6 +41,7 @@ async def test_sem_problema_descarta_e_registra_quem():
 
 @pytest.mark.asyncio
 async def test_tem_problema_mantem_estado():
+    """Garante que "tem problema" mantém o status, registra a revisão e acrescenta "problema confirmado" ao motivo."""
     store = await _store_com_um_dia()
     oc = (await store.listar_ocorrencias())[0]
     novo = await registrar_revisao(store, oc.id, Revisao(veredito="tem_problema"), agora=AGORA)
@@ -48,6 +52,7 @@ async def test_tem_problema_mantem_estado():
 
 @pytest.mark.asyncio
 async def test_nao_descarta_o_que_ja_virou_chamado_e_ocorrencia_inexistente():
+    """Garante que descartar uma ocorrência já ligada a chamado levanta RevisaoNaoPermitida e que revisar uma ocorrência inexistente devolve None."""
     store = await _store_com_um_dia()
     oc = (await store.listar_ocorrencias())[0]
     await store.vincular_chamado(oc.id, "CH-0001", "SIM-1746-000001")
