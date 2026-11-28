@@ -48,4 +48,4 @@ a trava mudou. Sem chave do modelo, as regras fazem o mesmo e dizem isso na tela
 "A Prefeitura já paga por cada buraco tapado. O Olho na Pista diz **qual tapar primeiro** e **se o conserto
 durou**, com a frota que já está na rua."
 
-[PREENCHER: nomes do time]
+Time **Gente Boa**: André Gonçalves, Daniel Barbosa, Gabriel Ladeira e João Lavall.

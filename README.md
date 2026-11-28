@@ -2,8 +2,8 @@
 
 > Builders Day Rio · 28/11/2026. **README em construção**: os campos marcados com _(a preencher)_ ainda faltam.
 
-- **Nome do time:** _(a preencher)_
-- **Integrantes:** _(a preencher)_
+- **Nome do time:** Gente Boa
+- **Integrantes:** André Gonçalves, Daniel Barbosa, Gabriel Ladeira e João Lavall
 - **Trilha:** _(a preencher)_
 
 ## Problema
