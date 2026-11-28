@@ -67,6 +67,7 @@ Nome provisório. Usuário principal: **a Prefeitura do Rio** (Secretaria Munici
 - [[Diferença para o ChatGPT]]
 - [[Decisão - 1746 ou Conservação direto]]
 - [[Ideia descartada - Comlurb]]
+- [[Sistemas da Prefeitura (stack)]]
 
 ## Notas anteriores do time
 - [[Análise do problema (notas)]]
