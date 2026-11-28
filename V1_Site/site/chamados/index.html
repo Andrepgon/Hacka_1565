@@ -3,221 +3,299 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#f4f6f8">
 <title>Olho na Pista · Chamados</title>
-<!-- Tela Chamados ligada ao backend (/api/pos-dado/*). Visual do desenho design/claude-design/gestao.html.
-     Dados: ocorrências do pré-dado + decisões do agente de julgamento + chamados 1746 SIMULADOS.
-     Mesma origem por padrão (a Vercel reescreve /api/pos-dado/* para o Railway); ?api=URL troca o backend. -->
+<!-- Tela Chamados ligada ao backend (/api/pos-dado/*). Dados: ocorrências do pré-dado, decisões do agente de
+     julgamento e chamados 1746 SIMULADOS. Mesma origem por padrão (a Vercel reescreve /api/pos-dado/* para o
+     Railway); ?api=URL troca o backend. Filtro, órgão e chamado aberto ficam no #hash (link compartilhável). -->
 <style>
+:root{
+  --ink:#1b2430;--mut:#566474;--paper:#f4f6f8;--sheet:#fff;--rule:#e3e8ee;--rule2:#d5dce4;
+  --brand:#004a80;--brand-bg:#e8f1fa;--att-bg:#fff4d6;--att-bd:#e9a820;--att-ink:#4a3600;
+  --ok:#0f6b36;--bad:#b42318;--r:8px;--ease:cubic-bezier(.23,1,.32,1);
+}
 *{box-sizing:border-box}
-html{background:#f4f6f8}
-body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI Variable Text','Segoe UI',system-ui,Roboto,sans-serif;color:#1b2430;font-size:14px}
-main{max-width:1280px;margin:0 auto;padding:24px 28px 40px}
-h1{margin:0;font-size:28px;line-height:1.15;font-weight:650;letter-spacing:-.02em}
-h2{margin:0;font-size:17px;font-weight:650;letter-spacing:-.01em}
-.sub{margin:4px 0 0;font-size:15px;color:#5c6b7a}
-.card{background:#fff;border:1px solid #e3e8ee;border-radius:14px;box-shadow:0 1px 2px rgba(16,40,70,.05);padding:18px 20px}
-.mono{font-family:ui-monospace,'Cascadia Mono',Consolas,monospace}
-.muted{color:#5c6b7a}
-.topo{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 20px;margin-bottom:16px}
-.topo>div:first-child{flex:1 1 320px}
-.selo{display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:8px;background:#fff4d6;border:1px solid #e9a820;color:#4a3600;font-size:12px;font-weight:700;letter-spacing:.04em}
-button{font:inherit;cursor:pointer}
-button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #004a80;outline-offset:2px}
+html{background:var(--paper);-webkit-text-size-adjust:100%}
+body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI Variable Text','Segoe UI',system-ui,Roboto,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent}
+.mono,code{font-family:ui-monospace,'Cascadia Mono',Consolas,monospace;font-size:.92em}
+.mut{color:var(--mut)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:12px;top:-60px;z-index:5;background:var(--brand);color:#fff;padding:10px 14px;border-radius:var(--r)}
+.skip:focus{top:12px}
+h1,h2,h3{margin:0;text-wrap:balance}
+h1{font-size:28px;line-height:1.15;font-weight:650;letter-spacing:-.02em}
+h2{font-size:17px;font-weight:650;letter-spacing:-.01em;scroll-margin-top:16px}
+h3{font-size:16px;font-weight:650}
+a{color:var(--brand)}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
 button:disabled{opacity:.55;cursor:wait}
-.btn{height:44px;padding:0 16px;border-radius:10px;border:1px solid #d5dce4;background:#fff;color:#1b2430;font-weight:600}
-.btn.pri{background:#004a80;border-color:#004a80;color:#fff}
-.btn.ok{background:#0f6b36;border-color:#0f6b36;color:#fff}
-.btn.bad{border-color:#b42318;color:#b42318}
-.aviso{margin:0 0 14px;padding:10px 14px;border-radius:8px;font-size:13px}
-.aviso.info{background:#e8f1fa;color:#003a66}
-.aviso.warn{background:#fff4d6;color:#4a3600;border:1px solid #e9a820}
-.aviso.erro{background:#fdecea;color:#7a1710;border:1px solid #b42318}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(124px,1fr));gap:12px}
-.kpi{padding:14px 16px}.kpi small{display:block;font-size:12.5px;color:#5c6b7a}.kpi b{display:block;font-size:26px;font-weight:650;margin-top:2px}
-.filtros{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.chip{height:44px;padding:0 14px;border-radius:22px;border:1px solid #d5dce4;background:#fff;color:#1b2430;font-weight:600}
-.chip[aria-pressed=true]{background:#004a80;border-color:#004a80;color:#fff}
-.chip.espera{border-color:#e9a820;background:#fff4d6;color:#4a3600}
-.chip.espera[aria-pressed=true]{background:#4a3600;color:#fff}
-select{height:44px;padding:0 12px;border-radius:10px;border:1px solid #d5dce4;background:#fff;font:inherit;font-weight:600}
-.grade{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
-.col{flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:16px}
-.lado{flex:1 1 320px;min-width:0}
-.fila{border-color:#e9a820;padding-bottom:6px}
-.item{display:flex;flex-wrap:wrap;gap:14px 16px;padding:14px 0;border-top:1px solid #edf0f4}
-.item .a{flex:1 1 210px;min-width:0}.item .b{flex:2 1 260px;min-width:0}.item .c{flex:0 1 208px;display:flex;flex-direction:column;gap:6px}
-.item input{height:44px;padding:0 12px;border:1px solid #d5dce4;border-radius:10px;font:inherit;font-size:13.5px;min-width:0;width:100%}
-.org{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600}
+@media (hover:hover) and (pointer:fine){
+  .btn:hover{background:#eef2f6}.btn.pri:hover{background:#003a66}.btn.ok:hover{background:#0b5a2d}.btn.bad:hover{background:#fdecea}
+  .aba:hover{background:#e9eef3}tbody tr:hover{background:#eef3f8}
+}
+.btn{min-height:44px;padding:0 16px;border-radius:var(--r);border:1px solid var(--rule2);background:var(--sheet);font-weight:600;
+  transition:background-color 120ms var(--ease),transform 160ms var(--ease)}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.bad{border-color:var(--bad);color:var(--bad)}
+.btn.sm{min-height:40px;font-size:13px;padding:0 12px}
+
+/* ---------- estrutura ---------- */
+.pagina{max-width:1320px;margin:0 auto;padding:24px 28px 56px}
+.topo{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 24px;padding-bottom:16px;border-bottom:1px solid var(--rule2)}
+.topo .tit{flex:1 1 320px;min-width:0}
+.topo p{margin:4px 0 0;color:var(--mut)}
+.selo{display:inline-block;margin-left:8px;vertical-align:middle;padding:2px 8px;border:1px solid var(--att-bd);border-radius:6px;background:var(--att-bg);color:var(--att-ink);font-weight:700;font-size:12px;line-height:1.4}
+.acoes{display:flex;gap:8px;flex-wrap:wrap}
+.aviso{margin:12px 0 0;padding:10px 14px;border-radius:var(--r);font-size:13px}
+.aviso.info{background:var(--brand-bg);color:#003a66}
+.aviso.warn{background:var(--att-bg);color:var(--att-ink);border:1px solid var(--att-bd)}
+.aviso.erro{background:#fdecea;color:#7a1710;border:1px solid var(--bad)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:32px;align-items:start;margin-top:20px}
+.col{min-width:0;display:flex;flex-direction:column;gap:28px}
+.lado{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;overscroll-behavior:contain;background:var(--sheet);border:1px solid var(--rule);border-radius:12px;padding:20px}
+@media(max-width:1020px){.layout{grid-template-columns:minmax(0,1fr)}.lado{position:static;max-height:none}}
+@media(max-width:600px){.pagina{padding:16px 14px 40px}h1{font-size:24px}}
+
+/* ---------- ajuda e teste ---------- */
+details.ajuda{margin-top:12px}
+details.ajuda summary,.det summary{cursor:pointer;font-weight:600;color:var(--brand);min-height:32px;display:flex;align-items:center}
+details.ajuda ol{margin:6px 0 0;padding-left:20px;max-width:72ch;color:#33414f}
+.teste{margin-top:16px;display:flex;flex-direction:column;gap:8px}
+.teste form{display:flex;flex-wrap:wrap;gap:8px}
+.teste input{flex:1 1 300px;min-width:0;min-height:44px;padding:0 12px;border:1px solid var(--rule2);border-radius:var(--r);background:var(--sheet)}
+.teste .linha{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.est{font-weight:600;font-size:13px}
+.est.ok{color:var(--ok)}.est.ruim{color:var(--bad)}
+
+/* ---------- abas de filtro ---------- */
+.filtros{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.aba{min-height:44px;padding:0 14px;border:0;border-radius:var(--r);background:transparent;font-weight:600;color:var(--mut);
+  transition:background-color 120ms var(--ease),color 120ms var(--ease)}
+.aba .n{font-variant-numeric:tabular-nums;margin-left:6px;font-weight:700}
+.aba[aria-pressed=true]{background:var(--brand);color:#fff}
+.aba.espera:not([aria-pressed=true]){color:var(--att-ink);background:var(--att-bg)}
+.filtros label{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--mut)}
+select{min-height:44px;padding:0 10px;border:1px solid var(--rule2);border-radius:var(--r);background-color:var(--sheet);color:var(--ink);font-weight:600}
+.resumo{margin:8px 0 0;color:var(--mut);font-size:13px}
+
+/* ---------- fila do operador: o elemento de destaque ---------- */
+.fila{background:var(--sheet);border:1px solid var(--rule);border-left:4px solid var(--att-bd);border-radius:12px;padding:20px 24px 8px}
+.fila .cab{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.fila .cab .n{font-weight:700;color:var(--att-ink);background:var(--att-bg);padding:1px 10px;border-radius:99px;font-variant-numeric:tabular-nums}
+.fila .exp{margin:4px 0 8px;color:var(--mut);max-width:70ch}
+.fila ol{list-style:none;margin:0;padding:0}
+.item{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(190px,220px);gap:16px 24px;padding:18px 0;border-top:1px solid var(--rule)}
+@media(max-width:900px){.item{grid-template-columns:minmax(0,1fr)}}
+.org{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px}
+.org .id{margin-left:auto;font-weight:400;color:var(--mut)}
 .dot{flex:none;width:10px;height:10px;border-radius:50%}
-.motivo{margin-top:6px;padding:9px 11px;border-radius:8px;background:#f4f6f8;font-size:13px;line-height:1.45}
-.trava{margin-top:6px;font-size:12.5px;color:#7a4f00}
-.faixa{position:relative;margin-top:5px;height:26px}
+.item h3{margin-top:2px}
+.item p{margin:2px 0 0}
+.faixa{position:relative;margin-top:10px;height:28px}
 .faixa .bar{display:flex;height:8px;border-radius:4px;overflow:hidden}
-.faixa .pino{position:absolute;top:-4px;width:3px;height:16px;border-radius:2px;background:#1b2430}
-.faixa .rot{position:absolute;top:11px;transform:translateX(-50%);font-size:11px;color:#5c6b7a}
-.tabela{overflow-x:auto}
-.lin{display:grid;grid-template-columns:84px minmax(0,1.15fr) minmax(0,1.5fr) 116px 108px 78px 112px;gap:0 10px;align-items:center;padding:8px 20px;min-height:52px;border-bottom:1px solid #edf0f4;min-width:740px;width:100%;background:#fff;border-left:0;border-right:0;border-top:0;text-align:left;font:inherit;color:inherit;cursor:pointer}
-.lin.cab{font-size:12px;font-weight:700;color:#5c6b7a;cursor:default;min-height:36px;background:#f4f6f8}
-.lin[aria-pressed=true]{background:#e8f1fa}
-.pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px}
-.vazio{padding:18px 0;color:#5c6b7a}
-ol.tempo{list-style:none;margin:10px 0 0;padding:0 0 0 14px;border-left:2px solid #d5dce4}
+.faixa .pino{position:absolute;top:-4px;width:3px;height:16px;border-radius:2px;background:var(--ink)}
+.faixa .rot{position:absolute;top:12px;transform:translateX(-50%);font-size:11px;color:var(--mut)}
+.evid{display:flex;flex-wrap:wrap;gap:6px 24px;margin:0}
+.evid div{min-width:0}.evid dt{font-size:12px;color:var(--mut)}.evid dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+.motivo{margin-top:10px!important;padding:10px 12px;border-radius:var(--r);background:var(--paper);line-height:1.5}
+.trava{margin-top:8px!important;color:#7a4f00;font-size:13px}
+.decisor{margin-top:8px!important;font-size:12px;color:var(--mut)}
+.q-c{display:flex;flex-direction:column;gap:8px}
+.q-c input{min-height:44px;padding:0 12px;border:1px solid var(--rule2);border-radius:var(--r);min-width:0;width:100%}
+.conf{padding:10px 12px;border:1px solid var(--bad);border-radius:var(--r);font-size:13px;display:flex;flex-direction:column;gap:8px}
+.conf[hidden]{display:none}
+.vazio{padding:16px 0;color:var(--mut);max-width:60ch}
+
+/* ---------- tabela de chamados ---------- */
+.sec-cab{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-bottom:6px}
+.sec-cab p{margin:0;font-size:13px;color:var(--mut)}
+.tab-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{padding:8px 12px;border-bottom:1px solid var(--rule2);font-size:12px;font-weight:600;color:var(--mut);text-align:left;white-space:nowrap}
+td{padding:6px 12px;border-bottom:1px solid var(--rule);vertical-align:middle}
+th.num,td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+tbody tr{cursor:pointer;transition:background-color 120ms var(--ease)}
+tbody tr.sel{background:var(--brand-bg)}
+.idbtn{min-height:44px;min-width:44px;padding:0 4px;white-space:nowrap;border:0;background:none;text-align:left;color:var(--brand);text-decoration:underline;text-underline-offset:3px}
+.st{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+.st::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.st-aberto{color:#0b4f8a}.st-reaberto{color:var(--bad)}.st-reparado{color:#7a4f00}.st-fechado{color:var(--ok)}
+td small{display:block;color:var(--mut);font-size:12px}
+@media(max-width:760px){
+  thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  tr{display:block;padding:8px 0;border-bottom:1px solid var(--rule)}
+  td{display:flex;gap:12px;justify-content:space-between;border:0;padding:3px 4px;text-align:right}
+  td::before{content:attr(data-l);color:var(--mut);font-size:12px;text-align:left;flex:none}
+  td.num{text-align:right}
+}
+
+/* ---------- decisões ---------- */
+.dec{padding:12px 0;border-top:1px solid var(--rule)}
+.dec b{font-weight:650}
+.dec p{margin:2px 0 0}
+
+/* ---------- detalhe ---------- */
+.lado h2{margin-bottom:2px}
+.lado .sub{color:var(--mut);margin:0 0 4px}
+.lado dl{margin:12px 0 0;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13px}
+.lado dt{color:var(--mut)}.lado dd{margin:0;min-width:0;overflow-wrap:anywhere}
+ol.tempo{list-style:none;margin:10px 0 0;padding:0 0 0 14px;border-left:2px solid var(--rule2)}
 ol.tempo li{position:relative;margin:0 0 12px;padding-left:12px;font-size:13px}
-ol.tempo li::before{content:"";position:absolute;left:-21px;top:5px;width:10px;height:10px;border-radius:50%;background:#004a80}
-details{margin-top:12px}summary{cursor:pointer;font-size:13px;font-weight:600;color:#004a80}
-pre{white-space:pre-wrap;font-size:12.5px;background:#f4f6f8;border-radius:8px;padding:10px}
-.dec{padding:10px 0;border-top:1px solid #edf0f4;font-size:13px}
+ol.tempo li::before{content:"";position:absolute;left:-21px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--brand)}
+.det{margin-top:12px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(--paper);border-radius:var(--r);padding:10px;margin:6px 0 0}
+.troca{animation:entra 160ms var(--ease)}
+@keyframes entra{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation-duration:.01ms!important}}
 </style>
 </head>
 <body>
-<main>
+<a class="skip" href="#fila-sec">Ir para a fila de confirmação</a>
+<div class="pagina">
   <header class="topo">
-    <div>
-      <h1>Chamados</h1>
-      <p class="sub">O que foi encontrado e de quem é?</p>
+    <div class="tit">
+      <h1>Chamados<span class="selo" translate="no">SIMULADO</span></h1>
+      <p>O que foi encontrado, de quem é e o que o agente decidiu. Nada aqui é enviado ao 1746 real.</p>
     </div>
-    <span class="selo">SIMULADO</span>
-    <div style="display:flex;gap:10px;flex-wrap:wrap">
-      <button id="btnDia" class="btn pri" type="button">▶ Rodar um dia de ônibus</button>
-      <button id="btnReset" class="btn" type="button" title="Apaga tudo e volta ao gabarito inicial">Reiniciar demo</button>
+    <div class="acoes">
+      <button id="btnDia" class="btn pri" type="button">Simular um dia de ônibus</button>
+      <button id="btnReset" class="btn" type="button">Reiniciar demonstração</button>
     </div>
   </header>
 
   <p id="msg" class="aviso info" role="status" aria-live="polite" hidden></p>
   <p id="avisoLLM" class="aviso warn" hidden></p>
 
-  <section class="card" aria-label="Testar o agente" style="margin-bottom:16px;border-color:#004a80">
-    <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px">
-      <h2>Testar o agente</h2><span id="chatEstado" class="pill" style="background:#e6f0fb;color:#0b4f8a">não testado</span>
-    </div>
-    <p class="muted" style="margin:4px 0 10px;font-size:13px">Manda uma mensagem ao mesmo modelo que julga as ocorrências. Serve para conferir se a chave da API está funcionando no backend.</p>
-    <form id="chatForm" style="display:flex;flex-wrap:wrap;gap:8px">
-      <input id="chatMsg" type="text" maxlength="300" required autocomplete="off" aria-label="Mensagem para o agente" placeholder="Ex.: você está funcionando? Qual órgão cuida de buraco?" style="flex:1 1 320px;height:44px;padding:0 12px;border:1px solid #d5dce4;border-radius:10px;font:inherit;min-width:0">
-      <button id="chatEnviar" class="btn pri" type="submit">Enviar</button>
+  <details class="ajuda">
+    <summary>Como o agente decide</summary>
+    <ol>
+      <li>Os ônibus passam e o agente de percepção grava uma ocorrência por problema, com um score.</li>
+      <li>O agente de julgamento consulta evidência, chamados próximos, órgão, prazo e viagens de ônibus no trecho. Ele propõe abrir chamado, anexar a um existente, pedir sua confirmação ou descartar, e o código trava o que foge da regra.</li>
+      <li>Você confirma ou descarta o que chegou à fila. A equipe registra o reparo.</li>
+      <li>No dia seguinte, sem sinal dos ônibus o chamado fecha. Se o sinal volta, ele reabre.</li>
+    </ol>
+  </details>
+
+  <section class="teste" aria-labelledby="t-teste">
+    <div class="linha"><h2 id="t-teste" style="font-size:15px">Testar o agente</h2><span id="chatEstado" class="est mut" role="status">Não testado</span></div>
+    <form id="chatForm">
+      <input id="chatMsg" name="mensagem" type="text" maxlength="300" required autocomplete="off" spellcheck="false" aria-label="Mensagem para o agente" placeholder="Ex.: qual órgão cuida de buraco?…">
+      <button id="chatEnviar" class="btn" type="submit">Enviar mensagem</button>
     </form>
-    <div id="chatSaida" role="status" aria-live="polite" style="margin-top:10px;font-size:13.5px;line-height:1.5"></div>
+    <div id="chatSaida" aria-live="polite"></div>
   </section>
 
-  <div class="grade">
-    <div class="col">
-      <section class="card" aria-label="Como funciona esta tela">
-        <strong>Como funciona esta tela</strong>
-        <ol style="margin:8px 0 0;padding-left:20px;font-size:13.5px;line-height:1.55;color:#33414f">
-          <li><b>Agente de percepção</b> (pré-dado): os ônibus passam, ele junta câmera e acelerômetro e grava uma ocorrência por problema, com score.</li>
-          <li><b>Agente de julgamento</b> (pós-dado): para cada ocorrência, o modelo consulta evidência, chamado próximo, órgão, prazo e viagens de ônibus no trecho e decide: abrir chamado, anexar, mandar para você ou descartar. O código trava o que foge da regra.</li>
-          <li><b>Você</b> confirma ou descarta o que veio para a fila. A equipe dá baixa no reparo.</li>
-          <li><b>Verificação pelos ônibus</b>: no dia seguinte, sem sinal o chamado fecha sozinho; se o sinal volta, ele reabre.</li>
-        </ol>
+  <div class="layout">
+    <main class="col" id="principal">
+      <div>
+        <div class="filtros" role="group" aria-label="Filtrar chamados" id="filtros"></div>
+        <p class="resumo" id="resumo"></p>
+      </div>
+
+      <section class="fila" id="fila-sec" aria-labelledby="t-fila" tabindex="-1">
+        <div class="cab"><h2 id="t-fila">Esperam a sua confirmação</h2><span id="filaN" class="n"></span></div>
+        <p class="exp">Ocorrências com score entre 0,45 e 0,75. Se você confirmar, o chamado é aberto. Se descartar, ela só volta se a evidência crescer.</p>
+        <ol id="fila"></ol>
       </section>
 
-      <section class="kpis" aria-label="Indicadores" id="kpis"></section>
-
-      <div class="filtros" role="group" aria-label="Filtros" id="filtros"></div>
-
-      <section class="card fila" aria-label="Esperam a sua confirmação" id="secFila">
-        <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px">
-          <h2>Esperam a sua confirmação</h2><span id="filaN" class="pill" style="background:#fff4d6;color:#4a3600"></span>
+      <section aria-labelledby="t-tab">
+        <div class="sec-cab"><h2 id="t-tab">Chamados do 1746</h2><p id="ordem"></p></div>
+        <div class="tab-wrap">
+          <table>
+            <caption class="sr">Chamados do 1746 simulado. Escolha um chamado para ver o detalhe.</caption>
+            <thead><tr><th scope="col">Chamado</th><th scope="col">Problema</th><th scope="col">Onde</th><th scope="col">Órgão</th><th scope="col">Prazo</th><th scope="col" class="num">Viagens por dia</th><th scope="col">Situação</th></tr></thead>
+            <tbody id="linhas"></tbody>
+          </table>
         </div>
-        <p class="muted" style="margin:4px 0 10px;font-size:13px">O agente manda para cá o que tem evidência intermediária (score de 0,45 a 0,75). Você confirma, e o chamado é aberto, ou descarta.</p>
-        <ol id="fila" style="list-style:none;margin:0;padding:0"></ol>
+        <p id="tabVazia" class="vazio" hidden></p>
       </section>
 
-      <section class="card" aria-label="Chamados do 1746 simulado" style="padding:18px 0 6px">
-        <div style="padding:0 20px 8px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline">
-          <h2>Chamados do 1746</h2><span class="selo" style="height:22px;font-size:11px">SIMULADO</span>
-          <span id="ordem" class="muted" style="font-size:12.5px"></span>
-        </div>
-        <div class="tabela" role="table" aria-label="Chamados">
-          <div class="lin cab" role="row"><span>Chamado</span><span>Problema</span><span>Onde</span><span>Órgão</span><span>Prazo</span><span style="text-align:right">Viagens/dia</span><span>Situação</span></div>
-          <div id="linhas"></div>
-        </div>
-      </section>
-
-      <section class="card" aria-label="O que o agente decidiu">
-        <h2 style="margin-bottom:4px">O que o agente decidiu</h2>
-        <p class="muted" style="margin:0 0 6px;font-size:13px">Trilha de auditoria: cada decisão, quem decidiu, que ferramentas usou e se o código travou algo.</p>
+      <section aria-labelledby="t-dec">
+        <h2 id="t-dec">O que o agente decidiu</h2>
+        <p class="mut" style="margin:2px 0 6px;font-size:13px;max-width:70ch">Trilha de auditoria: cada decisão mostra quem decidiu, quais ferramentas usou e se o código travou algo.</p>
         <div id="decisoes"></div>
       </section>
-    </div>
+    </main>
 
-    <aside class="card lado" aria-label="Chamado em detalhe" id="detalhe">
-      <h2>Chamado em detalhe</h2>
-      <p class="muted">Escolha um chamado na tabela.</p>
+    <aside class="lado" id="detalhe" aria-label="Chamado em detalhe">
+      <h2>Detalhe do chamado</h2>
+      <p class="mut">Escolha um chamado na tabela para ver a linha do tempo, o texto enviado ao órgão e registrar o reparo.</p>
     </aside>
   </div>
-</main>
+</div>
 
 <script>
 (function () {
   "use strict";
-  var API = (new URLSearchParams(location.search).get("api") || "").replace(/\/$/, "");
+  var Q = new URLSearchParams(location.search), API = (Q.get("api") || "").replace(/\/$/, "");
   var POS = API + "/api/pos-dado", PRE = API + "/api/pre-dado";
   var COR = {"SECONSERVA":"#d95926","RIO-AGUAS":"#3987e5","COMLURB":"#199e70","CET-RIO":"#d55181","LIGHT":"#c98500"};
-  var SIT = {
-    aberto:{t:"Aberto",bg:"#e6f0fb",fg:"#0b4f8a"}, reaberto:{t:"Reaberto",bg:"#fdecea",fg:"#7a1710"},
-    reparado:{t:"Reparado",bg:"#fdf1d6",fg:"#7a4f00"}, fechado:{t:"Fechado",bg:"#e3f4ea",fg:"#0f6b36"}
-  };
-  var S = {painel:null, fila:[], chamados:[], decisoes:[], ocorr:{}, filtro:"tudo", orgao:"", sel:null, ocupado:false};
+  var SIT = {aberto:"Aberto", reaberto:"Reaberto", reparado:"Reparado", fechado:"Fechado"};
+  var ACAO = {abrir_chamado:"Abriu um chamado", anexar:"Anexou a um chamado existente", revisao_humana:"Pediu confirmação do operador", descartar:"Descartou"};
+  var FD = new Intl.DateTimeFormat("pt-BR",{day:"2-digit",month:"2-digit"});
+  var FDH = new Intl.DateTimeFormat("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+  var RT = new Intl.RelativeTimeFormat("pt-BR",{numeric:"auto"});
+  var REDUZ = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var S = {painel:null, fila:[], chamados:[], decisoes:[], ocorr:{}, filtro:"tudo", orgao:"", sel:null, ocupado:false, ordem:""};
 
   function $(id){return document.getElementById(id);}
   function esc(v){return String(v == null ? "" : v).replace(/[&<>"']/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
   function n(v,d){return Number(v).toLocaleString("pt-BR",{minimumFractionDigits:d||0,maximumFractionDigits:d||0});}
-  function cor(o){return COR[o] || "#5c6b7a";}
-  function dia(iso){if(!iso)return "–";var p=iso.slice(0,10).split("-");return p[2]+"/"+p[1];}
+  function cor(o){return COR[o] || "#566474";}
+  function dia(iso){return iso ? FD.format(new Date(iso.slice(0,10)+"T12:00:00")) : "–";}
   function prazoTxt(iso){
     if(!iso) return "";
-    var d=Math.round((new Date(iso+"T00:00:00")-new Date(new Date().toDateString()))/864e5);
-    return d<0?"venceu há "+(-d)+" d":d===0?"vence hoje":d===1?"vence amanhã":"em "+d+" dias";
+    var d = Math.round((new Date(iso+"T12:00:00") - new Date(new Date().toDateString()+" 12:00:00"))/864e5);
+    return (d < 0 ? "venceu " : "vence ") + RT.format(d,"day");
   }
   function onde(o){return [o.logradouro,o.bairro].filter(Boolean).join(", ") || (o.lat.toFixed(5)+", "+o.lon.toFixed(5));}
-  function viagens(v,l){return v?n(v)+" viagens de ônibus por dia útil"+(l&&l.length?" · "+l.length+" linhas":""):"";}
-
-  function msg(texto, tipo){
-    var el=$("msg"); el.className="aviso "+(tipo||"info"); el.textContent=texto; el.hidden=!texto;
-  }
+  function msg(texto, tipo){var el=$("msg"); el.className="aviso "+(tipo||"info"); el.textContent=texto; el.hidden=!texto;}
   function get(url){return fetch(url,{headers:{Accept:"application/json"}}).then(function(r){
-    if(!r.ok) throw new Error(url.replace(API,"")+" respondeu "+r.status);
-    return r.json();});}
+    if(!r.ok) throw new Error(url.replace(API,"")+" respondeu "+r.status); return r.json();});}
   function post(url,body){return fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body||{})}).then(function(r){
     return r.json().catch(function(){return {};}).then(function(j){
       if(!r.ok) throw new Error(j.detail || (url.replace(API,"")+" respondeu "+r.status)); return j;});});}
 
-  // ---------- load ----------
+  // ---------- estado na URL (#f=aberto&o=SECONSERVA&c=CH-0002) ----------
+  function lerHash(){
+    var h = new URLSearchParams(location.hash.slice(1));
+    S.filtro = h.get("f") || "tudo"; S.orgao = h.get("o") || ""; S.sel = h.get("c") || null;
+  }
+  function gravarHash(){
+    var h = new URLSearchParams();
+    if(S.filtro !== "tudo") h.set("f",S.filtro);
+    if(S.orgao) h.set("o",S.orgao);
+    if(S.sel) h.set("c",S.sel);
+    var s = h.toString(); history.replaceState(null,"",s ? "#"+s : location.pathname+location.search);
+  }
+
+  // ---------- carga ----------
   function carregar(){
     return Promise.all([
       get(POS+"/painel"), get(POS+"/fila"), get(POS+"/chamados"), get(POS+"/decisoes"),
       get(PRE+"/ocorrencias").catch(function(){return {ocorrencias:[]};})
     ]).then(function(r){
-      S.painel=r[0]; S.fila=r[1].itens||[]; S.chamados=r[2].chamados||[]; S.decisoes=r[3].decisoes||[];
-      S.ordem=r[2].ordem||"";
+      S.painel=r[0]; S.fila=r[1].itens||[]; S.chamados=r[2].chamados||[]; S.decisoes=r[3].decisoes||[]; S.ordem=r[2].ordem||"";
       var lista=r[4].ocorrencias||r[4].itens||(Array.isArray(r[4])?r[4]:[]); S.ocorr={};
       lista.forEach(function(o){S.ocorr[o.id]=o;});
       S.fila.forEach(function(i){ if(i.ocorrencia) S.ocorr[i.ocorrencia.id]=i.ocorrencia; });
-      msg("");
-      desenhar();
+      msg(""); desenhar();
     }).catch(function(e){
-      msg("Não consegui falar com o backend ("+e.message+"). Nada aqui é inventado: sem backend, a tela fica vazia.","erro");
+      msg("Não foi possível carregar os dados ("+e.message+"). Confira se o backend está no ar e recarregue a página. Sem backend, a tela fica vazia de propósito.","erro");
     });
   }
 
-  // ---------- render ----------
-  function aviso_llm(){
-    var el=$("avisoLLM"), ds=S.decisoes;
-    var porRegra=ds.filter(function(d){return /^regras-v1/.test(d.decisor);}).length;
-    if(!ds.length){el.hidden=true;return;}
-    if(porRegra){
-      el.hidden=false;
-      el.textContent=porRegra+" de "+ds.length+" decisões foram tomadas por regras fixas (regras-v1), não pelo modelo de linguagem. "+
-        "O backend só usa o modelo quando tem OPENAI_API_KEY e LLM_FAKE desligado.";
-    } else {el.hidden=true;}
-  }
-  function kpis(){
-    var p=S.painel||{}, st=p.chamados_por_status||{};
-    var prazo=p.no_prazo_proporcao==null?"–":Math.round(p.no_prazo_proporcao*100)+"%";
-    var itens=[["Na fila do operador",p.fila_operador||0],["Chamados abertos",(st.aberto||0)+(st.reaberto||0)],
-      ["Reabertos pelos ônibus",p.reaberturas||0],["Fechados pelos ônibus",st.fechado||0],
-      ["No prazo (meta Seconserva 90%)",prazo],["Travas do código",p.travas_acionadas||0]];
-    $("kpis").innerHTML=itens.map(function(i){return '<div class="card kpi"><small>'+esc(i[0])+'</small><b>'+esc(i[1])+'</b></div>';}).join("");
+  // ---------- desenho ----------
+  function avisoLLM(){
+    var el=$("avisoLLM"), ds=S.decisoes, porRegra=ds.filter(function(d){return /^regras-v1/.test(d.decisor);}).length;
+    if(!porRegra){el.hidden=true;return;}
+    el.hidden=false;
+    el.textContent=porRegra+" de "+ds.length+" decisões saíram de regras fixas (regras-v1), não do modelo de linguagem. Para usar o modelo, configure OPENAI_API_KEY no backend e desligue LLM_FAKE.";
   }
   function filtros(){
     var c=S.chamados, cnt=function(s){return c.filter(function(x){return x.status===s;}).length;};
@@ -225,33 +303,41 @@ pre{white-space:pre-wrap;font-size:12.5px;background:#f4f6f8;border-radius:8px;p
       ["reaberto","Reabertos",cnt("reaberto")],["reparado","Reparados",cnt("reparado")],["fechado","Fechados",cnt("fechado")]];
     var orgs={}; c.forEach(function(x){orgs[x.orgao]=1;});
     $("filtros").innerHTML=def.map(function(d){
-      return '<button type="button" class="chip'+(d[0]==="fila"?" espera":"")+'" data-f="'+d[0]+'" aria-pressed="'+(S.filtro===d[0])+'">'+esc(d[1])+" · "+d[2]+"</button>";
-    }).join("")+'<span style="flex:1"></span><label class="muted" style="font-size:13px">Órgão <select id="selOrg"><option value="">todos</option>'+
+      return '<button type="button" class="aba'+(d[0]==="fila"?" espera":"")+'" data-f="'+d[0]+'" aria-pressed="'+(S.filtro===d[0])+'">'+esc(d[1])+'<span class="n">'+d[2]+"</span></button>";
+    }).join("")+'<label>Órgão <select id="selOrg"><option value="">Todos</option>'+
       Object.keys(orgs).sort().map(function(o){return '<option'+(S.orgao===o?" selected":"")+'>'+esc(o)+'</option>';}).join("")+"</select></label>";
+    var p=S.painel||{}, prazo=p.no_prazo_proporcao==null?null:Math.round(p.no_prazo_proporcao*100);
+    $("resumo").textContent=(prazo==null?"Ainda não há chamados com prazo.":"Dentro do prazo: "+prazo+"% (meta da Seconserva: 90%).")+
+      " O código travou "+(p.travas_acionadas||0)+(p.travas_acionadas===1?" decisão":" decisões")+" do agente."+
+      (p.reaberturas?" Os ônibus reabriram "+p.reaberturas+(p.reaberturas===1?" chamado.":" chamados."):"");
   }
   function faixaHtml(score){
     var pos=Math.max(0,Math.min(100,score*100));
-    return '<div class="faixa"><div class="bar"><span style="width:45%;background:#e3e9ef"></span><span style="width:30%;background:#f6d98a"></span><span style="width:25%;background:#a9dcc0"></span></div>'+
+    return '<div class="faixa" role="img" aria-label="Score '+n(score,2)+' numa escala de 0 a 1; faixa de confirmação humana entre 0,45 e 0,75"><div class="bar"><span style="width:45%;background:#e3e9ef"></span><span style="width:30%;background:#f6d98a"></span><span style="width:25%;background:#a9dcc0"></span></div>'+
       '<span class="pino" style="left:'+pos+'%"></span><span class="rot" style="left:45%">0,45</span><span class="rot" style="left:75%">0,75</span></div>';
   }
+  function dd(t,v){return '<div><dt>'+esc(t)+'</dt><dd>'+v+'</dd></div>';}
   function fila(){
     $("filaN").textContent=S.fila.length;
-    $("secFila").hidden=!(S.filtro==="tudo"||S.filtro==="fila");
-    $("fila").innerHTML=S.fila.length?S.fila.filter(function(i){return !S.orgao||(i.ocorrencia&&i.ocorrencia.orgao_sugerido===S.orgao);}).map(function(it){
-      var d=it.decisao,o=it.ocorrencia||{},im=it.impacto||{};
-      return '<li class="item"><div class="a"><div class="org"><span class="dot" style="background:'+cor(o.orgao_sugerido)+'"></span><span>'+esc(o.orgao_sugerido)+
-        '</span><span class="mono muted" style="margin-left:auto;font-weight:400">'+esc(o.id)+'</span></div>'+
-        '<div style="font-size:16px;font-weight:650;margin-top:2px">'+esc(o.subtipo)+'</div><div class="muted" style="font-size:13px">'+esc(o.lat!=null?onde(o):"")+'</div>'+
-        '<div style="margin-top:10px;font-size:12.5px"><b>score '+n(d.score,2)+'</b> · faixa '+esc(d.faixa)+'</div>'+faixaHtml(d.score)+'</div>'+
-        '<div class="b"><div class="muted" style="font-size:12.5px">'+esc(o.passagens_com_sinal)+" de "+esc(o.passagens_total)+" passagens com sinal · "+esc(o.veiculos_distintos)+" ônibus diferentes"+
-        (im.viagens_dia_util?" · "+esc(viagens(im.viagens_dia_util,im.linhas)):"")+'</div>'+
-        '<div class="motivo"><b>Agente:</b> '+esc(d.motivo)+'</div>'+
-        (d.travas&&d.travas.length?'<div class="trava">Trava do código: '+esc(d.travas.join("; "))+'</div>':"")+
-        '<div class="muted" style="margin-top:6px;font-size:12px">Decidido por <span class="mono">'+esc(d.decisor)+'</span> · '+d.ferramentas.length+' ferramentas ('+esc(d.ferramentas.join(", "))+')</div></div>'+
-        '<div class="c"><input type="text" id="nota-'+esc(d.id)+'" placeholder="Nota (opcional)" aria-label="Nota (opcional)">'+
-        '<button type="button" class="btn ok" data-op="confirmar" data-id="'+esc(d.id)+'">Confirmar e abrir chamado</button>'+
-        '<button type="button" class="btn bad" data-op="rejeitar" data-id="'+esc(d.id)+'">Descartar</button></div></li>';
-    }).join(""):'<li class="vazio">Fila vazia. Rode um dia de ônibus.</li>';
+    var visivel=S.filtro==="tudo"||S.filtro==="fila"; $("fila-sec").hidden=!visivel;
+    var itens=S.fila.filter(function(i){return !S.orgao||(i.ocorrencia&&i.ocorrencia.orgao_sugerido===S.orgao);});
+    $("fila").innerHTML=itens.length?itens.map(function(it){
+      var d=it.decisao,o=it.ocorrencia||{},im=it.impacto||{}, id=esc(d.id);
+      return '<li class="item"><div><div class="org"><span class="dot" style="background:'+cor(o.orgao_sugerido)+'" aria-hidden="true"></span><span>'+esc(o.orgao_sugerido)+'</span><span class="id mono" translate="no">'+esc(o.id)+'</span></div>'+
+        '<h3>'+esc(o.subtipo)+'</h3><p class="mut">'+esc(o.lat!=null?onde(o):"")+'</p>'+
+        '<p style="margin-top:10px!important"><b>Score '+n(d.score,2)+'</b>, faixa '+esc(d.faixa)+'</p>'+faixaHtml(d.score)+'</div>'+
+        '<div><dl class="evid">'+dd("Passagens com sinal",esc(o.passagens_com_sinal)+" de "+esc(o.passagens_total))+dd("Ônibus diferentes",esc(o.veiculos_distintos))+
+          (im.viagens_dia_util?dd("Viagens por dia útil",n(im.viagens_dia_util))+dd("Linhas",esc((im.linhas||[]).length)):"")+'</dl>'+
+        '<p class="motivo"><b>Motivo do agente:</b> '+esc(d.motivo)+'</p>'+
+        (d.travas&&d.travas.length?'<p class="trava">Trava do código: '+esc(d.travas.join("; "))+'</p>':"")+
+        '<p class="decisor">Decidido por <code translate="no">'+esc(d.decisor)+'</code> com '+d.ferramentas.length+' ferramentas: '+esc(d.ferramentas.join(", "))+'.</p></div>'+
+        '<div class="q-c"><input type="text" id="nota-'+id+'" name="nota" autocomplete="off" aria-label="Nota do operador (opcional)" placeholder="Nota (opcional)…">'+
+        '<button type="button" class="btn ok" data-op="confirmar" data-id="'+id+'">Confirmar e abrir chamado</button>'+
+        '<button type="button" class="btn bad" data-pedir="'+id+'">Descartar ocorrência</button>'+
+        '<div class="conf" id="conf-'+id+'" hidden><span>Descartar esta ocorrência? Ela só volta se a evidência crescer.</span>'+
+          '<button type="button" class="btn bad sm" data-op="rejeitar" data-id="'+id+'">Sim, descartar</button>'+
+          '<button type="button" class="btn sm" data-cancelar="'+id+'">Manter na fila</button></div></div></li>';
+    }).join(""):'<li class="vazio">Nenhuma ocorrência espera por você. O agente manda para cá o que tem evidência intermediária; use “Simular um dia de ônibus” para gerar novas.</li>';
   }
   function visiveis(){
     return S.chamados.filter(function(c){
@@ -261,118 +347,126 @@ pre{white-space:pre-wrap;font-size:12.5px;background:#f4f6f8;border-radius:8px;p
     });
   }
   function tabela(){
-    $("ordem").textContent=S.ordem?"Ordem de trabalho: "+S.ordem:"";
-    var v=visiveis();
-    $("linhas").innerHTML=v.length?v.map(function(c){
-      var o=S.ocorr[c.ocorrencia_id]||{}, s=SIT[c.status]||SIT.aberto, ver=prazoTxt(c.prazo_em);
-      var sub=c.status==="reparado"?"aguarda os ônibus":c.status==="fechado"?"pelos ônibus":c.status==="reaberto"?c.reaberturas+"× reaberto":"";
-      return '<button type="button" class="lin" role="row" data-ch="'+esc(c.id)+'" aria-pressed="'+(S.sel===c.id)+'">'+
-        '<span class="mono" style="font-size:12.5px">'+esc(c.id)+'</span>'+
-        '<span><b style="display:block">'+esc(o.subtipo||c.servico)+'</b></span>'+
-        '<span><span style="display:block">'+esc(onde(c))+'</span></span>'+
-        '<span class="org"><span class="dot" style="background:'+cor(c.orgao)+'"></span>'+esc(c.orgao)+'</span>'+
-        '<span><span style="display:block">'+(c.prazo_em?dia(c.prazo_em):"–")+'</span><span class="muted" style="font-size:12px">'+esc(c.prazo_em?ver:c.prazo_texto||"")+'</span></span>'+
-        '<span style="text-align:right;font-weight:600">'+(c.viagens_dia_util?n(c.viagens_dia_util):"–")+'</span>'+
-        '<span><span class="pill" style="background:'+s.bg+';color:'+s.fg+'">'+s.t+'</span><span class="muted" style="display:block;font-size:11.5px">'+esc(sub)+'</span></span></button>';
-    }).join(""):'<div class="vazio" style="padding:18px 20px">Nenhum chamado neste filtro.</div>';
+    $("ordem").textContent=S.ordem?"Ordem de trabalho: "+S.ordem+".":"";
+    var v=visiveis(), vz=$("tabVazia");
+    $("linhas").innerHTML=v.map(function(c){
+      var o=S.ocorr[c.ocorrencia_id]||{}, sub=c.status==="reparado"?"aguarda os ônibus":c.status==="fechado"?"fechado pelos ônibus":c.status==="reaberto"?"reaberto "+c.reaberturas+"×":"";
+      return '<tr data-ch="'+esc(c.id)+'"'+(S.sel===c.id?' class="sel"':"")+'>'+
+        '<td data-l="Chamado"><button type="button" class="idbtn mono" translate="no" data-ch="'+esc(c.id)+'" aria-pressed="'+(S.sel===c.id)+'" aria-label="Abrir detalhe do chamado '+esc(c.id)+'">'+esc(c.id)+'</button></td>'+
+        '<td data-l="Problema"><b>'+esc(o.subtipo||c.servico)+'</b></td>'+
+        '<td data-l="Onde">'+esc(onde(c))+'</td>'+
+        '<td data-l="Órgão"><span class="org"><span class="dot" style="background:'+cor(c.orgao)+'" aria-hidden="true"></span>'+esc(c.orgao)+'</span></td>'+
+        '<td data-l="Prazo">'+(c.prazo_em?dia(c.prazo_em)+'<small>'+esc(prazoTxt(c.prazo_em))+'</small>':esc(c.prazo_texto||"–"))+'</td>'+
+        '<td class="num" data-l="Viagens por dia">'+(c.viagens_dia_util?n(c.viagens_dia_util):"–")+'</td>'+
+        '<td data-l="Situação"><span class="st st-'+esc(c.status)+'">'+esc(SIT[c.status]||c.status)+'</span>'+(sub?'<small>'+esc(sub)+'</small>':"")+'</td></tr>';
+    }).join("");
+    vz.hidden=!!v.length||S.filtro==="fila";
+    if(!vz.hidden) vz.textContent=S.chamados.length?"Nenhum chamado neste filtro. Escolha outro filtro ou outro órgão.":"Ainda não há chamados. Use “Simular um dia de ônibus” para os ônibus gerarem ocorrências.";
+  }
+  function decItem(d){
+    var o=S.ocorr[d.ocorrencia_id]||{};
+    return '<div class="dec"><b>'+esc(ACAO[d.acao]||d.acao)+'</b>: '+esc(o.subtipo||d.ocorrencia_id)+' <span class="mut"><span class="mono" translate="no">'+esc(d.ocorrencia_id)+'</span>'+
+      (d.chamado_id?', chamado <span class="mono" translate="no">'+esc(d.chamado_id)+'</span>':"")+', score '+n(d.score,2)+'</span>'+
+      '<p>'+esc(d.motivo)+'</p>'+(d.travas&&d.travas.length?'<p class="trava">Trava do código: '+esc(d.travas.join("; "))+'</p>':"")+
+      '<p class="decisor">Decidido por <code translate="no">'+esc(d.decisor)+'</code>; ferramentas: '+esc(d.ferramentas.join(", ")||"nenhuma")+(d.resultado!=="auto"?"; resultado: "+esc(d.resultado):"")+'.</p></div>';
   }
   function decisoes(){
-    $("decisoes").innerHTML=S.decisoes.length?S.decisoes.slice(0,12).map(function(d){
-      var o=S.ocorr[d.ocorrencia_id]||{};
-      return '<div class="dec"><b>'+esc(({abrir_chamado:"Abriu chamado",anexar:"Anexou a chamado existente",revisao_humana:"Mandou para o operador",descartar:"Descartou"})[d.acao]||d.acao)+
-        '</b> · '+esc(o.subtipo||d.ocorrencia_id)+' <span class="muted">('+esc(d.ocorrencia_id)+(d.chamado_id?" → "+esc(d.chamado_id):"")+')</span> · score '+n(d.score,2)+
-        '<div class="muted" style="margin-top:2px">'+esc(d.motivo)+'</div>'+
-        (d.travas&&d.travas.length?'<div class="trava">Trava do código: '+esc(d.travas.join("; "))+'</div>':"")+
-        '<div class="muted" style="font-size:12px;margin-top:2px">Decidido por <span class="mono">'+esc(d.decisor)+'</span> · '+esc(d.ferramentas.join(", ")||"sem ferramentas")+
-        (d.resultado!=="auto"?" · "+esc(d.resultado):"")+'</div></div>';
-    }).join(""):'<div class="vazio">Nenhuma decisão ainda. Rode um dia de ônibus.</div>';
+    var ds=S.decisoes; if(!ds.length){$("decisoes").innerHTML='<p class="vazio">Nenhuma decisão ainda. Simule um dia de ônibus e o agente julga cada ocorrência.</p>';return;}
+    $("decisoes").innerHTML=ds.slice(0,6).map(decItem).join("")+(ds.length>6?'<details class="det"><summary>Ver as outras '+(ds.length-6)+' decisões</summary>'+ds.slice(6).map(decItem).join("")+'</details>':"");
   }
-  function desenhar(){aviso_llm();kpis();filtros();fila();tabela();decisoes();if(S.sel)detalhe(S.sel);}
+  function desenhar(){avisoLLM();filtros();fila();tabela();decisoes();
+    if(!S.sel&&S.chamados.length&&matchMedia("(min-width:1021px)").matches) S.sel=S.chamados[0].id;
+    if(S.sel)detalhe(S.sel,true);}
 
-  function detalhe(id){
-    S.sel=id; tabela();
+  function detalhe(id,silencioso){
+    S.sel=id; gravarHash();
+    document.querySelectorAll("#linhas tr").forEach(function(tr){var on=tr.dataset.ch===id;tr.classList.toggle("sel",on);var b=tr.querySelector(".idbtn");if(b)b.setAttribute("aria-pressed",on);});
     get(POS+"/chamados/"+encodeURIComponent(id)).then(function(r){
-      var c=r.chamado,o=r.ocorrencia||{},s=SIT[c.status]||SIT.aberto;
-      var pode=c.status==="aberto"||c.status==="reaberto";
-      $("detalhe").innerHTML=
-        '<div class="org"><span class="dot" style="background:'+cor(c.orgao)+'"></span>'+esc(c.orgao)+'<span class="mono muted" style="margin-left:auto;font-weight:400">'+esc(c.id)+" · "+esc(c.protocolo_1746)+'</span></div>'+
-        '<h2 style="margin:6px 0 4px;font-size:19px;line-height:1.25">'+esc(c.servico)+'</h2>'+
-        '<span class="pill" style="background:'+s.bg+';color:'+s.fg+'">'+s.t+'</span>'+
-        '<p style="margin:10px 0 2px">'+esc(onde(c))+'</p>'+
-        '<p class="muted" style="margin:0;font-size:13px">Prazo: '+esc(c.prazo_texto||"–")+(c.prazo_em?" (até "+dia(c.prazo_em)+")":"")+
-        (c.fonte_protocolo?' · <a href="'+esc(c.fonte_protocolo)+'" rel="noopener" target="_blank">fonte oficial</a>':"")+'</p>'+
-        (c.viagens_dia_util?'<p class="muted" style="margin:4px 0 0;font-size:13px">'+esc(viagens(c.viagens_dia_util,c.linhas))+'</p>':"")+
-        (o.id?'<p class="muted" style="margin:4px 0 0;font-size:13px">Ocorrência '+esc(o.id)+': score '+n(o.score,2)+', '+esc(o.passagens_com_sinal)+'/'+esc(o.passagens_total)+' passagens com sinal, '+esc(o.veiculos_distintos)+' ônibus</p>':"")+
-        (pode?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn ok" data-baixa="bom" data-id="'+esc(c.id)+'">Equipe: reparo bem feito</button>'+
-          '<button class="btn" data-baixa="malfeito" data-id="'+esc(c.id)+'">Equipe: reparo malfeito</button></div>'+
-          '<p class="muted" style="font-size:12px;margin:6px 0 0">Simulação: depois rode um dia de ônibus para eles confirmarem (fecha) ou desmentirem (reabre).</p>':"")+
-        '<h2 style="font-size:15px;margin-top:16px">Linha do tempo</h2><ol class="tempo">'+
-        c.linha_do_tempo.map(function(m){return '<li><b>'+esc(m.evento.replace(/_/g," "))+'</b> <span class="muted">'+esc(m.quem)+' · '+esc(m.quando.slice(0,16).replace("T"," "))+'</span><br>'+esc(m.detalhe)+'</li>';}).join("")+'</ol>'+
-        '<details><summary>Texto do chamado enviado ao órgão</summary><pre>'+esc(c.texto)+'</pre></details>'+
-        (r.decisoes&&r.decisoes.length?'<details><summary>Decisões do agente sobre esta ocorrência</summary>'+r.decisoes.map(function(d){
-          return '<div class="dec"><b>'+esc(d.acao)+'</b> · '+esc(d.decisor)+'<div class="muted">'+esc(d.motivo)+'</div></div>';}).join("")+'</details>':"");
-    }).catch(function(e){msg(e.message,"erro");});
+      var c=r.chamado,o=r.ocorrencia||{}, pode=c.status==="aberto"||c.status==="reaberto";
+      var el=$("detalhe");
+      el.innerHTML=
+        '<div class="org"><span class="dot" style="background:'+cor(c.orgao)+'" aria-hidden="true"></span>'+esc(c.orgao)+'<span class="id mono mut" translate="no" style="margin-left:auto;font-weight:400">'+esc(c.id)+'</span></div>'+
+        '<h2 style="margin-top:6px">'+esc(c.servico)+'</h2>'+
+        '<p class="sub"><span class="st st-'+esc(c.status)+'">'+esc(SIT[c.status]||c.status)+'</span> · protocolo <span class="mono" translate="no">'+esc(c.protocolo_1746)+'</span></p>'+
+        '<dl><dt>Onde</dt><dd>'+esc(onde(c))+'</dd>'+
+        '<dt>Prazo</dt><dd>'+esc(c.prazo_texto||"–")+(c.prazo_em?" (até "+dia(c.prazo_em)+", "+esc(prazoTxt(c.prazo_em))+")":"")+(c.fonte_protocolo?' <a href="'+esc(c.fonte_protocolo)+'" rel="noopener" target="_blank">Fonte oficial</a>':"")+'</dd>'+
+        (c.viagens_dia_util?'<dt>Impacto</dt><dd>'+n(c.viagens_dia_util)+' viagens de ônibus por dia útil em '+(c.linhas||[]).length+' linhas</dd>':"")+
+        (o.id?'<dt>Ocorrência</dt><dd><span class="mono" translate="no">'+esc(o.id)+'</span>: score '+n(o.score,2)+', '+esc(o.passagens_com_sinal)+' de '+esc(o.passagens_total)+' passagens com sinal, '+esc(o.veiculos_distintos)+' ônibus</dd>':"")+'</dl>'+
+        (pode?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><button class="btn ok sm" data-baixa="bom" data-id="'+esc(c.id)+'">Registrar reparo bem feito</button>'+
+          '<button class="btn sm" data-baixa="malfeito" data-id="'+esc(c.id)+'">Registrar reparo malfeito</button></div>'+
+          '<p class="mut" style="font-size:12px;margin:6px 0 0">Simulação: depois de registrar, simule outro dia para os ônibus confirmarem (fecha) ou desmentirem (reabre).</p>':"")+
+        '<h3 style="font-size:15px;margin-top:20px">Linha do tempo</h3><ol class="tempo">'+
+        c.linha_do_tempo.map(function(m){return '<li><b>'+esc(m.evento.replace(/_/g," "))+'</b> <span class="mut">'+esc(m.quem)+', '+esc(FDH.format(new Date(m.quando)))+'</span><br>'+esc(m.detalhe)+'</li>';}).join("")+'</ol>'+
+        '<details class="det"><summary>Texto do chamado enviado ao órgão</summary><pre>'+esc(c.texto)+'</pre></details>'+
+        (r.decisoes&&r.decisoes.length?'<details class="det"><summary>Decisões do agente sobre esta ocorrência</summary>'+r.decisoes.map(decItem).join("")+'</details>':"");
+      if(!silencioso&&!REDUZ){el.classList.remove("troca");void el.offsetWidth;el.classList.add("troca");}
+      if(!silencioso&&matchMedia("(max-width:1020px)").matches) el.scrollIntoView({block:"nearest",behavior:REDUZ?"auto":"smooth"});
+    }).catch(function(e){msg("Não foi possível abrir o chamado "+id+" ("+e.message+"). Tente de novo.","erro");});
   }
 
-  // ---------- actions ----------
-  function ocupar(btn,on){S.ocupado=on;document.querySelectorAll("button").forEach(function(b){b.disabled=on;});}
+  // ---------- ações ----------
+  function ocupar(on){S.ocupado=on;document.querySelectorAll("button").forEach(function(b){b.disabled=on;});}
   function agir(promessa, ok){
-    ocupar(null,true);
+    ocupar(true);
     return promessa.then(function(r){var t=typeof ok==="function"?ok(r):ok;return carregar().then(function(){msg(t);});})
-      .catch(function(e){msg(e.message,"erro");})
-      .then(function(){ocupar(null,false);});
+      .catch(function(e){msg(e.message+". Nada foi alterado.","erro");})
+      .then(function(){ocupar(false);});
   }
   $("btnDia").onclick=function(){
-    msg("Simulando um dia de ônibus e chamando o agente de julgamento… pode levar alguns segundos com o modelo.");
+    msg("Simulando um dia de ônibus e chamando o agente de julgamento… com o modelo ligado, pode levar alguns segundos.");
     agir(post(POS+"/dia"),function(r){
       var p=r.pos_dado||{}; return "Dia simulado: "+(p.decisoes||[]).length+" decisões do agente, "+(p.chamados_abertos||[]).length+" chamados abertos, "+
         (p.chamados_fechados||[]).length+" fechados e "+(p.chamados_reabertos||[]).length+" reabertos pelos ônibus.";});
   };
   $("btnReset").onclick=function(){
-    if(!confirm("Apagar ocorrências, decisões e chamados e voltar ao gabarito inicial?")) return;
-    S.sel=null; $("detalhe").innerHTML="<h2>Chamado em detalhe</h2><p class='muted'>Escolha um chamado na tabela.</p>";
-    agir(post(POS+"/reiniciar"),"Demo reiniciada.");
+    if(!confirm("Apagar ocorrências, decisões e chamados e voltar ao gabarito inicial? Não dá para desfazer.")) return;
+    S.sel=null; gravarHash();
+    $("detalhe").innerHTML="<h2>Detalhe do chamado</h2><p class='mut'>Escolha um chamado na tabela para ver a linha do tempo, o texto enviado ao órgão e registrar o reparo.</p>";
+    agir(post(POS+"/reiniciar"),"Demonstração reiniciada.");
   };
   document.addEventListener("click",function(e){
-    var t=e.target.closest("button,select"); if(!t||S.ocupado) return;
-    if(t.dataset.f){S.filtro=t.dataset.f;desenhar();return;}
+    if(S.ocupado) return;
+    var t=e.target.closest("button,tr[data-ch]"); if(!t) return;
+    if(t.dataset.f){S.filtro=t.dataset.f;gravarHash();desenhar();return;}
     if(t.dataset.ch){detalhe(t.dataset.ch);return;}
+    if(t.dataset.pedir){var c=$("conf-"+t.dataset.pedir);c.hidden=false;t.hidden=true;c.querySelector("button").focus();return;}
+    if(t.dataset.cancelar){var c2=$("conf-"+t.dataset.cancelar);c2.hidden=true;var b=c2.parentNode.querySelector("[data-pedir]");b.hidden=false;b.focus();return;}
     if(t.dataset.op){
       var id=t.dataset.id, nota=($("nota-"+id)||{}).value||"";
       agir(post(POS+"/decisoes/"+encodeURIComponent(id)+"/"+t.dataset.op,{quem:"operador",nota:nota||null}),
-        t.dataset.op==="confirmar"?"Confirmado: chamado aberto no 1746 (simulado).":"Descartado.");
+        t.dataset.op==="confirmar"?"Confirmado: chamado aberto no 1746 (simulado).":"Ocorrência descartada.");
+      return;
     }
     if(t.dataset.baixa){
       agir(post(POS+"/chamados/"+encodeURIComponent(t.dataset.id)+"/baixa",{qualidade:t.dataset.baixa,quem:"equipe"}),
-        "Baixa registrada (simulada). Rode mais um dia de ônibus para verificar.");
+        "Reparo registrado (simulado). Simule outro dia de ônibus para verificar.");
     }
   });
-  document.addEventListener("change",function(e){if(e.target.id==="selOrg"){S.orgao=e.target.value;desenhar();}});
+  document.addEventListener("change",function(e){if(e.target.id==="selOrg"){S.orgao=e.target.value;gravarHash();desenhar();}});
+  addEventListener("hashchange",function(){lerHash();desenhar();});
 
-  // ---------- chat de teste do LLM ----------
+  // ---------- teste do LLM ----------
   $("chatForm").onsubmit=function(e){
     e.preventDefault();
     var m=$("chatMsg").value.trim(); if(!m||S.ocupado) return;
     var est=$("chatEstado"), out=$("chatSaida"), bt=$("chatEnviar");
-    bt.disabled=true; est.textContent="enviando…"; est.style.background="#e6f0fb"; est.style.color="#0b4f8a";
-    out.innerHTML='<div class="muted">Você: '+esc(m)+'</div><div class="muted">Aguardando o modelo…</div>';
+    function marca(txt,cls){est.textContent=txt;est.className="est "+(cls||"mut");}
+    bt.disabled=true; marca("Enviando…"); out.innerHTML='<p class="mut" style="margin:4px 0 0">Aguardando o modelo…</p>';
     post(POS+"/teste-llm",{mensagem:m}).then(function(r){
       if(r.ok){
-        est.textContent="LLM funcionando"; est.style.background="#e3f4ea"; est.style.color="#0f6b36";
-        out.innerHTML='<div class="muted">Você: '+esc(m)+'</div><div class="motivo"><b>Agente:</b> '+esc(r.resposta)+'</div>'+
-          '<div class="muted" style="margin-top:6px;font-size:12px">Modelo <span class="mono">'+esc(r.modelo)+'</span> · '+esc(r.ms)+' ms · '+esc(r.tokens_entrada)+' tokens de entrada, '+esc(r.tokens_saida)+' de saída</div>';
+        marca("Modelo respondendo","ok");
+        out.innerHTML='<p class="motivo" style="margin-top:4px!important"><b>Agente:</b> '+esc(r.resposta)+'</p>'+
+          '<p class="decisor">Modelo <code translate="no">'+esc(r.modelo)+'</code>, '+esc(r.ms)+' ms, '+esc(r.tokens_entrada)+' tokens de entrada e '+esc(r.tokens_saida)+' de saída.</p>';
       } else {
-        est.textContent=r.llm_ativo?"erro no modelo":"sem LLM (regras fixas)"; est.style.background="#fdecea"; est.style.color="#7a1710";
-        out.innerHTML='<div class="muted">Você: '+esc(m)+'</div><div class="aviso erro" style="margin:6px 0 0">'+esc(r.erro)+'</div>'+
-          '<div class="muted" style="margin-top:6px;font-size:12px">chave configurada: '+(r.chave_configurada?"sim":"não")+' · LLM_FAKE: '+(r.llm_fake?"ligado":"desligado")+'</div>';
+        marca(r.llm_ativo?"Erro no modelo":"Sem modelo: regras fixas","ruim");
+        out.innerHTML='<p class="aviso erro" style="margin:4px 0 0">'+esc(r.erro)+'</p><p class="decisor">Chave configurada: '+(r.chave_configurada?"sim":"não")+'. LLM_FAKE: '+(r.llm_fake?"ligado":"desligado")+'.</p>';
       }
     }).catch(function(err){
-      est.textContent="falhou"; est.style.background="#fdecea"; est.style.color="#7a1710";
-      out.innerHTML='<div class="aviso erro" style="margin:6px 0 0">'+esc(err.message)+'</div>';
+      marca("Falhou","ruim"); out.innerHTML='<p class="aviso erro" style="margin:4px 0 0">'+esc(err.message)+'. Confira se o backend novo está publicado e tente de novo.</p>';
     }).then(function(){bt.disabled=false;});
   };
 
-  carregar();
+  lerHash(); carregar();
 })();
 </script>
 </body>
