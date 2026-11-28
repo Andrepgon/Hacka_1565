@@ -1,81 +1,44 @@
-# Do solavanco à linha
+# nascimento: replay do pré-dado, quadros e vídeos
 
-Cena de 3 atos para o pitch: mostra como um solavanco do ônibus vira uma linha em `ocorrencias`.
-É um **replay**: o `replay.js` sai do pipeline de verdade do pré-dado (`backend/app/pre_dado`).
-A cena só desenha o que o código decidiu.
+Material do pré-dado que a tela **Na rua** usa: o `replay.js` (um dia simulado que sai do pipeline de verdade do
+`backend/app/pre_dado`), os quadros da câmera e os clipes. Também guarda a cena de 3 atos "Do solavanco à linha"
+(`index.html`), que mostra como um solavanco do ônibus vira uma linha em `ocorrencias`. A aba "Como nasce o dado" saiu
+do site (commit `7ae5590`, duplicava a Na rua): nenhuma página abre mais a cena.
 
-## Abrir
-
-- **Dentro do site:** é a terceira aba do site V1 ("Como nasce o dado"). Na pasta `V1_Site/site`, rode `python servir.py`.
-- **Sozinha, para o pitch:** dê dois cliques em `index.html`. Para o mapa base aparecer, precisa de internet.
-
-A aba é instalada por `instalar_aba.py`, que acrescenta quatro trechos em `template.html` e `olho_na_pista.html`.
-Se o site for regerado (`build.py`) ou trocado por um zip novo, rode de novo: `python nascimento/instalar_aba.py`.
-
-O site inteiro (com esta aba) é publicado no Vercel a partir de `V1_Site/site`: `vercel deploy --prod`.
-
-## Controles
-
-| Tecla | O que faz |
+| Arquivo | O que faz |
 |---|---|
-| `→` ou `Enter` | Pula para o fim do ato; se o ato já acabou, vai para o próximo |
-| `←` | Recomeça o ato (no início do ato, volta para o anterior) |
-| `espaço` | Pausa e continua |
-| `1`, `2`, `3` | Vai direto para o ato |
-| `0` | Toca o vídeo de abertura (qualquer tecla fecha e começa o ato 1) |
-
-Abrir com `index.html#auto` passa os três atos sozinho (bom para gravar o vídeo do plano B).
-No ato 3, passar o mouse sobre um ponto do mapa mostra o motivo daquela linha.
+| `gerar_replay.py` | Roda um dia do pré-dado (simulador, detector de sinal, detector de visão, agente de percepção) com as funções do backend e grava `replay.js`. Para se o score recalculado divergir do gravado |
+| `replay.js` | **Gerado**, não edite. Lido por `../na-rua/index.html` e por `index.html` |
+| `index.html` | Cena de 3 atos com vídeo de abertura. Abre com dois cliques; `index.html#auto` passa os atos sozinho (vídeo do plano B) |
+| `quadros/*.jpg` | 27 quadros da câmera frontal **gerados por IA** (Higgsfield, GPT Image 2.5), não fotos. Nomes de `backend/data/imagens/manifesto.json` |
+| `quadros/caixas.js` | Onde está o problema em cada quadro, **anotado à mão** (o detector de visão `simulado-v1` devolve só rótulo e confiança) |
+| `videos/*.mp4`, `videos/videos.js` | Clipes de 5 s **gerados por IA** (Seedance 2.5) e o índice deles, mantido à mão. Só ilustração |
+| `abertura.mp4` | Clipe de 6 s **gerado por IA** do ônibus desviando do buraco. O clipe de `buraco_01` aponta para ele |
+| `gerar_quadros.mjs` | Gera um quadro com o CLI `higgsfield` logado. Grava `.png`; o site usa `.jpg` e a conversão não está no script |
+| `gerar_videos.mjs` | Gera um clipe a partir de `quadros/<nome>.jpg`. Depois, acrescente-o em `videos/videos.js` |
+| `instalar_aba.py` | **Morto, não rode:** reinstala a aba "Como nasce o dado", tirada de propósito |
+| `.gitignore` | Deixa fora do git `config.local.js` e a saída bruta do gerador de vídeo (`abertura.job.json`, `abertura.err.txt`) |
 
 ## Gerar de novo
 
-Mudou o gabarito (`backend/data/sim/mundo_padrao.json`) ou uma regra do agente? Rode de novo:
-
-```
+```bash
 cd backend
-uv run python ../V1_Site/site/nascimento/gerar_replay.py
+uv run python ../V1_Site/site/nascimento/gerar_replay.py            # --seed 3 (outro dia), --viagens 12 (padrão)
+node ../V1_Site/site/nascimento/gerar_videos.mjs alagamento_01      # precisa do CLI higgsfield
 ```
 
-Opções: `--seed 3` (outro dia simulado) e `--viagens 12`.
+Rode o `gerar_replay.py` de novo quando mudar o gabarito (`backend/data/sim/mundo_padrao.json`) ou uma regra do agente.
 
-## Quadros da câmera e vídeo de abertura (gerados por IA)
+## Abrir a cena sozinha
 
-- `quadros/*.jpg`: 27 quadros da câmera frontal, **gerados por IA** no Higgsfield (GPT Image 2.5). Não são fotos.
-  Os nomes são os de `backend/data/imagens/manifesto.json`. A cena mostra o quadro que o simulador "tirou" em cada ponto.
-  O simulador sorteia entre os quadros do mesmo rótulo; a segunda leva (`_02`, `buraco_03/04`, `normal_04/05`) deu variedade.
-- `videos/*.mp4`: clipes de 5 s da câmera frontal, **gerados por IA** (Seedance 2.5) a partir de um quadro, um por tipo de
-  problema do mundo simulado. Na tela **Na rua**, ao abrir ou rever o trecho de uma anomalia, a câmera toca o clipe do
-  quadro do agente (ou, sem ele, um do mesmo rótulo) e volta ao quadro analisado no fim. Índice em `videos/videos.js`.
-  Para gerar: `node gerar_videos.mjs alagamento_01`.
-- `quadros/caixas.js`: onde está o problema em cada quadro, **anotado à mão**. O detector de visão de hoje devolve só
-  rótulo e confiança; a cena abre a caixa nessa posição quando o detector diz que viu aquele rótulo no quadro.
-- `abertura.mp4`: clipe de 6 s do ônibus desviando do buraco, **gerado por IA** (Seedance 2.5) a partir do `buraco_01`.
-  É só ilustração: nenhum dado da cena sai dele.
-- Para gerar de novo um quadro: `node gerar_quadros.mjs buraco_01` (precisa do CLI `higgsfield` logado).
+Controles: `→`/`Enter` pula para o fim do ato ou o próximo, `←` recomeça, `espaço` pausa, `1` `2` `3` vão ao ato,
+`0` toca a abertura. O fundo do mapa é da MapTiler: a cena pede a chave em `/api/config` ou lê `config.local.js`
+(fora do git) com `window.MAPTILER_KEY = "sua-chave";`. Sem chave, a rota é desenhada sobre fundo escuro.
+Localmente, a configuração `nascimento-do-dado` do `.claude/launch.json` serve esta pasta na porta 8765.
 
-Para o detector de visão por modelo do backend usar os mesmos quadros, copie `quadros/*.jpg` para
-`backend/data/imagens/` e troque o crédito no manifesto para "gerada por IA (Higgsfield, GPT Image 2.5)".
+## O que é SIMULADO
 
-## Mapa
-
-O fundo do mapa é da MapTiler, com a chave do time, como no resto do site. Sem chave não há fundo:
-a rota e os pontos são desenhados sozinhos, sobre fundo escuro.
-
-- **Dentro do site:** a cena pede a chave em `/api/config` (o `servir.py` e a função `api/config.js` do Vercel
-  respondem com a variável `MAPTILER_API_KEY`).
-- **Sozinha, com dois cliques:** crie o arquivo `config.local.js` nesta pasta (ele fica fora do git):
-
-```js
-window.MAPTILER_KEY = "sua-chave";
-```
-
-## O que é simulado e o que é real
-
-| Parte | Situação |
-|---|---|
-| Rota da linha 867 | Real (GTFS da SMTR) |
-| Onde estão os problemas, série do acelerômetro, velocidade | Simulado, com gabarito |
-| Detector de sinal, regras do agente, score, linha gravada | Código real do backend, rodando sobre a simulação |
-| Detector de visão | `simulado-v1`: não olha pixels; lê o rótulo do banco de imagens e erra de propósito (12% de perda, 2% de alarme falso) |
-| Quadro "Câmera frontal" | Imagem gerada por IA, escolhida pelo simulador para aquele ponto. O rótulo e a confiança vêm do detector. Sem a pasta `quadros/`, aparece um desenho no lugar |
-| Vídeo de abertura | Gerado por IA, só ilustração |
+Real: a rota da linha 867 (GTFS da SMTR) e o código do backend (detector de sinal, regras do agente, score).
+SIMULADO: onde estão os problemas, o acelerômetro, a velocidade e o detector de visão `simulado-v1`, que não olha
+pixels e erra de propósito (12% de perda, 2% de alarme falso). Quadros e vídeos são gerados por IA.
+Mais em `Olho na Pista/Dados/O que é real e o que é simulado.md`.

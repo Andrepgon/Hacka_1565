@@ -1,26 +1,40 @@
-Olho na Pista - V1 do site (hackathon Builders Day)
+# V1_Site: site do Vercel e o legado que gera o mapa
 
-ABRIR O SITE
-  Na pasta site/:  python servir.py   ->  abre http://localhost:8000/olho_na_pista.html
-  (pelo servidor local o mapa carrega o OpenStreetMap, sem chave de API)
-  Login de demonstração: qualquer usuário e senha.
-  Chat com o Claude (opcional): defina ANTHROPIC_API_KEY antes de rodar o servir.py.
-  Sem a chave, o chat usa o agente local (regras sobre os dados).
+Site publicado no Vercel (https://olho-na-pista.vercel.app/), a vitrine das telas do produto. As abas Boas-vindas, Hoje e
+Rotas vêm do backend no Railway; Na rua mostra o que os ônibus sentiram (pré-dado); Chamados mostra a fila do pós-dado
+e os chamados do 1746 SIMULADO. O mapa da aba Chamados tem 100 mil ocorrências **SINTÉTICAS** do MVP v0.
 
-MAPA: fundo da MapTiler com a chave do time. Antes do servir.py, defina
-  PowerShell:  $env:MAPTILER_API_KEY="sua-chave"
-  Sem chave, o mapa fica com fundo neutro (só a camada Satélite, da Esri, funciona).
-AO VIVO: pelo servir.py, o mapa mostra também as ocorrências do backend do time no Railway
-  (somente leitura; mude o endereço com RAILWAY_URL). Aberto direto do arquivo, essa camada não aparece.
+| Arquivo | O que faz |
+|---|---|
+| `site/` | Fonte única do site do Vercel. Ver [site/README.md](site/README.md) |
+| `mvp1746/` | **Legado:** MVP v0 de outro produto (triagem do 1746 pelo WhatsApp). Só os geradores do mapa e `static/vendor` ainda servem ao site. Ver [mvp1746/README.md](mvp1746/README.md) |
 
-TODOS OS DADOS SÃO SINTÉTICOS (simulados). Posições são aproximadas (centroide do bairro + ruído).
+## Abrir o site no computador
 
-ESTRUTURA
-  site/      template.html (código do site), build.py (gera olho_na_pista.html), servir.py, olho_na_pista.html pronto
-  mvp1746/   catálogo do 1746, bairros, geradores da base, agente de triagem, API FastAPI do MVP v0, testes
+```bash
+cd V1_Site/site
+python servir.py        # abre http://localhost:8000/olho_na_pista.html
+```
 
-REGERAR TUDO
-  cd mvp1746 && pip install -r requirements.txt
-  python gerar_base.py            (250 mil chamados sintéticos -> base1746.db, ~18 s)
-  python gerar_ocorrencias.py     (100 mil linhas da tabela ocorrencias)
-  cd ../site && python build.py   (gera olho_na_pista.html)
+- **Mapa:** fundo da MapTiler. Antes do `servir.py`, defina `MAPTILER_API_KEY` (PowerShell: `$env:MAPTILER_API_KEY="..."`).
+  Sem chave, o fundo fica neutro e só a camada Satélite (Esri) funciona.
+- **Ao vivo:** o `servir.py` repassa, só para leitura, `GET /api/ao-vivo/*` ao pré-dado do Railway (mude com `RAILWAY_URL`).
+  Aberto direto do arquivo, essa camada não aparece.
+- Não há tela de login: a página entra direto. A aba de chat saiu do menu (commit `4412696`).
+- Pelo `servir.py`, as abas que dependem do backend (Chamados, Hoje, Rotas, Boas-vindas) e a revisão da Na rua não
+  funcionam. Para a aba Chamados com o backend local, use `site/dev_local.py` (ver [site/README.md](site/README.md)).
+
+**Os 100 mil pontos do mapa são SINTÉTICOS** (simulados), com posição aproximada e órgão e score aproximados do
+catálogo do MVP v0, não de `app.protocolos`. O que é real e o que é simulado: `Olho na Pista/Dados/O que é real e o que é simulado.md`.
+
+## Regerar o mapa (base1746.db, que não está no git)
+
+```bash
+cd V1_Site/mvp1746
+pip install -r requirements.txt global-land-mask   # corrigir_mar.py precisa de global-land-mask
+mkdir data                    # os geradores exportam CSV em data/ e param com erro se a pasta não existir
+python gerar_base.py          # 250 mil chamados SINTÉTICOS -> base1746.db
+python gerar_ocorrencias.py   # 100 mil linhas da tabela ocorrencias (simulado = true)
+python corrigir_mar.py        # leva para a terra os pontos que caíram no mar
+cd ../site && python build.py # gera olho_na_pista.html
+```

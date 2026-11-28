@@ -30,7 +30,8 @@ alagamento, lixo, árvore caída, semáforo apagado) e o sistema entrega isso à
 
 ## Regras
 
-1. `docs/CONTRATO.md` manda (stack, eventos SSE, contrato de ferramenta).
+1. Contratos: a linha de `ocorrencias` segue `Olho na Pista/Arquitetura/Tabela ocorrencias (contrato pré → pós).md`;
+   as rotas, `docs/contrato-rotas.md`; `call_model`, ferramentas e eventos SSE herdados da base, `docs/CONTRATO.md`.
 2. O LLM infere, o código decide. Toda chamada a LLM passa por `app.llm.call_model`.
    **Órgão, serviço e prazo são regra:** sempre `app.protocolos` (tabela `backend/data/protocolos_prefeitura.csv`,
    com a fonte oficial em cada linha). Nunca deixe o LLM escolher o órgão.

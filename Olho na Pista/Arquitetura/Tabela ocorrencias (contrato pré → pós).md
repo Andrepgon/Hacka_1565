@@ -41,7 +41,15 @@ score = 0,35·(passagens_com_sinal / passagens_total)
       + 0,15·min(linhas_distintas / 3, 1)
       + 0,25·confianca_visao        (0 se não houver câmera)
 ```
-Abre chamado com `score ≥ 0,75` e `veiculos_distintos ≥ 3`. Entre 0,5 e 0,75 vai para revisão humana.
+Faixas (`backend/app/pos_dado/agente.py`, constantes `SCORE_ALTO`, `VEICULOS_ALTO`, `SCORE_MEDIO`):
+
+| Faixa | Condição | O agente pode | Padrão |
+|---|---|---|---|
+| alta | `score ≥ 0,75` e `veiculos_distintos ≥ 3` | abrir chamado ou mandar ao operador | abrir chamado |
+| média | `score ≥ 0,45` (inclui ≥ 0,75 com menos de 3 ônibus) | só mandar ao operador | operador |
+| baixa | `score < 0,45` | descartar ou mandar ao operador | descartar |
+
+Antes da faixa vem a duplicata: se `chamados_proximos` acha um chamado aberto a até 30 m, a ação vira `anexar`.
 
 ## SQL (Postgres + PostGIS)
 

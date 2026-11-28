@@ -1,5 +1,11 @@
 # Contrato dos templates
 
+> **Escopo deste arquivo.** É o contrato da base de templates (`hackathon-base`) de onde o projeto nasceu. Ele ainda
+> vale para o que veio do template e continua no código: `call_model` (`backend/app/llm.py`), o contrato de ferramenta
+> (`backend/app/tools/`), o chat `/api/chat` com eventos SSE e o `front/`. O chat e o `front/` não são usados por nenhuma
+> tela do produto. Os contratos do produto ficam no cofre: `Olho na Pista/Arquitetura/Tabela ocorrencias (contrato pré → pós).md`,
+> `Olho na Pista/Pré-dado/Tabelas de evidência (capturas e eventos_sinal).md` e `docs/contrato-rotas.md`.
+
 Este arquivo é a fonte única de verdade sobre **como as peças dos templates se encaixam**.
 Backend, front, canais e deploy seguem este contrato. Se mudar algo aqui, mude nos quatro.
 

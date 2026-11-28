@@ -1,3 +1,5 @@
+> **Legado:** MVP v0 de outro produto (triagem do 1746 por WhatsApp). O site atual usa só os geradores do mapa e `static/vendor/`.
+
 # MVP 1746 · Triagem inteligente de reclamações pelo WhatsApp
 
 Cidadão manda **foto + frase (+ localização)** → agente classifica (**tipo/subtipo**), identifica o **órgão responsável**,

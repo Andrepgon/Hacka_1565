@@ -81,4 +81,5 @@ original é privado: só abre para o resto do time se quem criou compartilhar pe
 - [ ] Clicar **Reiniciar demo** em `/operador` antes de enviar o formulário (há dados de teste).
 - [ ] Mapa do site com 100 mil pontos sintéticos sem selo SINTÉTICO.
 - [ ] O site mostra a regra antiga (0,5 a 0,75 vai para revisão); o código usa 0,45 e exige 3 ônibus para abrir.
+  (O contrato em `Arquitetura/Tabela ocorrencias` já foi alinhado ao código em 28/11.)
 - [ ] Formulário até **17h30**.

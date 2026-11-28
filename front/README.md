@@ -1,3 +1,5 @@
+> **Chat do template:** compilado no Docker e servido pelo backend, mas nenhuma tela do produto o usa.
+
 # Front do chat (template)
 
 Chat em React 19 + Vite + TypeScript que fala o contrato SSE de `templates/CONTRATO.md`.

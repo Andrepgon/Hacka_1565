@@ -20,7 +20,7 @@ reparo durou**, reabrindo o chamado com evidência quando não durou.
 | **Impacto real** | Usuário: despachador das 23 Gerências de Conservação. Meta oficial de 90% de buracos no prazo, realizado 86,1%; 147 mil chamados/ano; 82,9% dos servidores aptos a se aposentar (seção Problema; fonte em `Olho na Pista/Pesquisa/Seconserva - Relatório de Gestão 2024.md`). Prioridade pelas **viagens de ônibus por dia útil no trecho** (GTFS real da SMTR). **Demanda já declarada pela Prefeitura:** o edital IplanRio 03/2025 pede detecção de buracos por câmera em veículos, com backoffice de validação manual; o contrato do Sistema RIO exige câmera frontal nos ônibus novos com imagens entregues por API em formato para visão computacional (`Olho na Pista/Pesquisa/Contexto do Rio.md`, `Olho na Pista/Dados/Câmeras e sensores dos ônibus.md`) |
 | **Fluxo agêntico** | `backend/app/pos_dado/agente.py`: laço de ferramentas do LLM (`buscar_evidencia`, `chamados_proximos`, `verificar_jurisdicao`, `impacto_onibus`) que termina em `decidir`; travas no código (`aplicar_travas`); fila do operador; verificação do reparo pelos ônibus (`servico.py`). **Saída real em produção:** `docs/evidencias/decisoes-agente-producao.json` (10 decisões do `gpt-5.5`, com ferramentas e motivo) |
 | **Produto** | Tela Chamados (`/chamados`): fila com Confirmar/Descartar, chamados com linha do tempo, baixa da equipe, painel com % no prazo × meta. Passo a passo em "Teste do jurado" |
-| **Engenharia** | 114 testes sem rede e sem chave (`cd backend && uv run pytest -q`), incluindo o ciclo completo e o laço do LLM roteirizado; Postgres + PostGIS testado de verdade; fallback sem chave; ponto único de LLM (`app/llm.py`); contrato entre as frentes (`Olho na Pista/Arquitetura/Tabela ocorrencias (contrato pré → pós).md`) |
+| **Engenharia** | 150 testes sem rede e sem chave (`cd backend && uv run pytest -q`), incluindo o ciclo completo e o laço do LLM roteirizado; Postgres + PostGIS testado de verdade; fallback sem chave; ponto único de LLM (`app/llm.py`); contrato entre as frentes (`Olho na Pista/Arquitetura/Tabela ocorrencias (contrato pré → pós).md`) |
 | **Ideia** | Usar a frota que **já roda** como sensor (custo marginal quase zero) e priorizar a malha que o transporte público usa. O diferencial não é o sensor (acelerômetro que detecta buraco já existe), é o **ciclo fechado**: detecção → chamado → prazo → **os próximos ônibus conferem se o reparo durou** → fecha ou reabre com evidência. O edital 03/2025 da Prefeitura detecta, mas não verifica o reparo nem prioriza por impacto no ônibus (`Olho na Pista/02 - Visão do produto.md`) |
 | **Apresentação (honestidade)** | Ônibus, câmera, acelerômetro e 1746 são SIMULADOS, com selo na tela e `simulado = true` em toda linha. Reais: trajeto e viagens/dia (GTFS SMTR), ruas oficiais, o LLM decidindo, o banco. Pitch e roteiro: `docs/pitch.md`, `docs/roteiro-demo.md` |
 
@@ -68,7 +68,7 @@ flowchart LR
 | Agente | O que decide | Ferramentas e dados | Onde o código trava ou o humano entra | Código e testes | Onde ver |
 |---|---|---|---|---|---|
 | **Agente de percepção** (pré-dado) | Quais quadros da câmera olhar, o que é o mesmo problema (agrupamento por lugar e tipo), o que é ruído ou lombada conhecida, o score e quando um problema "sumiu" | Detector de sinal (sem LLM), detector de visão (`call_model` com lista fechada de rótulos), camada oficial de ruas da Prefeitura | Só grava subtipos da lista fechada; nada sobre pessoas ou placas; tudo com `simulado = true` | `backend/app/pre_dado/agente/percepcao.py` · `tests/test_pre_dado.py` | Site: aba do mapa; API `/api/pre-dado/ocorrencias` |
-| **Agente de julgamento** (pós-dado) | Abrir chamado, anexar a um existente, mandar para o operador ou descartar, com o motivo | LLM num laço de ferramentas: `buscar_evidencia`, `chamados_proximos` (30 m), `verificar_jurisdicao` (órgão, prazo, via concedida), `impacto_onibus` (**viagens/dia pelo GTFS real da SMTR**), termina em `decidir` | **Travas no código:** score ≥ 0,75 com ≥ 3 ônibus pode abrir; 0,45 a 0,75 vai **sempre** para o operador; duplicata sempre anexa. Sem chave, `regras-v1` decide e se identifica | `backend/app/pos_dado/agente.py` (+ `ferramentas.py`, `servico.py`) · `tests/test_pos_dado.py` | tela **Chamados**: fila, chamados, linha do tempo e "O que o agente decidiu" |
+| **Agente de julgamento** (pós-dado) | Abrir chamado, anexar a um existente, mandar para o operador ou descartar, com o motivo | LLM num laço de ferramentas: `buscar_evidencia`, `chamados_proximos` (30 m), `verificar_jurisdicao` (órgão, prazo, via concedida), `impacto_onibus` (**viagens/dia pelo GTFS real da SMTR**), termina em `decidir` | **Travas no código:** score ≥ 0,75 com ≥ 3 ônibus pode abrir; 0,45 a 0,75 vai **sempre** para o operador; duplicata anexa (só em buraco e lixo na via, onde os nomes do serviço coincidem). Sem chave, `regras-v1` decide e se identifica | `backend/app/pos_dado/agente.py` (+ `ferramentas.py`, `servico.py`) · `tests/test_pos_dado.py` | tela **Chamados**: fila, chamados, linha do tempo e "O que o agente decidiu" |
 | **Verificação pelos ônibus** (ciclo fechado) | Depois da baixa da equipe, se o reparo durou: fecha o chamado ou reabre com a evidência | Contagem de passagens sem sinal no pré-dado (5 seguidas) | A equipe informa o reparo; o sistema não confia, confere | `backend/app/pos_dado/servico.py` (`dar_baixa`, `sincronizar_verificacao`) | Tela Chamados: "Reaberto pelos ônibus" na linha do tempo |
 | Chat do site (apoio) | Responde perguntas sobre os dados | OpenAI via função do Vercel | — | `V1_Site/site/api/chat.js` | Site: aba de chat |
 
@@ -86,7 +86,7 @@ usadas na ordem, as travas que mudaram a proposta e o motivo (`/api/pos-dado/dec
   decide é o LLM, num laço de ferramentas com teto de rodadas que termina em `decidir`. Sem chave
   (`LLM_FAKE=1`), as regras `regras-v1` fazem o mesmo e se identificam em cada decisão. O código confere toda
   proposta (**travas**): score ≥ 0,75 com ≥ 3 ônibus pode abrir sozinho; entre 0,45 e 0,75 vai sempre para o
-  operador; duplicata a 30 m sempre anexa. O que a trava mudou fica registrado.
+  operador; duplicata a 30 m anexa (limite: compara o nome do serviço, que só coincide em buraco e lixo na via). O que a trava mudou fica registrado.
   **Ciclo fechado:** depois da baixa da equipe, a ocorrência entra em verificação. Se 5 passagens de ônibus
   seguidas não sentem nada, o chamado **fecha sozinho**. Se o sinal volta, o chamado **reabre com a evidência**
   (reparo que não resolveu). Código e decisões: `Olho na Pista/Pós-dado/Estado do código do pós-dado.md`.
@@ -204,6 +204,8 @@ Deploy: o serviço usa `deploy/Dockerfile` (variável `RAILWAY_DOCKERFILE_PATH` 
 | `docs/` | Contrato dos templates, roteiro da demo e pitch |
 | `Olho na Pista/` | Cofre do Obsidian: pesquisa, decisões, contratos entre as frentes e estado de cada parte |
 | `front/` | Front React do template (não usado na demo) |
+
+Cada pasta de código tem um `README.md` que explica seus arquivos.
 
 ## Rodar local
 
