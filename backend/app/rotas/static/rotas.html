@@ -67,7 +67,11 @@ ol.paradas li{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--li
 .meta{font-size:12.5px;color:var(--mut)}
 .trava{font-size:12.5px;color:var(--warn);margin-top:6px}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-textarea{width:100%;min-height:64px;font:inherit;border:1px solid var(--bd);border-radius:10px;padding:8px;background:var(--bg);color:var(--tx)}
+textarea{width:100%;min-height:72px;font:inherit;font-size:14px;border:1px solid var(--bd);border-radius:10px;padding:10px 12px;background:var(--card);color:var(--tx);resize:vertical;display:block}
+textarea::placeholder{color:var(--mut)}
+.refazer{margin-top:12px;padding:14px;border:1px solid var(--bd);border-radius:12px;background:var(--bg)}
+.refazer label{display:block;font-size:13.5px;font-weight:600;color:var(--tx);margin-bottom:2px}
+.refazer .dica{display:block;font-size:12.5px;color:var(--mut);margin-bottom:8px}
 #mapa{width:100%;height:auto;display:block;border-radius:10px;background:var(--bg)}
 .marco{width:24px;height:24px;border-radius:50%;color:#fff;font:700 12px/24px system-ui,sans-serif;text-align:center;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35);cursor:pointer}
 .marco.base{border-radius:5px;background:#1b2430;width:20px;height:20px}
@@ -323,8 +327,9 @@ function render(){
       ${r.status !== "aprovada" ? `<div class="acts">
         <button class="pri" data-aprovar="${esc(r.orgao)}">Aprovar rota</button>
         <button class="sec" data-abrir="${esc(r.orgao)}" aria-expanded="false">Pedir outra rota</button></div>
-        <div class="refazer" id="ref-${esc(r.orgao)}" hidden style="margin-top:10px">
-          <label class="meta" for="txt-${esc(r.orgao)}">O que mudar? (o agente recebe isto como pedido do gestor)</label>
+        <div class="refazer" id="ref-${esc(r.orgao)}" hidden>
+          <label for="txt-${esc(r.orgao)}">O que você quer mudar nesta rota?</label>
+          <span class="dica">O agente recebe o seu texto como pedido do gestor e monta a rota de novo.</span>
           <textarea id="txt-${esc(r.orgao)}" placeholder="Ex.: a equipe só sai depois das 10h; começar pelo semáforo."></textarea>
           <div class="acts"><button class="pri" data-refazer="${esc(r.orgao)}">Refazer esta rota</button></div></div>` : ""}
     </article>`).join("") : `<div class="vazio">Nenhum chamado aberto agora. As rotas aparecem aqui sozinhas assim que houver chamados:
