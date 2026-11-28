@@ -1,0 +1,185 @@
+{
+  "fonte": "POST https://app-production-58520846.up.railway.app/api/pos-dado/rodar, 28/11/2026 ~13h30 (horário do Rio)",
+  "observacao": "Saída real do agente de julgamento em produção (Railway, LLM gpt-5.5). Ocorrências vindas do pré-dado com dados SIMULADOS de ônibus; viagens/dia do GTFS real da SMTR.",
+  "chamados_abertos": [
+    "CH-0001",
+    "CH-0002",
+    "CH-0003",
+    "CH-0004",
+    "CH-0005",
+    "CH-0006",
+    "CH-0007"
+  ],
+  "decisoes": [
+    {
+      "ocorrencia_id": "OC-0001",
+      "faixa": "media",
+      "score": 0.559,
+      "acao": "revisao_humana",
+      "resultado": "pendente",
+      "decisor": "llm:gpt-5.5-2026-04-23",
+      "ferramentas": [
+        "buscar_evidencia",
+        "chamados_proximos",
+        "verificar_jurisdicao",
+        "impacto_onibus",
+        "decidir"
+      ],
+      "travas": [],
+      "motivo": "Score 0,559 está na faixa média (0,45 a 0,75), que pela regra deve ir sempre para revisão humana; há 11 passagens com sinal em 36, 4 veículos distintos e câmera com confiança 0,72–0,88. Sem chamado próximo e impacto relevante de 800 viagens de ônibus/dia útil no trecho; jurisdição COMLURB, via não concedida."
+    },
+    {
+      "ocorrencia_id": "OC-0002",
+      "faixa": "baixa",
+      "score": 0.43,
+      "acao": "descartar",
+      "resultado": "auto",
+      "decisor": "llm:gpt-5.5-2026-04-23",
+      "ferramentas": [
+        "buscar_evidencia",
+        "chamados_proximos",
+        "verificar_jurisdicao",
+        "impacto_onibus",
+        "decidir"
+      ],
+      "travas": [],
+      "motivo": "Score 0,43 fica abaixo de 0,45, com evidência fraca: 3 de 12 passagens com sinal, 2 eventos de aceleração e 1 captura de câmera com confiança 0,57, apesar de 3 veículos distintos. Não há chamado próximo, a via não é concedida e o impacto é alto no trecho (1879 viagens de ônibus/dia), mas pela regra deve descartar abaixo de 0,45 sem indicação adicional de risco à segurança."
+    },
+    {
+      "ocorrencia_id": "OC-0003",
+      "faixa": "alta",
+      "score": 0.77,
+      "acao": "abrir_chamado",
+      "resultado": "auto",
+      "decisor": "llm:gpt-5.5-2026-04-23",
+      "ferramentas": [
+        "buscar_evidencia",
+        "chamados_proximos",
+        "verificar_jurisdicao",
+        "impacto_onibus",
+        "decidir"
+      ],
+      "travas": [],
+      "motivo": "Score 0,77 (>=0,75) com 6 ônibus distintos (>=3), 27 de 36 passagens com sinal, evidência de câmera para buraco e nenhum chamado próximo; impacto de 965 viagens de ônibus/dia útil no trecho. Jurisdição SECONSERVA, via não concedida, serviço com prazo de 6 dias úteis."
+    },
+    {
+      "ocorrencia_id": "OC-0004",
+      "faixa": "alta",
+      "score": 0.803,
+      "acao": "abrir_chamado",
+      "resultado": "auto",
+      "decisor": "llm:gpt-5.5-2026-04-23",
+      "ferramentas": [
+        "buscar_evidencia",
+        "chamados_proximos",
+        "verificar_jurisdicao",
+        "impacto_onibus",
+        "decidir"
+      ],
+      "travas": [],
+      "motivo": "Ocorrência com score 0,803, acima de 0,75, confirmada por 6 veículos distintos e 35 de 36 passagens com sinal; há 3 capturas de câmera indicando buraco e não há chamado próximo a até 30 m. Trecho tem impacto elevado para ônibus, com 1.481 viagens/dia útil, e a jurisdição é SECONSERVA, sem via concedida."
+    },
+    {
+      "ocorrencia_id": "OC-0005",
+      "faixa": "alta",
+      "score": 0.829,
+      "acao": "abrir_chamado",
+      "resultado": "auto",
+      "decisor": "llm:gpt-5.5-2026-04-23",
+      "ferramentas": [
+        "buscar_evidencia",
+        "chamados_proximos",
+        "verificar_jurisdicao",
+        "impacto_onibus",
+        "decidir"
+      ],
+      "travas": [],
+      "motivo": "Score 0,829 (>=0,75) com 6 ônibus distintos e 32 de 36 passagens com sinal; câmera confirmou obra de concessionária mal fechada em 3 capturas (confiança média informada 0,87) e não há chamado próximo. Impacto alto no trecho: 1.771 viagens de ônibus/dia útil."
+    },
+    {
+      "ocorrencia_id": "OC-0006",
+      "faixa": "alta",
+      "score": 0.828,
+      "acao": "abrir_chamado",
+      "resultado": "auto",
+      "decisor": "llm:gpt-5.5-2026-04-23",
+      "ferramentas": [
+        "buscar_evidencia",
+        "chamados_proximos",
+        "verificar_jurisdicao",
+        "impacto_onibus",
+        "decidir"
+      ],
+      "travas": [],
+      "motivo": "Abrir chamado: score 0,828 (>=0,75) com 6 veículos distintos e 33/36 passagens com sinal, além de câmera com confiança média 0,83; não há chamado próximo e a via não é concedida. Impacto alto no trecho: 731 viagens de ônibus por dia útil."
+    },
+    {
+      "ocorrencia_id": "OC-0007",
+      "faixa": "media",
+      "score": 0.547,
+      "acao": "revisao_humana",
+      "resultado": "pendente",
+      "decisor": "llm:gpt-5.5-2026-04-23",
+      "ferramentas": [
+        "buscar_evidencia",
+        "chamados_proximos",
+        "verificar_jurisdicao",
+        "impacto_onibus",
+        "decidir"
+      ],
+      "travas": [],
+      "motivo": "Score 0,547 está na faixa média (0,45 a 0,75), que pela regra vai sempre para revisão humana; há 4 veículos distintos, 11/36 passagens com sinal e evidência de câmera com confiança até 0,89. Não há chamado próximo e o impacto é alto: 1009 viagens de ônibus/dia útil no trecho; serviço indicado é da LIGHT, prazo aproximado 1 dia útil."
+    },
+    {
+      "ocorrencia_id": "OC-0008",
+      "faixa": "alta",
+      "score": 0.853,
+      "acao": "abrir_chamado",
+      "resultado": "auto",
+      "decisor": "llm:gpt-5.5-2026-04-23",
+      "ferramentas": [
+        "buscar_evidencia",
+        "chamados_proximos",
+        "verificar_jurisdicao",
+        "impacto_onibus",
+        "decidir"
+      ],
+      "travas": [],
+      "motivo": "Abrir chamado: score 0,853 (>=0,75) com 6 veículos distintos e 36/36 passagens com sinal, além de câmera com confiança média 0,81; não há chamado próximo e a via não é concedida. Impacto alto no trecho: 1.970 viagens de ônibus/dia útil."
+    },
+    {
+      "ocorrencia_id": "OC-0009",
+      "faixa": "alta",
+      "score": 0.858,
+      "acao": "abrir_chamado",
+      "resultado": "auto",
+      "decisor": "llm:gpt-5.5-2026-04-23",
+      "ferramentas": [
+        "buscar_evidencia",
+        "chamados_proximos",
+        "verificar_jurisdicao",
+        "impacto_onibus",
+        "decidir"
+      ],
+      "travas": [],
+      "motivo": "Score 0,858 (>=0,75) com 6 ônibus distintos, 36/36 passagens com sinal e câmera confirmando semáforo apagado (confiança visão 0,83); não há chamado próximo e a via não é concedida. Impacto relevante: 740 viagens de ônibus por dia útil no trecho."
+    },
+    {
+      "ocorrencia_id": "OC-0010",
+      "faixa": "alta",
+      "score": 0.848,
+      "acao": "abrir_chamado",
+      "resultado": "auto",
+      "decisor": "llm:gpt-5.5-2026-04-23",
+      "ferramentas": [
+        "buscar_evidencia",
+        "chamados_proximos",
+        "verificar_jurisdicao",
+        "impacto_onibus",
+        "decidir"
+      ],
+      "travas": [],
+      "motivo": "Score 0,848 (>=0,75) com 6 veículos distintos e 36/36 passagens com sinal; não há chamado próximo e a via não é concedida. Impacto alto: 1.862 viagens de ônibus/dia útil no trecho, com velocidade média observada de 7,2 km/h e câmera confirmando alagamento."
+    }
+  ]
+}

@@ -1,6 +1,23 @@
 # Olho na Pista
 
-> Builders Day Rio · 28/11/2026.
+> Builders Day Rio · 28/11/2026 · Trilha Aberta · Time Gente Boa
+
+**Em uma frase:** a frota de ônibus vira o sensor da cidade. Um agente transforma o que os ônibus sentem em
+chamados para a Conservação, manda o duvidoso para uma pessoa e **usa os próximos ônibus para conferir se o
+reparo durou**, reabrindo o chamado com evidência quando não durou.
+
+**Testar agora:** https://olho-na-pista.vercel.app/ (qualquer usuário e senha) → ícone **Central do operador**, ou
+direto https://app-production-58520846.up.railway.app/operador → **▶ Rodar um dia de ônibus**.
+
+## Para quem avalia: onde está cada critério
+
+| Critério | Evidência no repositório |
+|---|---|
+| **Impacto real** | Usuário: despachador das 23 Gerências de Conservação. Meta oficial de 90% de buracos no prazo, realizado 86,1%; 147 mil chamados/ano; 82,9% dos servidores aptos a se aposentar (seção Problema; fonte em `Olho na Pista/Pesquisa/Seconserva - Relatório de Gestão 2024.md`). Prioridade pelas **viagens de ônibus por dia útil no trecho** (GTFS real da SMTR) |
+| **Fluxo agêntico** | `backend/app/pos_dado/agente.py`: laço de ferramentas do LLM (`buscar_evidencia`, `chamados_proximos`, `verificar_jurisdicao`, `impacto_onibus`) que termina em `decidir`; travas no código (`aplicar_travas`); fila do operador; verificação do reparo pelos ônibus (`servico.py`). **Saída real em produção:** `docs/evidencias/decisoes-agente-producao.json` (10 decisões do `gpt-5.5`, com ferramentas e motivo) |
+| **Produto** | Central do operador (`/operador`): fila com Confirmar/Descartar, chamados com linha do tempo, baixa da equipe, painel com % no prazo × meta. Passo a passo em "Teste do jurado" |
+| **Engenharia** | 114 testes sem rede e sem chave (`cd backend && uv run pytest -q`), incluindo o ciclo completo e o laço do LLM roteirizado; Postgres + PostGIS testado de verdade; fallback sem chave; ponto único de LLM (`app/llm.py`); contrato entre as frentes (`Olho na Pista/Arquitetura/Tabela ocorrencias (contrato pré → pós).md`) |
+| **Honestidade** | Ônibus, câmera, acelerômetro e 1746 são SIMULADOS, com selo na tela e `simulado = true` em toda linha. Reais: trajeto e viagens/dia (GTFS SMTR), ruas oficiais, o LLM decidindo, o banco |
 
 - **Nome do time:** Gente Boa
 - **Integrantes:** André Gonçalves, Daniel Barbosa, Gabriel Ladeira e João Lavall
@@ -74,7 +91,9 @@ usadas na ordem, as travas que mudaram a proposta e o motivo (`/api/pos-dado/dec
 - **Decisão humana:** o operador da Conservação confirma ou rejeita tudo o que tem evidência intermediária
   (`/api/pos-dado/fila`) e a equipe informa o reparo. Cada decisão guarda quem decidiu (agente, modelo ou
   operador), as ferramentas usadas, as travas acionadas e o motivo (`/api/pos-dado/decisoes`).
-- **Como a IA foi usada para construir:** Claude Code, com a base de receitas do time.
+- **Como a IA foi usada para construir:** Claude Code em sessões paralelas, uma por frente (pré-dado, pós-dado,
+  site), com a base de receitas do time (`.claude/skills/`). Os commits feitos com IA levam `Co-Authored-By`. As
+  decisões de produto (limiares, quem decide, o que é simulado) estão registradas no cofre `Olho na Pista/`.
 
 ### O que é simulado
 
@@ -91,6 +110,9 @@ Mudar o gabarito (`PUT /api/pre-dado/mundo`) muda o resultado.
 - Bibliotecas de código aberto listadas em `backend/pyproject.toml` e `front/package.json`.
 - Dados públicos: GTFS da SMTR (trajeto da linha 867), camada de logradouros da Prefeitura do Rio.
 - `dados_SINTETICOS/` e `mapa/`: dados **sintéticos** gerados no dia por script (não são dados reais do 1746).
+- Site (`V1_Site/`): bibliotecas Leaflet, leaflet-heat e Chart.js (em `static/vendor/`); mapa base MapTiler.
+- O GTFS da SMTR veio do repositório do desafio (`mobilidade/referencias/gtfs_schedule.zip`); as viagens/dia
+  são calculadas por `backend/scripts/gtfs_impacto.py`, escrito no dia.
 
 Tudo em `backend/app/pre_dado/`, `backend/app/pos_dado/`, `backend/app/api/pre_dado.py`,
 `backend/app/api/pos_dado.py`, `backend/tests/test_pre_dado.py`, `backend/tests/test_pos_dado.py`,

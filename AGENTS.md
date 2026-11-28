@@ -7,7 +7,10 @@ alagamento, lixo, árvore caída, semáforo apagado) e o sistema entrega isso à
 
 - **Pré-dado** (`backend/app/pre_dado/`): sensores do ônibus → detectores sem LLM → agente de
   percepção → uma linha por problema na tabela `ocorrencias` (Postgres + PostGIS).
-- **Pós-dado**: lê `ocorrencias`, julga com LLM, abre chamados. Só lê as tabelas do pré-dado.
+- **Pós-dado** (`backend/app/pos_dado/`): agente de julgamento (LLM + ferramentas + travas no código) lê
+  `ocorrencias`, abre chamados no 1746 SIMULADO, manda a evidência intermediária para o operador e fecha ou
+  reabre o chamado pela verificação dos ônibus. No pré-dado, escreve só `chamado_id`, `protocolo_1746`
+  (`vincular_chamado`) e `status = em_verificacao`. Tela: `/operador`. Estado: `Olho na Pista/Pós-dado/`.
 - Contrato da linha: `Olho na Pista/Arquitetura/Tabela ocorrencias (contrato pré → pós).md`.
   Evidências: `Olho na Pista/Pré-dado/Tabelas de evidência (capturas e eventos_sinal).md`.
 - Glossário: `Olho na Pista/CONTEXT.md`. Esquemática: `Olho na Pista/Pré-dado/00 - Nascimento do dado.md`.
