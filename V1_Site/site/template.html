@@ -94,6 +94,25 @@ main{position:relative;overflow:hidden}
 /* ---------- NEVE (chat) e CARREGAMENTO (globo) ---------- */
 #neve{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
 #chat>*:not(#neve){position:relative;z-index:1}
+
+#chat>#hist{position:absolute;left:0;top:0;bottom:0;width:264px;z-index:3;background:#ffffffd9;backdrop-filter:blur(8px);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:12px 10px;transition:transform .2s ease}
+#chat:not(.hs)>#hist{transform:translateX(-100%)}
+#chat.hs{padding-left:264px}
+#hist h3{font-size:12px;font-weight:600;color:var(--mut);margin:14px 8px 6px}
+#hist .novo{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;font:inherit;font-size:14px;font-weight:600;color:var(--navy);padding:9px 10px;border-radius:9px;cursor:pointer;text-align:left}
+#hist .novo:hover,#hist .item:hover{background:#eaf4fb}
+#hist .lista{flex:1;overflow:auto;scrollbar-width:thin}
+#hist .item{display:flex;align-items:center;gap:4px;padding:8px 10px;border-radius:9px;cursor:pointer;font-size:13.5px;color:var(--ink)}
+#hist .item.on{background:#dcecf7}
+#hist .item span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hist .item button{border:0;background:none;color:var(--mut);cursor:pointer;opacity:0;font-size:13px;padding:2px 5px;border-radius:5px}
+#hist .item:hover button{opacity:1}#hist .item button:hover{background:#fff;color:#b3261e}
+#hist .vazio2{font-size:13px;color:var(--mut);padding:8px 10px}
+#chat>#btnMenu{position:absolute;left:12px;top:12px;z-index:4}
+#chat.hs>#btnMenu{left:276px}
+#chat>#btnNovaTopo{position:absolute;right:16px;top:12px;z-index:4;display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;color:var(--navy);font:inherit;font-size:13.5px;font-weight:600;padding:7px 12px;border-radius:10px;cursor:pointer}
+#btnNovaTopo:hover{background:#eaf4fb}
+@media(max-width:800px){#chat.hs{padding-left:0}#chat.hs>#btnMenu{left:12px}}
 #carregando{position:fixed;inset:0;z-index:5000;display:flex;align-items:center;justify-content:center;background:#f3f5f7e6;
   backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .15s ease}
 #carregando.on{opacity:1;pointer-events:auto}
@@ -272,14 +291,20 @@ main{position:relative;overflow:hidden}
     <button class="tab on" data-v="chat" data-tip="Agente de IA" onclick="ir('chat')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button>
     <button class="tab" data-v="mapa" data-tip="Mapa e gráficos" onclick="ir('mapa')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3 3 6v15l6-3 6 3 6-3V3l-6 3-6-3z"/><path d="M9 3v15M15 6v15"/></svg></button>
     <button class="tab" data-v="dado" data-tip="Como nasce o dado" onclick="ir('dado')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l3-8 5 16 3-8h5"/></svg></button>
-    <a class="tab" data-tip="Central do operador" aria-label="Central do operador" href="https://app-production-58520846.up.railway.app/operador" target="_blank" rel="noopener" style="text-decoration:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
     <div class="sp"></div>
     <button class="user" id="avatar" title="Sair" onclick="sair()">?</button>
   </nav>
   <main>
     <!-- CHAT -->
-    <section class="view vazio" id="chat">
+    <section class="view vazio hs" id="chat">
       <canvas id="neve" aria-hidden="true"></canvas>
+      <aside id="hist" aria-label="Histórico de conversas">
+        <button class="novo" id="btnNova"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Nova conversa</button>
+        <h3>Conversas</h3>
+        <div class="lista" id="listaConv"></div>
+      </aside>
+      <button class="ic" id="btnMenu" title="Histórico de conversas" aria-label="Mostrar ou esconder o histórico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <button id="btnNovaTopo" title="Nova conversa"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Nova conversa</button>
       <div class="msgs" id="msgs"></div>
       <div class="conversa" id="conversa" role="status"><i></i><span id="convTxt">Ouvindo…</span><button id="convSair">Encerrar</button></div>
       <div class="centro">
@@ -455,7 +480,9 @@ function setBase(k){baseAtual=k;[camadaBase,refCamada].forEach(c=>c&&map.removeL
 function iniciarMapa(){
   const sel=(id,arr,first)=>$(id).innerHTML='<option value="">'+first+'</option>'+arr.map(x=>'<option>'+x+'</option>').join('');
   sel('fCat',D.CAT,'Todas');sel('fOr',[...new Set(D.SUB.map(s=>s[2]))].sort(),'Todos');
-  map=L.map('map',{preferCanvas:true,zoomControl:true}).setView([-22.93,-43.47],11);
+  const RIO=L.latLngBounds([-23.09,-43.80],[-22.74,-43.09]); /* município do Rio de Janeiro */
+  map=L.map('map',{preferCanvas:true,zoomControl:true,maxBoundsViscosity:1,zoomSnap:.25});
+  map.fitBounds(RIO);map.setMinZoom(map.getZoom());map.setMaxBounds(RIO.pad(.08));
   lay=L.layerGroup().addTo(map);lerChave().then(()=>setBase('padrao'));
   ['fCat','fOr'].forEach(i=>$(i).onchange=atualizar);
   $('fSc').oninput=()=>{$('vSc').textContent=(+$('fSc').value).toFixed(2).replace('.',',');atualizar()};
@@ -681,7 +708,7 @@ function entender(q){const t=' '+norm(q)+' ',f={};
   if(t.includes('persistent')||t.includes('ativ')||t.includes('abert'))f.st='ativas';else if(t.includes('nova'))f.st='nova';else if(t.includes('sumi')||t.includes('resolv'))f.st='sumiu';
   const org=[...new Set(D.SUB.map(s=>s[2]))].find(o=>t.includes(norm(o)));if(org)f.org=org;
   f.ranking=/(mais|ranking|top|piores|quais bairros)/.test(t);return f}
-function responder(q){const f=entender(q);
+function responder(q,fx){const f=fx||entender(q);
   let r=D.P.filter(p=>{const S=D.SUB[p[2]];
     if(f.bairro!==undefined&&p[6]!==f.bairro)return false;if(f.ap&&D.B[p[6]][1]!==f.ap)return false;
     if(f.cat&&S[1]!==f.cat)return false;if(f.sub&&!norm(S[0]).includes(f.sub))return false;if(f.org&&S[2]!==f.org)return false;
@@ -700,27 +727,67 @@ function responder(q){const f=entender(q);
   return{t,f}}
 function bolha(html,c){$('chat').classList.remove('vazio');const d=document.createElement('div');d.className='b '+c;d.innerHTML=html;$('msgs').append(d);$('msgs').scrollTop=1e9;return d}
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-/* ---- envio: texto + fotos; agente local (regras) ou Claude via servir.py ---- */
-let fotos=[];
 const md=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
-async function viaClaude(q,contexto,temFoto){
+let fotos=[];
+/* ---- histórico de conversas (fica só neste navegador) ---- */
+let HIST=[],CV=null;
+try{HIST=JSON.parse(localStorage.getItem('onp_conversas')||'[]')}catch(_){HIST=[]}
+const salvar=()=>{try{localStorage.setItem('onp_conversas',JSON.stringify(HIST.slice(0,40)))}catch(_){}};
+function listarConv(){const L=$('listaConv');
+  if(!HIST.length){L.innerHTML='<div class="vazio2">Nenhuma conversa ainda.</div>';return}
+  L.innerHTML=HIST.map(c=>'<div class="item'+(CV&&CV.id===c.id?' on':'')+'" data-id="'+c.id+'"><span>'+esc(c.titulo)+'</span><button title="Apagar conversa" data-del="'+c.id+'">✕</button></div>').join('');
+  L.querySelectorAll('.item').forEach(el=>el.onclick=e=>{if(e.target.dataset.del){apagarConv(e.target.dataset.del);return}abrirConv(el.dataset.id)})}
+function novaConversa(){CV=null;ULT=null;fotos=[];renderAnexos();$('msgs').innerHTML='';$('chat').classList.add('vazio');$('q').focus();listarConv()}
+function abrirConv(id){const c=HIST.find(x=>x.id===id);if(!c)return;CV=c;ULT=c.ult||null;$('msgs').innerHTML='';
+  c.msgs.forEach(m=>{const d=document.createElement('div');d.className='b '+m.c;d.innerHTML=m.h;$('msgs').append(d)});
+  $('chat').classList.remove('vazio');$('msgs').scrollTop=1e9;listarConv()}
+function apagarConv(id){HIST=HIST.filter(c=>c.id!==id);salvar();if(CV&&CV.id===id)novaConversa();else listarConv()}
+function registrar(c,h,t,titulo){if(!CV){CV={id:String(Date.now()),titulo:(titulo||'Conversa').slice(0,48),msgs:[],ts:Date.now()};HIST.unshift(CV)}
+  CV.msgs.push({c,h,t});CV.ult=ULT;CV.ts=Date.now();HIST=[CV,...HIST.filter(x=>x!==CV)];salvar();listarConv()}
+$('btnNova').onclick=$('btnNovaTopo').onclick=novaConversa;
+$('btnMenu').onclick=()=>$('chat').classList.toggle('hs');
+if(innerWidth<900)$('chat').classList.remove('hs');
+listarConv();
+
+/* ---- conversa natural: cumprimentos, agradecimentos e perguntas fora dos dados ---- */
+let ULT=null; // últimos filtros usados, para perguntas de continuação ("e em Bangu?")
+const SEM_FILTRO=f=>f.bairro===undefined&&!f.ap&&!f.cat&&!f.org&&!f.st&&!f.sub;
+const PALAVRAS_DADOS=/(ocorrenc|quantas|quantos|total|cidade|ranking|bairro|buraco|lixo|arvore|alag|semaforo|poste|bueiro|calcada|resumo|urgente|score|chamado|orgao|comlurb|seconserva|rio-luz|geo-rio|cet-rio|defeito|problema|persistent|nova|resolvid)/;
+function conversa(q){const t=norm(q);
+  if(/^(oi|ola|opa|bom dia|boa tarde|boa noite|e ai|eae|hey|hello)\b/.test(t))return 'Olá! Sou o agente do Olho na Pista. Posso resumir ocorrências por bairro, área ou tipo de problema, mostrar o que é mais urgente e apontar o órgão responsável. O que você quer ver?';
+  if(/(obrigad|valeu|brigad|thanks)/.test(t))return 'Por nada! Se quiser, posso olhar outro bairro ou tipo de problema.';
+  if(/(quem (e|eh) voce|o que (voce|vc) faz|como funciona|ajuda|o que posso perguntar)/.test(t))return 'Eu leio as ocorrências que a frota de ônibus detecta (buracos, lixo, árvores caídas, bueiros, semáforos) e respondo com números por bairro, área e órgão responsável. Exemplos: "buracos em Bangu", "o que é mais urgente na Zona Oeste?" ou "quais bairros têm mais lixo?".';
+  return null}
+function visaoGeral(){const at=D.P.filter(p=>D.ST[p[3]]!=='sumiu');const m=new Map();at.forEach(p=>m.set(p[6],(m.get(p[6])||0)+1));
+  const top=[...m].sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>D.B[x[0]][0]+' ('+fmt(x[1])+')').join(', ');
+  return 'Visão geral da base: '+fmt(D.P.length)+' ocorrências, '+fmt(at.length)+' ativas. Bairros com mais casos ativos: '+top+'.'}
+function preparar(q){let f=entender(q);const curta=norm(q).split(' ').length<=5||/^e\s/.test(norm(q));
+  if(ULT&&curta&&!SEM_FILTRO(f)){['cat','sub','org','st'].forEach(k=>{if(f[k]===undefined&&ULT[k]!==undefined)f[k]=ULT[k]})}
+  return f}
+async function viaClaude(q,contexto,hist){
   if(!location.protocol.startsWith('http'))return null;
   try{const c=new AbortController();setTimeout(()=>c.abort(),25000);
     const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},signal:c.signal,
-      body:JSON.stringify({pergunta:q,contexto,fotos:fotos.length?fotos.map(f=>f.dados):[]})});
+      body:JSON.stringify({pergunta:q,contexto,historico:hist,fotos:fotos.length?fotos.map(f=>f.dados):[]})});
     if(!r.ok)return null;const j=await r.json();return j.texto?j:null}catch(_){return null}}
 async function perguntar(txt){const q=(txt||$('q').value).trim();if(!q&&!fotos.length)return;$('q').value='';
-  const env=fotos;let html=env.map(f=>'<img class="foto" src="'+f.url+'" alt="foto enviada">').join('')+esc(q);bolha(html,'u');
+  const env=fotos;const hist=(CV?CV.msgs:[]).slice(-10).map(m=>({role:m.c==='u'?'user':'assistant',content:m.t}));
+  let html=env.map(f=>'<img class="foto" src="'+f.url+'" alt="foto enviada">').join('')+esc(q);bolha(html,'u');registrar('u',html,q||'Foto enviada',q||'Foto enviada');
   const w=bolha('<span class="typing"><span></span><span></span><span></span></span>','a');
-  const local=q?responder(q):{t:'Recebi a foto. Me diga <b>o que é</b> e <b>onde fica</b> (rua e bairro) para eu verificar nas ocorrências.'};
+  let local,contexto,dados=false;
+  if(!q){local={t:'Recebi a foto. Me diga <b>o que é</b> e <b>onde fica</b> (rua e bairro) para eu verificar nas ocorrências.'};contexto='(o usuário enviou só uma foto)'}
+  else{const f=preparar(q),papo=conversa(q);
+    if(papo&&SEM_FILTRO(f)){local={t:esc(papo)};contexto='(papo geral, sem consulta aos dados) '+visaoGeral()}
+    else if(SEM_FILTRO(f)&&!PALAVRAS_DADOS.test(norm(q))){local={t:'Não entendi bem essa pergunta. Posso consultar as ocorrências por <b>bairro</b>, <b>área</b> (Zona Sul, Zona Oeste…), <b>tipo</b> (buraco, lixo, árvore, bueiro) ou <b>órgão</b>. Tente, por exemplo: "buracos em Bangu".'};contexto='(a pergunta não indica bairro, tipo ou órgão) '+visaoGeral()}
+    else{local=responder(q,f);ULT=f;dados=true;contexto=local.t.replace(/<[^>]+>/g,'')}}
   if(env.length&&q)local.t='Recebi '+(env.length>1?env.length+' fotos':'a foto')+'.\n\n'+local.t;
-  const contexto=local.t.replace(/<[^>]+>/g,'');
-  const rem=await viaClaude(q||'(o usuário enviou apenas uma foto)',contexto,env.length);
+  const rem=await viaClaude(q||'(o usuário enviou apenas uma foto)',contexto,hist);
   fotos=[];renderAnexos();
   await new Promise(r=>setTimeout(r,rem?0:450));
   const texto=rem?md(rem.texto)+'<span class="fonte">Resposta da IA com base nos dados da plataforma</span>':local.t;
-  w.innerHTML=texto+(local.f?'<br><span class="lnk">Ver no mapa</span>':'');
-  if(local.f)w.querySelector('.lnk').onclick=()=>verNoMapa(local.f);$('msgs').scrollTop=1e9;
+  w.innerHTML=texto+(dados&&local.f&&!rem?'<br><span class="lnk">Ver no mapa</span>':'');
+  if(dados&&local.f&&!rem)w.querySelector('.lnk').onclick=()=>verNoMapa(local.f);$('msgs').scrollTop=1e9;
+  registrar('a',w.innerHTML,w.textContent.replace('Ver no mapa',''));
   falar(w.textContent.replace('Ver no mapa','').replace('Resposta da IA com base nos dados da plataforma',''));}
 /* ---- anexar fotos ---- */
 function renderAnexos(){$('anexos').innerHTML=fotos.map((f,i)=>'<div class="anexo"><img src="'+f.url+'" alt=""><button title="Remover" data-i="'+i+'">✕</button></div>').join('');
