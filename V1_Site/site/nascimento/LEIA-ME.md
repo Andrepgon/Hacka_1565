@@ -53,8 +53,12 @@ Para o detector de visão por modelo do backend usar os mesmos quadros, copie `q
 
 ## Mapa
 
-Sem configuração, o mapa base é o OpenFreeMap (dados do OpenStreetMap, sem chave).
-Para usar o MapTiler, crie o arquivo `config.local.js` nesta pasta (ele fica fora do git):
+O fundo do mapa é da MapTiler, com a chave do time, como no resto do site. Sem chave não há fundo:
+a rota e os pontos são desenhados sozinhos, sobre fundo escuro.
+
+- **Dentro do site:** a cena pede a chave em `/api/config` (o `servir.py` e a função `api/config.js` do Vercel
+  respondem com a variável `MAPTILER_API_KEY`).
+- **Sozinha, com dois cliques:** crie o arquivo `config.local.js` nesta pasta (ele fica fora do git):
 
 ```js
 window.MAPTILER_KEY = "sua-chave";

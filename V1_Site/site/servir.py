@@ -60,6 +60,10 @@ class Handler(SimpleHTTPRequestHandler):
             sys.stderr.write("[chat] " + (fmt % args) + "\n")
 
     def do_GET(self):
+        if self.path == "/api/config":  # chave pública do mapa (MapTiler); restrinja o domínio no painel da MapTiler
+            out = json.dumps({"maptiler_api_key": os.getenv("MAPTILER_API_KEY", "")}).encode()
+            self.send_response(200); self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(out))); self.end_headers(); self.wfile.write(out); return
         if self.path.startswith("/api/ao-vivo/"):
             return self._ao_vivo()
         return super().do_GET()
@@ -113,6 +117,7 @@ if __name__ == "__main__":
     url = f"http://localhost:{PORTA}/{PAGINA}"
     print(f"Site em {url}")
     print("Chat:", f"Claude ({MODELO})" if os.getenv("ANTHROPIC_API_KEY") else "agente local (defina ANTHROPIC_API_KEY para usar o Claude)")
+    print("Mapa:", "MapTiler" if os.getenv("MAPTILER_API_KEY") else "sem chave da MapTiler (fundo neutro; defina MAPTILER_API_KEY)")
     print(f"Dados ao vivo: {RAILWAY} (somente leitura)")
     print("Ctrl+C para parar.")
     threading.Timer(0.8, lambda: webbrowser.open(url)).start()

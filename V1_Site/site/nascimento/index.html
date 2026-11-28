@@ -311,15 +311,23 @@ const font = (ctx, size, weight) => { ctx.font = `${weight || 400} ${size * REM}
 let map = null, mapReady = false;
 const bb = R.rota.reduce((b, p) => ({ x0:Math.min(b.x0, p[0]), x1:Math.max(b.x1, p[0]), y0:Math.min(b.y0, p[1]), y1:Math.max(b.y1, p[1]) }),
   { x0:180, x1:-180, y0:90, y1:-90 });
-function loadMap() {
+// Fundo do mapa: MapTiler com a chave do time, como no resto do site. A chave vem de config.local.js
+// (cena aberta sozinha) ou da rota /api/config do site. Sem chave não há fundo: a rota é desenhada sozinha.
+async function chaveDoMapa() {
+  if (window.MAPTILER_KEY) return window.MAPTILER_KEY;
+  if (!location.protocol.startsWith('http')) return '';
+  try { const r = await fetch('/api/config'); if (r.ok) return ((await r.json()).maptiler_api_key || '').trim(); } catch (_) { /* sem a rota: segue sem fundo */ }
+  return '';
+}
+async function loadMap() {
+  const key = await chaveDoMapa();
+  if (!key) return;
   const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css';
   document.head.appendChild(css);
   const s = document.createElement('script'); s.src = 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js';
   s.onload = () => {
     try {
-      const key = window.MAPTILER_KEY;
-      // Com chave: MapTiler. Sem chave: OpenFreeMap (dados do OpenStreetMap), que não pede cadastro.
-      const style = key ? `https://api.maptiler.com/maps/streets-v2-dark/style.json?key=${key}` : 'https://tiles.openfreemap.org/styles/dark';
+      const style = `https://api.maptiler.com/maps/streets-v2-dark/style.json?key=${encodeURIComponent(key)}`;
       map = new maplibregl.Map({ container:'map', style, center:rotaAt(hero.m), zoom:14, attributionControl:{ compact:true } });
       map.on('load', () => { mapReady = true; cur.camera(true);
         const a = document.querySelector('.maplibregl-ctrl-attrib'); if (a) a.classList.remove('maplibregl-compact-show'); });

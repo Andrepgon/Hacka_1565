@@ -1405,24 +1405,29 @@ function filtrados(f=filtro()){return D.P.filter(p=>passa(p,f))}
 const COR_ST2={nova:'#00a0dc',persistente:'#004a80',sumiu:'#b5c0cb'};Object.assign(COR_ST,COR_ST2);
 let map,camadaBase,lay,modo='bolhas',vis='map';
 const ESRI='https://server.arcgisonline.com/ArcGIS/rest/services/';
-const OFM='https://tiles.openfreemap.org/styles/';
-const ATR_OFM='<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
-// OpenFreeMap: mapa vetorial aberto, sem chave (mesmo fallback do front React do time). Satélite: Esri, sem chave.
+// Fundo do mapa: MapTiler com a chave do time (sem chave, o mapa fica com fundo neutro e as ocorrências por cima).
+// A chave vem de MAPTILER_API_KEY no servir.py (rota /api/config) ou da constante abaixo.
+let MAPTILER_KEY='';
+const MT=(id)=>'https://api.maptiler.com/maps/'+id+'/style.json?key='+encodeURIComponent(MAPTILER_KEY);
+const ATR_MT='<a href="https://www.maptiler.com/copyright/" target="_blank" rel="noopener">© MapTiler</a>';
 const BASES={
-  padrao:{gl:OFM+'liberty'},
-  claro:{gl:OFM+'positron'},
-  escuro:{gl:OFM+'dark'},
-  brilhante:{gl:OFM+'bright'},
+  padrao:{mt:'streets-v2'},
+  claro:{mt:'dataviz'},
+  escuro:{mt:'streets-v2-dark'},
+  brilhante:{mt:'outdoor-v2'},
   satelite:{raster:ESRI+'World_Imagery/MapServer/tile/{z}/{y}/{x}',ref:ESRI+'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',atr:'Imagens © Esri'}};
 let baseAtual='padrao',refCamada;
 function aviso(t){const a=$('avisoMapa');a.innerHTML=t;a.classList.toggle('on',!!t);clearTimeout(aviso.t);if(t)aviso.t=setTimeout(()=>a.classList.remove('on'),12000)}
-function falhou(k){if(baseAtual!==k)return;aviso('O fundo do mapa não carregou. Verifique a internet'+(location.protocol==='file:'?' ou abra o site com <b>python servir.py</b>':'')+'. As ocorrências continuam no mapa.')}
+function falhou(k){if(baseAtual!==k)return;aviso('O fundo do mapa não carregou. Confira a chave da MapTiler e a internet. As ocorrências continuam no mapa.')}
+async function lerChave(){if(MAPTILER_KEY||!location.protocol.startsWith('http'))return;
+  try{const r=await fetch('/api/config');if(r.ok){const j=await r.json();MAPTILER_KEY=(j.maptiler_api_key||'').trim()}}catch(_){}}
 function setBase(k){baseAtual=k;[camadaBase,refCamada].forEach(c=>c&&map.removeLayer(c));camadaBase=refCamada=null;
   document.querySelectorAll('#camLista button').forEach(b=>b.classList.toggle('on',b.dataset.b===k));
   $('camAtual').querySelector('.th').className='th th-'+(k==='satelite'?'padrao':'sat');
   const B=BASES[k];
-  if(B.gl){
-    camadaBase=L.maplibreGL({style:B.gl,attribution:ATR_OFM}).addTo(map);
+  if(B.mt&&!MAPTILER_KEY){aviso('Fundo do mapa desligado: falta a chave da MapTiler. Defina <b>MAPTILER_API_KEY</b> e rode <b>python servir.py</b>. Enquanto isso, a camada <b>Satélite</b> funciona.');return}
+  if(B.mt){
+    camadaBase=L.maplibreGL({style:MT(B.mt),attribution:ATR_MT}).addTo(map);
     let erros=0,ok=false;const gl=camadaBase.getMaplibreMap();
     gl.on('load',()=>ok=true);gl.on('error',()=>{if(!ok&&++erros===3)falhou(k)});
     setTimeout(()=>{if(!ok)falhou(k)},12000);
@@ -1433,7 +1438,7 @@ function iniciarMapa(){
   const sel=(id,arr,first)=>$(id).innerHTML='<option value="">'+first+'</option>'+arr.map(x=>'<option>'+x+'</option>').join('');
   sel('fCat',D.CAT,'Todas');sel('fOr',[...new Set(D.SUB.map(s=>s[2]))].sort(),'Todos');
   map=L.map('map',{preferCanvas:true,zoomControl:true}).setView([-22.93,-43.47],11);
-  setBase('padrao');lay=L.layerGroup().addTo(map);
+  lay=L.layerGroup().addTo(map);lerChave().then(()=>setBase('padrao'));
   ['fCat','fOr'].forEach(i=>$(i).onchange=atualizar);
   $('fSc').oninput=()=>{$('vSc').textContent=(+$('fSc').value).toFixed(2).replace('.',',');atualizar()};
   $('fSt').querySelectorAll('.pill').forEach(b=>b.onclick=()=>{const k=b.dataset.x;

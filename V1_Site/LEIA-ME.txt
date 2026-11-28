@@ -7,7 +7,9 @@ ABRIR O SITE
   Chat com o Claude (opcional): defina ANTHROPIC_API_KEY antes de rodar o servir.py.
   Sem a chave, o chat usa o agente local (regras sobre os dados).
 
-MAPA: fundo vetorial da OpenFreeMap (aberto, sem chave). Satélite: Esri.
+MAPA: fundo da MapTiler com a chave do time. Antes do servir.py, defina
+  PowerShell:  $env:MAPTILER_API_KEY="sua-chave"
+  Sem chave, o mapa fica com fundo neutro (só a camada Satélite, da Esri, funciona).
 AO VIVO: pelo servir.py, o mapa mostra também as ocorrências do backend do time no Railway
   (somente leitura; mude o endereço com RAILWAY_URL). Aberto direto do arquivo, essa camada não aparece.
 
