@@ -8,3 +8,5 @@ land_dots.json
 nascimento/abertura.job.json
 nascimento/abertura.err.txt
 nascimento/config.local.js
+.env.local
+.env*.local
