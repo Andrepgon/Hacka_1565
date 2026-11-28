@@ -49,7 +49,6 @@ button:disabled{opacity:.55;cursor:wait}
 .topo{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 24px;padding-bottom:16px;border-bottom:1px solid var(--rule2)}
 .topo .tit{flex:1 1 320px;min-width:0}
 .topo p{margin:4px 0 0;color:var(--mut)}
-.selo{display:inline-block;margin-left:8px;vertical-align:middle;padding:2px 8px;border:1px solid var(--att-bd);border-radius:6px;background:var(--att-bg);color:var(--att-ink);font-weight:700;font-size:12px;line-height:1.4}
 .acoes{display:flex;gap:8px;flex-wrap:wrap}
 .aviso{margin:12px 0 0;padding:10px 14px;border-radius:var(--r);font-size:13px}
 .aviso.info{background:var(--brand-bg);color:#003a66}
@@ -61,16 +60,10 @@ button:disabled{opacity:.55;cursor:wait}
 @media(max-width:1020px){.layout{grid-template-columns:minmax(0,1fr)}.lado{position:static;max-height:none}}
 @media(max-width:600px){.pagina{padding:16px 14px 40px}h1{font-size:24px}}
 
-/* ---------- ajuda e teste ---------- */
+/* ---------- ajuda ---------- */
 details.ajuda{margin-top:12px}
 details.ajuda summary,.det summary{cursor:pointer;font-weight:600;color:var(--brand);min-height:32px;display:flex;align-items:center}
 details.ajuda ol{margin:6px 0 0;padding-left:20px;max-width:72ch;color:#33414f}
-.teste{margin-top:16px;display:flex;flex-direction:column;gap:8px}
-.teste form{display:flex;flex-wrap:wrap;gap:8px}
-.teste input{flex:1 1 300px;min-width:0;min-height:44px;padding:0 12px;border:1px solid var(--rule2);border-radius:var(--r);background:var(--sheet)}
-.teste .linha{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
-.est{font-weight:600;font-size:13px}
-.est.ok{color:var(--ok)}.est.ruim{color:var(--bad)}
 
 /* ---------- abas de filtro ---------- */
 .filtros{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
@@ -158,18 +151,10 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
 <a class="skip" href="#fila-sec">Ir para a fila de confirmação</a>
 <div class="pagina">
   <header class="topo">
-    <div class="tit">
-      <h1>Chamados<span class="selo" translate="no">SIMULADO</span></h1>
-      <p>O que foi encontrado, de quem é e o que o agente decidiu. Nada aqui é enviado ao 1746 real.</p>
-    </div>
-    <div class="acoes">
-      <button id="btnDia" class="btn pri" type="button">Simular um dia de ônibus</button>
-      <button id="btnReset" class="btn" type="button">Reiniciar demonstração</button>
-    </div>
+    <div class="tit"><h1>Chamados</h1></div>
   </header>
 
   <p id="msg" class="aviso info" role="status" aria-live="polite" hidden></p>
-  <p id="avisoLLM" class="aviso warn" hidden></p>
 
   <details class="ajuda">
     <summary>Como o agente decide</summary>
@@ -181,30 +166,24 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
     </ol>
   </details>
 
-  <section class="teste" aria-labelledby="t-teste">
-    <div class="linha"><h2 id="t-teste" style="font-size:15px">Testar o agente</h2><span id="chatEstado" class="est mut" role="status">Não testado</span></div>
-    <form id="chatForm">
-      <input id="chatMsg" name="mensagem" type="text" maxlength="300" required autocomplete="off" spellcheck="false" aria-label="Mensagem para o agente" placeholder="Ex.: qual órgão cuida de buraco?…">
-      <button id="chatEnviar" class="btn" type="submit">Enviar mensagem</button>
-    </form>
-    <div id="chatSaida" aria-live="polite"></div>
-  </section>
-
   <div class="layout">
     <main class="col" id="principal">
       <div>
+        <div class="acoes" style="margin-bottom:14px">
+          <button id="btnDia" class="btn pri" type="button">Simular um dia de ônibus</button>
+          <button id="btnReset" class="btn" type="button">Reiniciar demonstração</button>
+        </div>
         <div class="filtros" role="group" aria-label="Filtrar chamados" id="filtros"></div>
         <p class="resumo" id="resumo"></p>
       </div>
 
       <section class="fila" id="fila-sec" aria-labelledby="t-fila" tabindex="-1">
         <div class="cab"><h2 id="t-fila">Esperam a sua confirmação</h2><span id="filaN" class="n"></span></div>
-        <p class="exp">Ocorrências com score entre 0,45 e 0,75. Se você confirmar, o chamado é aberto. Se descartar, ela só volta se a evidência crescer.</p>
         <ol id="fila"></ol>
       </section>
 
       <section aria-labelledby="t-tab">
-        <div class="sec-cab"><h2 id="t-tab">Chamados do 1746</h2><p id="ordem"></p></div>
+        <div class="sec-cab"><h2 id="t-tab">Chamados do 1746</h2></div>
         <div class="tab-wrap">
           <table>
             <caption class="sr">Chamados do 1746 simulado. Escolha um chamado para ver o detalhe.</caption>
@@ -217,14 +196,13 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
 
       <section aria-labelledby="t-dec">
         <h2 id="t-dec">O que o agente decidiu</h2>
-        <p class="mut" style="margin:2px 0 6px;font-size:13px;max-width:70ch">Trilha de auditoria: cada decisão mostra quem decidiu, quais ferramentas usou e se o código travou algo.</p>
         <div id="decisoes"></div>
       </section>
     </main>
 
     <aside class="lado" id="detalhe" aria-label="Chamado em detalhe">
       <h2>Detalhe do chamado</h2>
-      <p class="mut">Escolha um chamado na tabela para ver a linha do tempo, o texto enviado ao órgão e registrar o reparo.</p>
+      <p class="mut">Escolha um chamado na tabela.</p>
     </aside>
   </div>
 </div>
@@ -291,12 +269,6 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
   }
 
   // ---------- desenho ----------
-  function avisoLLM(){
-    var el=$("avisoLLM"), ds=S.decisoes, porRegra=ds.filter(function(d){return /^regras-v1/.test(d.decisor);}).length;
-    if(!porRegra){el.hidden=true;return;}
-    el.hidden=false;
-    el.textContent=porRegra+" de "+ds.length+" decisões saíram de regras fixas (regras-v1), não do modelo de linguagem. Para usar o modelo, configure OPENAI_API_KEY no backend e desligue LLM_FAKE.";
-  }
   function filtros(){
     var c=S.chamados, cnt=function(s){return c.filter(function(x){return x.status===s;}).length;};
     var def=[["tudo","Tudo",c.length+S.fila.length],["fila","Esperam você",S.fila.length],["aberto","Abertos",cnt("aberto")],
@@ -307,9 +279,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
     }).join("")+'<label>Órgão <select id="selOrg"><option value="">Todos</option>'+
       Object.keys(orgs).sort().map(function(o){return '<option'+(S.orgao===o?" selected":"")+'>'+esc(o)+'</option>';}).join("")+"</select></label>";
     var p=S.painel||{}, prazo=p.no_prazo_proporcao==null?null:Math.round(p.no_prazo_proporcao*100);
-    $("resumo").textContent=(prazo==null?"Ainda não há chamados com prazo.":"Dentro do prazo: "+prazo+"% (meta da Seconserva: 90%).")+
-      " O código travou "+(p.travas_acionadas||0)+(p.travas_acionadas===1?" decisão":" decisões")+" do agente."+
-      (p.reaberturas?" Os ônibus reabriram "+p.reaberturas+(p.reaberturas===1?" chamado.":" chamados."):"");
+    $("resumo").textContent=prazo==null?"":"Dentro do prazo: "+prazo+"% (meta da Seconserva: 90%).";
   }
   function faixaHtml(score){
     var pos=Math.max(0,Math.min(100,score*100));
@@ -327,10 +297,10 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
         '<h3>'+esc(o.subtipo)+'</h3><p class="mut">'+esc(o.lat!=null?onde(o):"")+'</p>'+
         '<p style="margin-top:10px!important"><b>Score '+n(d.score,2)+'</b>, faixa '+esc(d.faixa)+'</p>'+faixaHtml(d.score)+'</div>'+
         '<div><dl class="evid">'+dd("Passagens com sinal",esc(o.passagens_com_sinal)+" de "+esc(o.passagens_total))+dd("Ônibus diferentes",esc(o.veiculos_distintos))+
-          (im.viagens_dia_util?dd("Viagens por dia útil",n(im.viagens_dia_util))+dd("Linhas",esc((im.linhas||[]).length)):"")+'</dl>'+
+          (im.viagens_dia_util?dd("Viagens por dia útil",n(im.viagens_dia_util)):"")+'</dl>'+
         '<p class="motivo"><b>Motivo do agente:</b> '+esc(d.motivo)+'</p>'+
         (d.travas&&d.travas.length?'<p class="trava">Trava do código: '+esc(d.travas.join("; "))+'</p>':"")+
-        '<p class="decisor">Decidido por <code translate="no">'+esc(d.decisor)+'</code> com '+d.ferramentas.length+' ferramentas: '+esc(d.ferramentas.join(", "))+'.</p></div>'+
+        '</div>'+
         '<div class="q-c"><input type="text" id="nota-'+id+'" name="nota" autocomplete="off" aria-label="Nota do operador (opcional)" placeholder="Nota (opcional)…">'+
         '<button type="button" class="btn ok" data-op="confirmar" data-id="'+id+'">Confirmar e abrir chamado</button>'+
         '<button type="button" class="btn bad" data-pedir="'+id+'">Descartar ocorrência</button>'+
@@ -347,7 +317,6 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
     });
   }
   function tabela(){
-    $("ordem").textContent=S.ordem?"Ordem de trabalho: "+S.ordem+".":"";
     var v=visiveis(), vz=$("tabVazia");
     $("linhas").innerHTML=v.map(function(c){
       var o=S.ocorr[c.ocorrencia_id]||{}, sub=c.status==="reparado"?"aguarda os ônibus":c.status==="fechado"?"fechado pelos ônibus":c.status==="reaberto"?"reaberto "+c.reaberturas+"×":"";
@@ -367,14 +336,13 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
     var o=S.ocorr[d.ocorrencia_id]||{};
     return '<div class="dec"><b>'+esc(ACAO[d.acao]||d.acao)+'</b>: '+esc(o.subtipo||d.ocorrencia_id)+' <span class="mut"><span class="mono" translate="no">'+esc(d.ocorrencia_id)+'</span>'+
       (d.chamado_id?', chamado <span class="mono" translate="no">'+esc(d.chamado_id)+'</span>':"")+', score '+n(d.score,2)+'</span>'+
-      '<p>'+esc(d.motivo)+'</p>'+(d.travas&&d.travas.length?'<p class="trava">Trava do código: '+esc(d.travas.join("; "))+'</p>':"")+
-      '<p class="decisor">Decidido por <code translate="no">'+esc(d.decisor)+'</code>; ferramentas: '+esc(d.ferramentas.join(", ")||"nenhuma")+(d.resultado!=="auto"?"; resultado: "+esc(d.resultado):"")+'.</p></div>';
+      '<p>'+esc(d.motivo)+'</p>'+(d.travas&&d.travas.length?'<p class="trava">Trava do código: '+esc(d.travas.join("; "))+'</p>':"")+'</div>';
   }
   function decisoes(){
     var ds=S.decisoes; if(!ds.length){$("decisoes").innerHTML='<p class="vazio">Nenhuma decisão ainda. Simule um dia de ônibus e o agente julga cada ocorrência.</p>';return;}
     $("decisoes").innerHTML=ds.slice(0,6).map(decItem).join("")+(ds.length>6?'<details class="det"><summary>Ver as outras '+(ds.length-6)+' decisões</summary>'+ds.slice(6).map(decItem).join("")+'</details>':"");
   }
-  function desenhar(){avisoLLM();filtros();fila();tabela();decisoes();
+  function desenhar(){filtros();fila();tabela();decisoes();
     if(!S.sel&&S.chamados.length&&matchMedia("(min-width:1021px)").matches) S.sel=S.chamados[0].id;
     if(S.sel)detalhe(S.sel,true);}
 
@@ -387,18 +355,17 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
       el.innerHTML=
         '<div class="org"><span class="dot" style="background:'+cor(c.orgao)+'" aria-hidden="true"></span>'+esc(c.orgao)+'<span class="id mono mut" translate="no" style="margin-left:auto;font-weight:400">'+esc(c.id)+'</span></div>'+
         '<h2 style="margin-top:6px">'+esc(c.servico)+'</h2>'+
-        '<p class="sub"><span class="st st-'+esc(c.status)+'">'+esc(SIT[c.status]||c.status)+'</span> · protocolo <span class="mono" translate="no">'+esc(c.protocolo_1746)+'</span></p>'+
+        '<p class="sub"><span class="st st-'+esc(c.status)+'">'+esc(SIT[c.status]||c.status)+'</span></p>'+
         '<dl><dt>Onde</dt><dd>'+esc(onde(c))+'</dd>'+
         '<dt>Prazo</dt><dd>'+esc(c.prazo_texto||"–")+(c.prazo_em?" (até "+dia(c.prazo_em)+", "+esc(prazoTxt(c.prazo_em))+")":"")+(c.fonte_protocolo?' <a href="'+esc(c.fonte_protocolo)+'" rel="noopener" target="_blank">Fonte oficial</a>':"")+'</dd>'+
         (c.viagens_dia_util?'<dt>Impacto</dt><dd>'+n(c.viagens_dia_util)+' viagens de ônibus por dia útil em '+(c.linhas||[]).length+' linhas</dd>':"")+
-        (o.id?'<dt>Ocorrência</dt><dd><span class="mono" translate="no">'+esc(o.id)+'</span>: score '+n(o.score,2)+', '+esc(o.passagens_com_sinal)+' de '+esc(o.passagens_total)+' passagens com sinal, '+esc(o.veiculos_distintos)+' ônibus</dd>':"")+'</dl>'+
+        '</dl>'+
         (pode?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><button class="btn ok sm" data-baixa="bom" data-id="'+esc(c.id)+'">Registrar reparo bem feito</button>'+
           '<button class="btn sm" data-baixa="malfeito" data-id="'+esc(c.id)+'">Registrar reparo malfeito</button></div>'+
-          '<p class="mut" style="font-size:12px;margin:6px 0 0">Simulação: depois de registrar, simule outro dia para os ônibus confirmarem (fecha) ou desmentirem (reabre).</p>':"")+
+          '':"")+
         '<h3 style="font-size:15px;margin-top:20px">Linha do tempo</h3><ol class="tempo">'+
         c.linha_do_tempo.map(function(m){return '<li><b>'+esc(m.evento.replace(/_/g," "))+'</b> <span class="mut">'+esc(m.quem)+', '+esc(FDH.format(new Date(m.quando)))+'</span><br>'+esc(m.detalhe)+'</li>';}).join("")+'</ol>'+
-        '<details class="det"><summary>Texto do chamado enviado ao órgão</summary><pre>'+esc(c.texto)+'</pre></details>'+
-        (r.decisoes&&r.decisoes.length?'<details class="det"><summary>Decisões do agente sobre esta ocorrência</summary>'+r.decisoes.map(decItem).join("")+'</details>':"");
+        '<details class="det"><summary>Texto do chamado enviado ao órgão</summary><pre>'+esc(c.texto)+'</pre></details>';
       if(!silencioso&&!REDUZ){el.classList.remove("troca");void el.offsetWidth;el.classList.add("troca");}
       if(!silencioso&&matchMedia("(max-width:1020px)").matches) el.scrollIntoView({block:"nearest",behavior:REDUZ?"auto":"smooth"});
     }).catch(function(e){msg("Não foi possível abrir o chamado "+id+" ("+e.message+"). Tente de novo.","erro");});
@@ -421,7 +388,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
   $("btnReset").onclick=function(){
     if(!confirm("Apagar ocorrências, decisões e chamados e voltar ao gabarito inicial? Não dá para desfazer.")) return;
     S.sel=null; gravarHash();
-    $("detalhe").innerHTML="<h2>Detalhe do chamado</h2><p class='mut'>Escolha um chamado na tabela para ver a linha do tempo, o texto enviado ao órgão e registrar o reparo.</p>";
+    $("detalhe").innerHTML="<h2>Detalhe do chamado</h2><p class='mut'>Escolha um chamado na tabela.</p>";
     agir(post(POS+"/reiniciar"),"Demonstração reiniciada.");
   };
   document.addEventListener("click",function(e){
@@ -444,27 +411,6 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
   });
   document.addEventListener("change",function(e){if(e.target.id==="selOrg"){S.orgao=e.target.value;gravarHash();desenhar();}});
   addEventListener("hashchange",function(){lerHash();desenhar();});
-
-  // ---------- teste do LLM ----------
-  $("chatForm").onsubmit=function(e){
-    e.preventDefault();
-    var m=$("chatMsg").value.trim(); if(!m||S.ocupado) return;
-    var est=$("chatEstado"), out=$("chatSaida"), bt=$("chatEnviar");
-    function marca(txt,cls){est.textContent=txt;est.className="est "+(cls||"mut");}
-    bt.disabled=true; marca("Enviando…"); out.innerHTML='<p class="mut" style="margin:4px 0 0">Aguardando o modelo…</p>';
-    post(POS+"/teste-llm",{mensagem:m}).then(function(r){
-      if(r.ok){
-        marca("Modelo respondendo","ok");
-        out.innerHTML='<p class="motivo" style="margin-top:4px!important"><b>Agente:</b> '+esc(r.resposta)+'</p>'+
-          '<p class="decisor">Modelo <code translate="no">'+esc(r.modelo)+'</code>, '+esc(r.ms)+' ms, '+esc(r.tokens_entrada)+' tokens de entrada e '+esc(r.tokens_saida)+' de saída.</p>';
-      } else {
-        marca(r.llm_ativo?"Erro no modelo":"Sem modelo: regras fixas","ruim");
-        out.innerHTML='<p class="aviso erro" style="margin:4px 0 0">'+esc(r.erro)+'</p><p class="decisor">Chave configurada: '+(r.chave_configurada?"sim":"não")+'. LLM_FAKE: '+(r.llm_fake?"ligado":"desligado")+'.</p>';
-      }
-    }).catch(function(err){
-      marca("Falhou","ruim"); out.innerHTML='<p class="aviso erro" style="margin:4px 0 0">'+esc(err.message)+'. Confira se o backend novo está publicado e tente de novo.</p>';
-    }).then(function(){bt.disabled=false;});
-  };
 
   lerHash(); carregar();
 })();
