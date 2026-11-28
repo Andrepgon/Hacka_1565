@@ -41,7 +41,8 @@ Legenda: ✅ verificado (abrimos e vimos dados) · 🟡 parcial (documentação 
 |---|---|---|---|
 | RDD2022 (Univ. de Tóquio, desafio CRDDC 2022) | 🟡 | Fotos rotuladas para testar a Sentinela | 47.420 imagens de 6 países, com buracos e trincas. Licença divergente (CC BY 4.0 nos espelhos, CC BY-SA 4.0 em outros): conferir antes de usar. Arquivos grandes (o do Japão tem ~1 GB): baixar só uma amostra |
 | Fotos do time | — | Fotos reais do Rio | Tirar perto do evento, sem rostos nem placas |
-| Acelerômetro e câmera de ônibus | ❌ | — | Não há dado público. Gerado pelo simulador. Ver [[O que é real e o que é simulado]] |
+| Câmeras dos ônibus novos (Sistema RIO) | 🟡 | Fonte real futura da Sentinela | Exigidas no contrato (Anexo I.5 da SMTR): câmera frontal Full HD, traseira, pontos cegos. A API para a Prefeitura será especificada depois; não há acesso público. Ver [[Câmeras e sensores dos ônibus]] |
+| Acelerômetro de ônibus | ❌ | — | Fora da telemetria mínima do contrato. Gerado pelo simulador. Ver [[O que é real e o que é simulado]] |
 
 ## Roteamento
 

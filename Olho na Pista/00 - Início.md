@@ -22,6 +22,15 @@ Nome provisório. Usuário principal: **a Prefeitura do Rio** (Secretaria Munici
 
 ## Mapa do cofre
 
+**Glossário:** [[CONTEXT]]
+
+**Pré-dado (frente em construção)**
+- [[00 - Nascimento do dado]] (esquemática)
+- [[Tabelas de evidência (capturas e eventos_sinal)]]
+- [[V0 da apresentação do pré-dado]]
+- [[Decisões em aberto do pré-dado]]
+- [[Fluxo de trabalho com worktrees]]
+
 **Produto**
 - [[01 - Problema e usuário]]
 - [[02 - Visão do produto]]
@@ -42,6 +51,7 @@ Nome provisório. Usuário principal: **a Prefeitura do Rio** (Secretaria Munici
 **Dados**
 - [[Fontes de dados]]
 - [[O que é real e o que é simulado]]
+- [[Câmeras e sensores dos ônibus]]
 
 **Hackathon**
 - [[Rubrica]]
@@ -53,6 +63,7 @@ Nome provisório. Usuário principal: **a Prefeitura do Rio** (Secretaria Munici
 **Pesquisa**
 - [[Casos de referência]]
 - [[Contexto do Rio]]
+- [[Serviços e órgãos do 1746]]
 - [[Diferença para o ChatGPT]]
 - [[Decisão - 1746 ou Conservação direto]]
 - [[Ideia descartada - Comlurb]]

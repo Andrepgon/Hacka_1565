@@ -24,6 +24,7 @@ Mais uma tela de apoio: o **simulador de frota**, que faz ônibus reais (trajeto
 - Ônibus é pesado e sente o buraco no acelerômetro. O Pothole Patrol (MIT, Boston, táxis) mostrou que dá para detectar falhas de pavimento com acelerômetro e GPS ([[Casos de referência]]).
 - Vários ônibus passando no mesmo ponto confirmam o buraco sem depender de reclamação.
 - A Prefeitura já recebe dados embarcados: o COM Rio, inaugurado em 01/10/2026, junta GPS, bilhetagem e câmeras dos coletivos ([[Contexto do Rio]]).
+- O contrato do Sistema RIO exige **câmera frontal Full HD** nos ônibus novos e manda entregar as imagens à Prefeitura por API, em formato próprio para visão computacional. Esses ônibus já rodam em Santa Cruz e Campo Grande ([[Câmeras e sensores dos ônibus]]).
 
 ## Como cada agente decide
 

@@ -29,7 +29,8 @@ Voltar para [[00 - Início]].
 - Vocês confiariam num chamado aberto por sensor de ônibus? O que precisaria?
 
 **Para verificar:**
-- As câmeras dos ônibus que chegam ao COM Rio são internas ou também frontais?
+- ~~As câmeras dos ônibus são internas ou também frontais?~~ Respondida: os ônibus novos do Sistema RIO têm câmera frontal Full HD por contrato, e as imagens chegam no fim da jornada ([[Câmeras e sensores dos ônibus]]). Continua aberto: quando sai a especificação da API de imagens, e se a frota antiga tem alguma câmera externa.
+- O DVR ou o ADAS dos ônibus novos registram impacto (sensor G) e expõem isso por API?
 - Os editais IplanRio 03/2025 e 04/2025 já têm parceiro escolhido?
 - Qual serviço vale para buraco na calçada: "Reparo de buraco na calçada" ou "Fiscalização de buraco na calçada"?
 - A Linha Amarela tem prazo próprio no serviço de fiscalização da pavimentação?

@@ -10,7 +10,7 @@ Voltar para [[00 - Início]].
 ## 1746 e o serviço de buraco
 
 - O 1746 recebe pedidos por site, app "1746 Rio", telefone 1746 / (21) 3460-1746, WhatsApp e agência na Cidade Nova.
-- O catálogo público tem **907 serviços**. Cerca de 160 estão ligados a mobilidade (contagem aproximada, por palavras-chave).
+- O catálogo público tem **907 serviços**. Cerca de 160 estão ligados a mobilidade (contagem aproximada, por palavras-chave). Temas, órgãos e o que o ônibus pode ver em [[Serviços e órgãos do 1746]].
 - **"Reparo de buraco, deformação ou afundamento na pista"** é da Seconserva, com prazo esperado de **6 dias úteis**. Cobre ciclovias, a pista da Transoeste, túneis, viadutos e o renivelamento de tampões e grelhas.
 - **Exclusões:** buraco de obra de concessionária vai para "Fiscalização de obras de concessionárias de serviços públicos" (15 dias úteis; o 1746 pede o nome da empresa no uniforme e as placas da obra). Buraco na calçada tem serviço próprio.
 - Existe um serviço específico: "Fiscalização da manutenção da pavimentação da Linha Amarela".

@@ -15,8 +15,8 @@ Voltar para [[00 - Início]]. Fluxo geral em [[03 - Fluxo ponta a ponta]].
 | Origem | Campos | Observação |
 |---|---|---|
 | Cidadão | foto, lat/lon, texto opcional | Foto real, enviada pelo jurado na demo |
-| Ônibus: acelerômetro | `vehicle_id`, linha, ts, lat/lon, velocidade, pico vertical (g) | **SIMULADO** sobre trajetos GPS reais. Ver [[O que é real e o que é simulado]] |
-| Ônibus: câmera | quadro da câmera frontal no momento do pico | **SIMULADO** com imagens públicas ou fotos do time |
+| Ônibus: acelerômetro | `vehicle_id`, linha, ts, lat/lon, velocidade, pico vertical (g) | Não está na telemetria mínima do contrato do Sistema RIO (hipótese: sensor de impacto do DVR/ADAS ou módulo extra). **SIMULADO** sobre trajetos GPS reais. Ver [[Câmeras e sensores dos ônibus]] |
+| Ônibus: câmera frontal | quadro da câmera frontal Full HD, com geolocalização | Existe por contrato nos ônibus novos do Sistema RIO. As imagens chegam por API no fim da jornada (análise em lote, D+1); tempo real só sob pedido. **SIMULADO** na demo com imagens públicas ou fotos do time |
 
 ## Passos (o agente escolhe a ordem e quais usar)
 
