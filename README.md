@@ -30,6 +30,32 @@ alagamento, lixo, árvore caída, fio caído e semáforo apagado. Um **agente de
 e por tipo e grava uma linha por problema. Um **agente de julgamento** (LLM) lê essas linhas, pede a evidência
 quando precisa e decide o que vai para a Prefeitura.
 
+## Os agentes (onde ver e onde está o código)
+
+```mermaid
+flowchart LR
+    O[Ônibus: GPS, acelerômetro, câmera<br/>SIMULADOS no trajeto real da 867] --> P[Agente de percepção<br/>pré-dado]
+    P -->|uma linha por problema| T[(Tabela ocorrencias<br/>Postgres + PostGIS)]
+    T --> J[Agente de julgamento<br/>pós-dado, LLM + ferramentas]
+    J -->|evidência forte| C[Chamado no 1746<br/>SIMULADO]
+    J -->|evidência intermediária| H{Operador da<br/>Conservação}
+    H -->|confirma| C
+    C --> E[Equipe dá baixa]
+    E -->|próximos ônibus| P
+    P -->|sem sinal: sumiu| F[Chamado fecha]
+    P -->|sinal voltou| R[Chamado reabre com evidência]
+```
+
+| Agente | O que decide | Ferramentas e dados | Onde o código trava ou o humano entra | Código e testes | Onde ver |
+|---|---|---|---|---|---|
+| **Agente de percepção** (pré-dado) | Quais quadros da câmera olhar, o que é o mesmo problema (agrupamento por lugar e tipo), o que é ruído ou lombada conhecida, o score e quando um problema "sumiu" | Detector de sinal (sem LLM), detector de visão (`call_model` com lista fechada de rótulos), camada oficial de ruas da Prefeitura | Só grava subtipos da lista fechada; nada sobre pessoas ou placas; tudo com `simulado = true` | `backend/app/pre_dado/agente/percepcao.py` · `tests/test_pre_dado.py` | Site: aba do mapa; API `/api/pre-dado/ocorrencias` |
+| **Agente de julgamento** (pós-dado) | Abrir chamado, anexar a um existente, mandar para o operador ou descartar, com o motivo | LLM num laço de ferramentas: `buscar_evidencia`, `chamados_proximos` (30 m), `verificar_jurisdicao` (órgão, prazo, via concedida), `impacto_onibus` (**viagens/dia pelo GTFS real da SMTR**), termina em `decidir` | **Travas no código:** score ≥ 0,75 com ≥ 3 ônibus pode abrir; 0,45 a 0,75 vai **sempre** para o operador; duplicata sempre anexa. Sem chave, `regras-v1` decide e se identifica | `backend/app/pos_dado/agente.py` (+ `ferramentas.py`, `servico.py`) · `tests/test_pos_dado.py` | **Central do operador**: fila, chamados, linha do tempo e "O que o agente decidiu" |
+| **Verificação pelos ônibus** (ciclo fechado) | Depois da baixa da equipe, se o reparo durou: fecha o chamado ou reabre com a evidência | Contagem de passagens sem sinal no pré-dado (5 seguidas) | A equipe informa o reparo; o sistema não confia, confere | `backend/app/pos_dado/servico.py` (`dar_baixa`, `sincronizar_verificacao`) | Central do operador: "Reaberto pelos ônibus" na linha do tempo |
+| Chat do site (apoio) | Responde perguntas sobre os dados | OpenAI via função do Vercel | — | `V1_Site/site/api/chat.js` | Site: aba de chat |
+
+Cada decisão do agente de julgamento fica gravada com quem decidiu (modelo, regras ou operador), as ferramentas
+usadas na ordem, as travas que mudaram a proposta e o motivo (`/api/pos-dado/decisoes`).
+
 ## Arquitetura / abordagem
 
 - **Pré-dado** (`backend/app/pre_dado/`): simulador → detector de sinal → detector de visão → agente de
@@ -130,6 +156,24 @@ traz o do malfeito. Os ids da fila e dos chamados vêm das respostas anteriores.
 fila, use o id que `/fila` mostrar.
 
 Deploy: o serviço usa `deploy/Dockerfile` (variável `RAILWAY_DOCKERFILE_PATH` no Railway). Para atualizar: `railway up --detach`.
+
+## Estrutura do repositório
+
+| Pasta | O que tem |
+|---|---|
+| `backend/app/pre_dado/` | Pré-dado: simulador (`sim/`), detector de sinal (`sinal/`), detector de visão (`visao/`), agente de percepção (`agente/`), banco (`db/`, Postgres + PostGIS ou memória) |
+| `backend/app/pos_dado/` | Pós-dado: agente de julgamento (`agente.py`), ferramentas (`ferramentas.py`), operações do chamado (`servico.py`), banco (`store.py`), tela do operador (`static/operador.html`) |
+| `backend/app/api/` | Rotas HTTP: `pre_dado.py` (`/api/pre-dado/*`) e `pos_dado.py` (`/api/pos-dado/*`) |
+| `backend/app/llm.py` | Ponto único de chamada ao modelo (`call_model`), com cascata, custo e modo falso para testes |
+| `backend/tests/` | Testes sem rede e sem chave (`uv run pytest -q`) |
+| `backend/scripts/` | `gtfs_impacto.py`: gera as viagens de ônibus por dia por trecho a partir do GTFS da SMTR |
+| `backend/data/` | Gabarito do mundo simulado, rota da linha 867, catálogo de subtipos, viagens/dia (GTFS) |
+| `V1_Site/site/` | Site do Vercel (mapa e chat) |
+| `deploy/` | Dockerfile e configuração do Railway |
+| `docs/` | Contrato dos templates, roteiro da demo e pitch |
+| `Olho na Pista/` | Cofre do Obsidian: pesquisa, decisões, contratos entre as frentes e estado de cada parte |
+| `dados_SINTETICOS/`, `mapa/` | Dados **sintéticos** gerados no dia e o mapa de demonstração |
+| `front/` | Front React do template (não usado na demo) |
 
 ## Rodar local
 

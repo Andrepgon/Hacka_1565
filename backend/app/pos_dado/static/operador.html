@@ -44,6 +44,21 @@ details summary{cursor:pointer;color:var(--pri);margin-top:6px}footer{margin:30p
   </div>
 </div></header>
 <main class="wrap">
+  <section class="card" aria-label="Os agentes" style="margin-top:16px">
+    <strong>Como funciona esta tela</strong>
+    <ol style="margin:8px 0 0;padding-left:20px">
+      <li><b>Agente de percepção</b> (pré-dado): os ônibus passam, ele junta câmera e acelerômetro e grava uma
+        ocorrência por problema, com score.</li>
+      <li><b>Agente de julgamento</b> (pós-dado): para cada ocorrência, o modelo consulta evidência, chamado próximo,
+        órgão e prazo e as viagens de ônibus no trecho, e decide: abrir chamado, anexar, mandar para você ou
+        descartar. O código trava o que foge da regra.</li>
+      <li><b>Você</b> confirma ou descarta o que veio para a fila. A equipe dá baixa no reparo.</li>
+      <li><b>Verificação pelos ônibus</b>: no dia seguinte, sem sinal o chamado fecha sozinho; se o sinal volta, ele
+        reabre com a evidência.</li>
+    </ol>
+    <div class="meta" style="margin-top:6px">Comece por <b>▶ Rodar um dia de ônibus</b>. Cada decisão aparece em
+      "O que o agente decidiu", com quem decidiu e por quê.</div>
+  </section>
   <div id="msg" role="status" aria-live="polite"></div>
   <section class="kpis" aria-label="Indicadores">
     <div class="kpi"><small>Na fila do operador</small><b id="k-fila">–</b></div>
