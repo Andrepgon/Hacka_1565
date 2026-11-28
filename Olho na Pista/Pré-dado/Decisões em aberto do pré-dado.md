@@ -31,7 +31,7 @@ Voltar para [[00 - Nascimento do dado]].
 | Q12 | Semáforo pelo padrão de velocidade, usando semáforos do OpenStreetMap (ODbL; não há camada aberta da CET-Rio) | Incluir |
 | Q13 | ~~Uma linha por ocorrência, atualizada todo dia~~ **Decidida pelo contrato do time:** `id` estável + `ocorrencias_historico` por dia, estados `nova`, `persistente`, `em_verificacao`, `sumiu`, `descartada` ([[Tabela ocorrencias (contrato pré → pós)]]) | Feito |
 | Q14 | Postgres com PostGIS (Supabase) compartilhado; pré-dado dono de `ocorrencias`, `capturas`, `eventos_sinal` ([[Tabelas de evidência (capturas e eventos_sinal)]]); imagens só recorte borrado, de bancos abertos | Sim |
-| Idioma | Colunas em português (contrato) ou inglês ([[Modelo de dados]])? Ajuste 10 do contrato | Português, para bater com o CSV sintético |
+| Idioma | **Decidido:** português no padrão do Data Lake da Prefeitura (`id_veiculo`, `captura_datahora`, `simulado_indicador`), ver [[Sistemas da Prefeitura (stack)]] | Feito |
 | Q15 | Registrar como decisões: (1) fronteira = linha no Postgres em lote; (2) pré-dado sem LLM | Sim |
 
 ## Fatos que sustentam as recomendações

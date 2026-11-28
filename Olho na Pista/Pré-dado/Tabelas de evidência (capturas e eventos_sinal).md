@@ -13,45 +13,47 @@ O pré-dado é o único que escreve nas três tabelas. O pós-dado só lê.
 
 ## SQL (proposta, mesmo padrão PostGIS da `ocorrencias`)
 
+Nomes de coluna no padrão do Data Lake da Prefeitura (decisão 1 de [[Sistemas da Prefeitura (stack)]]): `[id_][entidade_]dimensao[_unidade]`, minúsculas, sem acento.
+
 ```sql
 CREATE TABLE capturas (
-  id               text PRIMARY KEY,               -- CAP-...
-  veiculo_id       text NOT NULL,
-  linha            text NOT NULL,
-  ts               timestamptz NOT NULL,
-  geom             geography(Point, 4326) NOT NULL,
-  lat              double precision NOT NULL,
-  lon              double precision NOT NULL,
-  velocidade_kmh   real,
-  camera           text NOT NULL DEFAULT 'frontal',
-  imagem_url       text NOT NULL,                  -- só recorte borrado (LGPD)
-  imagem_credito   text,                           -- autor + licença (bancos abertos)
-  deteccoes        jsonb NOT NULL DEFAULT '[]',    -- [{subtipo_id, confianca, bbox, modelo}]
-  simulado         boolean NOT NULL DEFAULT false
+  id_captura          text PRIMARY KEY,           -- CAP-...
+  id_veiculo          text NOT NULL,
+  id_linha            text NOT NULL,
+  captura_datahora    timestamptz NOT NULL,
+  geom                geography(Point, 4326) NOT NULL,
+  latitude            double precision NOT NULL,
+  longitude           double precision NOT NULL,
+  velocidade_kmh      real,
+  camera_tipo         text NOT NULL DEFAULT 'frontal',
+  imagem_url          text NOT NULL,              -- só recorte borrado (LGPD)
+  imagem_credito      text,                       -- autor + licença (bancos abertos)
+  deteccoes           jsonb NOT NULL DEFAULT '[]', -- [{id_subtipo, confianca_proporcao, bbox, modelo_nome}]
+  simulado_indicador  boolean NOT NULL DEFAULT false
 );
-CREATE INDEX capturas_geom_idx ON capturas USING gist (geom);
-CREATE INDEX capturas_ts_idx   ON capturas (ts);
+CREATE INDEX capturas_geom_idx     ON capturas USING gist (geom);
+CREATE INDEX capturas_datahora_idx ON capturas (captura_datahora);
 
-CREATE TYPE tipo_evento_sinal AS ENUM
+CREATE TYPE evento_sinal_tipo AS ENUM
   ('impacto_vertical', 'desvio_lateral', 'lentidao_anomala',
    'semaforo_sem_parada', 'semaforo_parada_longa');
 
 CREATE TABLE eventos_sinal (
-  id               text PRIMARY KEY,               -- EVS-...
-  veiculo_id       text NOT NULL,
-  linha            text NOT NULL,
-  ts               timestamptz NOT NULL,
-  geom             geography(Point, 4326) NOT NULL,
-  lat              double precision NOT NULL,
-  lon              double precision NOT NULL,
-  velocidade_kmh   real,
-  tipo             tipo_evento_sinal NOT NULL,
-  intensidade      real,                           -- g (impacto, desvio) ou segundos (semáforo)
-  janela           jsonb,                          -- trecho da série em volta do evento
-  simulado         boolean NOT NULL DEFAULT false
+  id_evento           text PRIMARY KEY,           -- EVS-...
+  id_veiculo          text NOT NULL,
+  id_linha            text NOT NULL,
+  evento_datahora     timestamptz NOT NULL,
+  geom                geography(Point, 4326) NOT NULL,
+  latitude            double precision NOT NULL,
+  longitude           double precision NOT NULL,
+  velocidade_kmh      real,
+  evento_tipo         evento_sinal_tipo NOT NULL,
+  intensidade_valor   real,                       -- g (impacto, desvio) ou segundos (semáforo)
+  janela_serie        jsonb,                      -- trecho da série em volta do evento
+  simulado_indicador  boolean NOT NULL DEFAULT false
 );
-CREATE INDEX eventos_sinal_geom_idx ON eventos_sinal USING gist (geom);
-CREATE INDEX eventos_sinal_ts_idx   ON eventos_sinal (ts);
+CREATE INDEX eventos_sinal_geom_idx     ON eventos_sinal USING gist (geom);
+CREATE INDEX eventos_sinal_datahora_idx ON eventos_sinal (evento_datahora);
 ```
 
 ## Formato de `ocorrencias.evidencias` (proposta)
@@ -64,5 +66,5 @@ Hoje o CSV sintético guarda também `chamado_sintetico_relacionado`. Combinar c
 
 ## Pendências
 
-- O idioma das colunas ainda está em aberto (ajuste 10 do contrato). Aqui segue o português, como a `ocorrencias`.
+- Idioma decidido: português no padrão do Data Lake. A `ocorrencias` do contrato ainda usa os nomes antigos (`passagens_total`, `simulado`…) e precisa ser renomeada pelo dono do contrato no mesmo padrão.
 - O CSV sintético de `ocorrencias` não tem ainda as linhas de `capturas` e `eventos_sinal` que os ids apontam.
