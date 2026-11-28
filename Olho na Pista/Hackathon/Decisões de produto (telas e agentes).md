@@ -46,9 +46,10 @@ desenho antigo de [[Tickets do time]] e [[Escopo do MVP e cortes]] no que confli
 | 3 | Página Rotas (confirmado: são duas pessoas em Rotas, uma no agente e uma na página) | a definir |
 | 4 | Tela Chamados, com o agente do pós-dado escancarado para o júri | a definir |
 
-> [!warning] Sem dono
-> A tela **Na rua** não entrou em nenhuma frente. Até alguém assumir, ela continua sendo a cena
-> `V1_Site/site/nascimento/`. Preencher os nomes na coluna Dono.
+> [!success] Na rua tem dono
+> A tela **Na rua** fica com o **Gabriel** (assumida em 28/11). Base: o desenho em
+> `design/claude-design/na-rua.html` e os dados de `GET /api/pre-dado/viagem` e `POST /api/pre-dado/dias`.
+> Até ficar pronta, a cena `V1_Site/site/nascimento/` continua no lugar. Preencher os outros nomes na coluna Dono.
 
 ## Desenhos (Claude Design)
 
