@@ -10,8 +10,8 @@
 chamados para a Conservação, manda o duvidoso para uma pessoa e **usa os próximos ônibus para conferir se o
 reparo durou**, reabrindo o chamado com evidência quando não durou.
 
-**Testar agora:** https://olho-na-pista.vercel.app/ → ícone **Central do operador**, ou
-direto https://app-production-58520846.up.railway.app/operador → **▶ Rodar um dia de ônibus**.
+**Testar agora:** o agente trabalha na **Central do operador**: https://app-production-58520846.up.railway.app/operador
+→ **▶ Rodar um dia de ônibus**. O site com mapa e chat está em https://olho-na-pista.vercel.app/.
 
 ## Para quem avalia: onde está cada critério
 
