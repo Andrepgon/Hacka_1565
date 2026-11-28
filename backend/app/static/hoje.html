@@ -24,7 +24,7 @@ button{font:inherit;cursor:pointer}
 .telas a,.telas .off{height:46px;border-radius:13px;color:var(--mut);display:flex;align-items:center;gap:14px;padding:0 12px;font-size:14.5px;font-weight:600;text-decoration:none}
 .telas a:hover{background:var(--chip);color:var(--tx)}
 .telas a[aria-current=page]{background:var(--pri);color:var(--pri-tx);box-shadow:0 4px 12px rgba(0,74,128,.26)}
-.telas .off{opacity:.6;cursor:default}.telas .off small{font-size:11px;font-weight:600;margin-left:auto}
+.telas .off{cursor:default;white-space:nowrap;gap:12px}.telas .off small{font-size:11px;font-weight:600;margin-left:auto;padding:1px 7px;border-radius:99px;background:var(--chip)}
 .telas .rodape{margin-top:auto;padding:12px;border-radius:12px;background:var(--bg);font-size:12px;line-height:1.45;color:var(--mut)}
 .telas .rodape b{color:var(--tx)}
 @media (max-width:760px){.app{flex-direction:column}.telas{position:static;height:auto;flex:none;flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--bd);padding:10px}
@@ -50,7 +50,7 @@ h2{margin:0;font-size:17px;font-weight:650;letter-spacing:-.01em}
 .chips{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:12px;background:var(--chip)}
 .chips span{height:36px;padding:0 12px;border-radius:9px;display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--mut)}
 .chips span.on{background:var(--card);color:var(--pri);box-shadow:0 1px 2px rgba(16,40,70,.12)}
-.chips span.off{opacity:.65}.chips small{font-size:11px;font-weight:600}
+.chips span.off{cursor:default}.chips small{font-size:11.5px;font-weight:600;padding:1px 7px;border-radius:99px;background:var(--card)}
 .botoes{display:flex;flex-wrap:wrap;gap:8px;margin-left:auto}
 .btn{height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-weight:600;display:inline-flex;align-items:center;gap:8px;text-decoration:none;transition:transform .12s ease,background-color .15s ease}
 .btn:active{transform:scale(.97)}
@@ -82,7 +82,7 @@ ol.pend li:first-child{border-top:0}
 .kpi .rot{font-size:13px;color:var(--mut)}
 .kpi b{font-size:30px;line-height:1.15;font-weight:650;font-variant-numeric:tabular-nums}
 .kpi b.ruim{color:var(--bad)}
-.kpi .det{font-size:12.5px;color:var(--mut)}
+.kpi .det{font-size:12.5px;color:var(--mut);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .kpi .ver{margin-top:auto;font-size:12px;font-weight:600;color:var(--pri)}
 .meta-barra{position:relative;display:block;height:8px;border-radius:4px;background:var(--chip);margin:4px 0 2px}
 .meta-barra i{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
@@ -128,7 +128,7 @@ footer{margin-top:28px;font-size:12.5px;color:var(--mut);max-width:90ch}
   <div class="marca"><b>Olho na Pista</b><span>Prefeitura do Rio</span></div>
   <a href="/hoje" aria-current="page"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Hoje</a>
   <span class="off" aria-disabled="true"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="14" rx="2.5"/><path d="M5 11h14M8 17v3M16 17v3"/></svg>Na rua<small>em construção</small></span>
-  <a href="/operador"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Chamados</a>
+  <a href="/chamados"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Chamados</a>
   <a href="/rotas"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/></svg>Rotas</a>
   <div class="rodape"><b>Linha 867</b><br>Trajeto real (GTFS da SMTR). Ônibus, câmeras e chamados são simulados.</div>
 </nav>
@@ -243,7 +243,7 @@ function desenhar(){
   // Precisa de você: fila do operador, depois reparos que não duraram, depois prazo estourado.
   const itens = [];
   fila.forEach(({decisao:d, ocorrencia:o, impacto:i}) => itens.push({
-    tipo: "Confirmar ou descartar", ruim: false, link: "/operador", botao: "Decidir em Chamados",
+    tipo: "Confirmar ou descartar", ruim: false, link: "/chamados", botao: "Decidir em Chamados",
     nome: `${o?.subtipo ?? "Ocorrência"} · ${o ? onde(o) : d.ocorrencia_id}`,
     meta: [`score ${dec(d.score)}`, o && plural(o.veiculos_distintos, "ônibus", "ônibus diferentes"),
            i?.viagens_dia_util && `${n(i.viagens_dia_util)} viagens/dia`, o?.orgao_sugerido].filter(Boolean).join(" · "),
@@ -253,7 +253,7 @@ function desenhar(){
     if (vistos.has(c.id)) return; vistos.add(c.id);
     const atrasado = estourados.includes(c);
     itens.push({
-      tipo: c.status === "reaberto" ? "Reparo não durou" : "Prazo estourado", ruim: true, link: "/operador", botao: "Abrir em Chamados",
+      tipo: c.status === "reaberto" ? "Reparo não durou" : "Prazo estourado", ruim: true, link: "/chamados", botao: "Abrir em Chamados",
       nome: `${c.servico} · ${c.id}`,
       meta: [c.status === "reaberto" && "reaberto pelos ônibus", atrasado && `prazo venceu em ${dataBR(c.prazo_em)}`,
              c.viagens_dia_util && `${n(c.viagens_dia_util)} viagens/dia`, c.orgao].filter(Boolean).join(" · ")});
@@ -287,7 +287,7 @@ function desenhar(){
   $("#numeros").innerHTML = K.map(k => `
     <button type="button" class="kpi${k.alerta ? " alerta" : ""}" data-k="${k.id}" aria-expanded="${aberto === k.id}" aria-controls="detalhe">
       <span class="rot">${esc(k.rot)}</span><b class="${k.ruim ? "ruim" : ""}">${esc(k.v)}</b>${k.barra || ""}
-      <span class="det">${esc(k.det)}</span><span class="ver">${aberto === k.id ? "Fechar" : "Ver lista"}</span></button>`).join("");
+      <span class="det" title="${esc(k.det)}">${esc(k.det)}</span><span class="ver">${aberto === k.id ? "Fechar" : "Ver lista"}</span></button>`).join("");
   desenharDetalhe();
 
   // O que os ônibus acharam: problemas ativos por tipo, cor do órgão.
@@ -338,7 +338,7 @@ const tabCh = (xs, colPrazo) => `<div class="rolar"><table><thead><tr><th>Chamad
 function desenharDetalhe(){
   const box = $("#detalhe");
   if (!aberto){ box.hidden = true; box.innerHTML = ""; return; }
-  const ir = `<a class="btn peq" href="/operador">Decidir em Chamados</a>`;
+  const ir = `<a class="btn peq" href="/chamados">Decidir em Chamados</a>`;
   const V = {
     novos: ["Problemas novos no último dia", "O que os ônibus viram pela primeira vez no último dia simulado.", D.novos, tabOc(D.novos), ""],
     abertos: ["Chamados abertos", "Do 1746 SIMULADO, na ordem de trabalho: reabertos, prazo mais curto, mais viagens no trecho.", D.abertos, tabCh(D.abertos), ir],
