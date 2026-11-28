@@ -340,9 +340,24 @@ main{position:relative;overflow:hidden}
 #chamados .painel{position:static;width:auto;max-height:none;margin:16px 20px 0;border-radius:14px;box-shadow:none;border:1px solid var(--sep);background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;overflow:visible}
 #chamados .alca{cursor:default;pointer-events:none}
 #chamados .ondas,#chamados .mini{display:none}
-#chamados .cab{padding:12px 16px 0}
-#chamados .pcorpo{display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px 28px;padding:8px 16px 14px;overflow:visible}
+/* cartão em uma linha: total | modos do mapa empilhados | ações da demonstração */
+#chamados .painel{display:grid;grid-template-columns:auto auto minmax(0,1.25fr) minmax(0,1fr);grid-template-areas:"tit modo dia reset" "num modo dia reset";align-items:center;column-gap:clamp(14px,2.4vw,32px);padding:16px 20px}
+#chamados .alca{grid-area:tit;align-self:end}
+#chamados .cab{padding:0}
+#chamados .pcorpo{display:contents}
 #chamados .pcorpo>*{margin:0}
+#chamados .resumo{grid-area:num;align-self:start;border:0;padding:4px 0 0}
+#chamados #fModo{grid-area:modo}
+#chamados #segModo{flex-direction:column;gap:8px;background:none;padding:0}
+#chamados #segModo button{min-width:116px;min-height:36px;padding:0 14px;font-size:13px;background:#fff;border:1px solid var(--line);border-radius:10px}
+#chamados #segModo button.on{background:var(--navy);border-color:var(--navy);color:#fff;box-shadow:none}
+.ch-acao{min-height:72px;padding:0 16px;border-radius:12px;border:1px solid #d5dce4;background:#fff;color:var(--ink);font:650 15px/1.25 var(--font-d);cursor:pointer;transition:background-color 120ms,transform 160ms}
+.ch-acao.pri{background:var(--navy);border-color:var(--navy);color:#fff}
+@media(hover:hover){.ch-acao:hover:not(:disabled){background:#eef2f6}.ch-acao.pri:hover:not(:disabled){background:var(--navy-2)}}
+.ch-acao:active:not(:disabled){transform:scale(.98)}.ch-acao:disabled{opacity:.55;cursor:wait}
+#chDia{grid-area:dia}#chReset{grid-area:reset}
+@media(max-width:700px){#chamados .painel{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"tit modo" "num modo" "dia dia" "reset reset";column-gap:16px;row-gap:0}
+  .ch-acao{min-height:48px;margin-top:10px!important}}
 #chamados .mais{min-width:150px}
 #chamadosFrame{display:block;width:100%;height:900px;border:0}
 /* gráficos */
@@ -519,6 +534,8 @@ main{position:relative;overflow:hidden}
         <div class="pcorpo" id="pcorpo">
           <div class="resumo"><b id="kT">–</b><span><em id="kP">–</em> ainda na via<span id="kS" hidden></span></span></div>
           <div class="f" id="fModo"><div class="seg" id="segModo"><button class="on" data-x="bolhas">Bairros</button><button data-x="calor">Calor</button><button data-x="pontos">Pontos</button></div></div>
+          <button type="button" class="ch-acao pri" id="chDia" disabled>Simular um dia de ônibus</button>
+          <button type="button" class="ch-acao" id="chReset" disabled>Reiniciar demonstração</button>
           <div class="f"><div class="pills" id="fSt">
             <button class="pill on" data-x="nova"><i style="background:#00a0dc"></i>Nova</button>
             <button class="pill on" data-x="persistente"><i style="background:#c23b4f"></i>Persistente</button>
@@ -584,7 +601,10 @@ let mapaPronto=false;
 /* a lista de Chamados fica embutida abaixo do mapa; o quadro cresce com o conteúdo */
 (function(){const f=$('chamadosFrame');
   function aj(){try{const b=f.contentDocument.body;f.style.height=Math.max(400,Math.ceil(b.getBoundingClientRect().height)+40)+'px'}catch(_){}}
-  f.addEventListener('load',()=>{aj();try{new ResizeObserver(aj).observe(f.contentDocument.body)}catch(_){}})})();
+  /* os botões da demonstração ficam no cartão do mapa; quem executa continua sendo a lista (iframe) */
+  function ligar(){try{[['chDia','btnDia'],['chReset','btnReset']].forEach(([fora,dentro])=>{const a=$(fora),b=f.contentDocument.getElementById(dentro);if(!b)return;
+    const espelha=()=>{a.disabled=b.disabled};a.onclick=()=>b.click();espelha();new MutationObserver(espelha).observe(b,{attributes:true,attributeFilter:['disabled']})})}catch(_){}}
+  f.addEventListener('load',()=>{aj();ligar();try{new ResizeObserver(aj).observe(f.contentDocument.body)}catch(_){}})})();
 /* troca de aba sem tela de carregamento: o indicador desliza e a vista entra com fade curto */
 function ir(v,depois){if(document.querySelector('nav .tab.on')?.dataset.v===v){depois&&depois();return}trocar(v);depois&&depois()}
 function moveInd(sem){const t=document.querySelector('nav .tab.on'),i=$('ind');if(!t||!i)return;

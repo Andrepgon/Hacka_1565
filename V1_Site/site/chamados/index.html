@@ -57,7 +57,8 @@ button:disabled{opacity:.55;cursor:wait}
 .layout{margin-top:20px}
 .col{min-width:0;display:flex;flex-direction:column;gap:28px}
 @media(max-width:600px){.pagina{padding:16px 12px 40px}h1{font-size:24px}}
-.emb .topo{display:none}.emb .pagina{padding-top:4px}
+/* embutida, os botões da demonstração ficam no cartão do mapa (shell), que aciona estes aqui */
+.emb .topo,.emb .acoes{display:none}.emb .pagina{padding-top:4px}
 
 
 /* ---------- abas de filtro ---------- */
@@ -91,15 +92,31 @@ select{min-height:44px;padding:0 10px;border:1px solid var(--rule2);border-radiu
 .conf{padding:10px 12px;border:1px solid var(--bad);border-radius:var(--r);font-size:13px;display:flex;flex-direction:column;gap:8px}
 .conf[hidden]{display:none}
 .vazio{padding:16px 0;color:var(--mut);max-width:60ch}
+.obs{margin:0 0 8px;color:var(--mut);font-weight:600}
+/* detalhes de um item da fila: foto à esquerda, dados à direita */
+.detalhes{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:20px;padding:16px;background:var(--paper);border-radius:12px}
+.detalhes[hidden]{display:none}
+.foto{margin:0;min-width:0}
+.foto img,.sem-foto{display:block;width:100%;aspect-ratio:4/3;border-radius:var(--r)}
+.foto img{object-fit:cover;background:var(--rule)}
+.sem-foto{display:grid;place-items:center;border:2px dashed var(--rule2);background:var(--sheet);color:var(--mut)}
+.foto figcaption{margin-top:6px;font-size:12px;color:var(--mut)}
+.detalhes dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);align-content:start;gap:6px 16px}
+.detalhes dt{color:var(--mut)}.detalhes dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+@media(max-width:760px){.detalhes{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:420px){.detalhes{padding:10px}.detalhes dl{grid-template-columns:minmax(0,1fr);gap:0}.detalhes dd{margin-bottom:8px}}
 
 /* ---------- tabela de chamados ---------- */
-.sec-cab{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-bottom:6px}
-.sec-cab p{margin:0;font-size:13px;color:var(--mut)}
-.tab-wrap{overflow-x:auto}
+.sec-cab{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-bottom:10px}
+.sec-cab .n{font-size:13px;font-weight:700;color:var(--mut);background:#e6ebf1;padding:1px 10px;border-radius:99px;font-variant-numeric:tabular-nums}
+/* contorno das tabelas: cartão delimitado, com faixa de cabeçalho e linhas separadas */
+.tab-wrap{overflow-x:auto;background:var(--sheet);border:1px solid var(--rule2);border-radius:14px;box-shadow:0 1px 2px rgba(16,40,70,.06),0 8px 24px rgba(16,40,70,.07)}
 table{width:100%;border-collapse:collapse}
-th{padding:8px 12px;border-bottom:1px solid var(--rule2);font-size:12px;font-weight:600;color:var(--mut);text-align:left;white-space:nowrap}
-td{padding:6px 12px;border-bottom:1px solid var(--rule);vertical-align:middle}
-th.num,td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+th{padding:16px;background:#f1f4f7;border-bottom:1px solid var(--rule2);font-size:12px;font-weight:600;color:var(--mut);letter-spacing:.04em;text-align:left;white-space:nowrap}
+td{padding:12px 16px;border-bottom:1px solid var(--rule);vertical-align:middle}
+th:first-child,td:first-child{padding-left:24px}
+th:last-child,td:last-child{padding-right:24px}
+tbody tr:last-child td{border-bottom:0}
 tbody tr{cursor:pointer;transition:background-color 120ms var(--ease)}
 tbody tr.sel{background:var(--brand-bg)}
 .idbtn{min-height:44px;min-width:44px;padding:0 4px;white-space:nowrap;border:0;background:none;text-align:left;color:var(--brand);text-decoration:underline;text-underline-offset:3px}
@@ -110,10 +127,12 @@ td small{display:block;color:var(--mut);font-size:12px}
 @media(max-width:760px){
   thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   tr{display:block;padding:8px 0;border-bottom:1px solid var(--rule)}
-  td{display:flex;gap:12px;justify-content:space-between;border:0;padding:3px 4px;text-align:right}
+  tbody tr:last-child{border-bottom:0}
+  td,td:first-child,td:last-child,tbody tr:last-child td{display:flex;gap:12px;justify-content:space-between;border:0;padding:3px 14px;text-align:right}
   td::before{content:attr(data-l);color:var(--mut);font-size:12px;text-align:left;flex:none}
-  td.num{text-align:right}
 }
+.prio{display:inline-block;padding:1px 12px;border-radius:99px;font-size:12.5px;font-weight:700}
+.prio-alta{background:#fde2df;color:#8c1c13}.prio-media{background:#fbe7a1;color:#4a3600}.prio-baixa{background:#e6ebf1;color:#3d4d5e}
 
 /* ---------- decisões ---------- */
 .dec{padding:12px 0;border-top:1px solid var(--rule)}
@@ -156,17 +175,32 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
         <p class="resumo" id="resumo"></p>
       </div>
 
-      <section class="fila" id="fila-sec" aria-labelledby="t-fila" tabindex="-1">
-        <div class="cab"><h2 id="t-fila">Esperam a sua confirmação</h2><span id="filaN" class="n"></span></div>
-        <ol id="fila"></ol>
+      <section id="fila-sec" aria-labelledby="t-fila" tabindex="-1">
+        <p class="obs">Chamados que o agente considerou como inconclusivos</p>
+        <div class="fila">
+          <div class="cab"><h2 id="t-fila">Esperam a sua confirmação</h2><span id="filaN" class="n"></span></div>
+          <ol id="fila"></ol>
+        </div>
       </section>
 
-      <section aria-labelledby="t-tab">
-        <div class="sec-cab"><h2 id="t-tab">Chamados do 1746</h2></div>
+      <section id="sec24" aria-labelledby="t-24">
+        <div class="sec-cab"><h2 id="t-24">Chamados nas últimas 24 horas</h2><span id="n24" class="n"></span></div>
         <div class="tab-wrap">
           <table>
-            <caption class="sr">Chamados do 1746 simulado. Escolha um chamado para ver o detalhe.</caption>
-            <thead><tr><th scope="col">Chamado</th><th scope="col">Problema</th><th scope="col">Onde</th><th scope="col">Órgão</th><th scope="col">Prazo</th><th scope="col" class="num">Viagens por dia</th><th scope="col">Situação</th></tr></thead>
+            <caption class="sr">Chamados do 1746 simulado abertos nas últimas 24 horas.</caption>
+            <thead><tr><th scope="col">Chamado</th><th scope="col">Problema</th><th scope="col">Onde</th><th scope="col">Órgão</th><th scope="col">Prazo</th><th scope="col">Situação</th></tr></thead>
+            <tbody id="linhas24"></tbody>
+          </table>
+        </div>
+        <p id="tab24Vazia" class="vazio" hidden></p>
+      </section>
+
+      <section id="sec-tab" aria-labelledby="t-tab">
+        <div class="sec-cab"><h2 id="t-tab">Todos os chamados</h2><span id="nTab" class="n"></span></div>
+        <div class="tab-wrap">
+          <table>
+            <caption class="sr">Todos os chamados do 1746 simulado.</caption>
+            <thead><tr><th scope="col">Chamado</th><th scope="col">Problema</th><th scope="col">Onde</th><th scope="col">Órgão</th><th scope="col">Prazo</th><th scope="col">Situação</th></tr></thead>
             <tbody id="linhas"></tbody>
           </table>
         </div>
@@ -190,11 +224,49 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
   var COR = {"SECONSERVA":"#d95926","RIO-AGUAS":"#3987e5","COMLURB":"#199e70","CET-RIO":"#d55181","LIGHT":"#c98500"};
   var SIT = {aberto:"Aberto", reaberto:"Reaberto", reparado:"Reparado", fechado:"Fechado"};
   var ACAO = {abrir_chamado:"Abriu um chamado", anexar:"Anexou a um chamado existente", revisao_humana:"Pediu confirmação do operador", descartar:"Descartou"};
+  // prioridade = faixa de evidência que o agente atribuiu à decisão (decisao.faixa no backend)
+  var PRIO = {alta:"Alta", media:"Média", baixa:"Baixa"};
   var FD = new Intl.DateTimeFormat("pt-BR",{day:"2-digit",month:"2-digit"});
   var FDH = new Intl.DateTimeFormat("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
   var RT = new Intl.RelativeTimeFormat("pt-BR",{numeric:"auto"});
   var REDUZ = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var S = {painel:null, fila:[], chamados:[], decisoes:[], ocorr:{}, filtro:"tudo", orgao:"", sel:null, ocupado:false, ordem:""};
+  var S = {painel:null, fila:[], chamados:[], decisoes:[], ocorr:{}, filtro:"tudo", orgao:"", sel:null, ocupado:false, ordem:"", abertos:{}};
+  // a fila começa em branco e só aparece depois de uma simulação nesta aba do navegador
+  var CHAVE = "olhonapista.simulou";
+  try { S.simulou = sessionStorage.getItem(CHAVE) === "1"; } catch (_) { S.simulou = false; }
+  function marcarSimulou(sim){S.simulou=sim; try{sim?sessionStorage.setItem(CHAVE,"1"):sessionStorage.removeItem(CHAVE);}catch(_){}}
+  var FONTE = {camera:"Câmera", acelerometro:"Acelerômetro", ambos:"Câmera e acelerômetro"};
+
+  // Fotos ilustrativas (Wikimedia Commons, redimensionadas). A licença exige o crédito na tela.
+  var FOTOS = {
+    buraco:["Santeri Viinamäki","CC BY-SA 4.0","Potholes_on_asphalt_road_20171023.jpg"],
+    arvore:["Nvss132","CC0","Fallen_tree,_16th_Street_NW.jpg"],
+    entulho:["photoheuristic.info","CC BY 2.0","Illegaler_Bauschutt_-_illegal_construction_waste_-_Flickr_-_photoheuristic.info.jpg"],
+    lixo:["Martín Vasco","CC BY-SA 4.0","Street_art_and_waste_on_Coronel_Talbot_and_Gran_Colombia,_Cuenca.jpg"],
+    mato:["Kenneth Allen","CC BY-SA 2.0","Overgrown_weeds_along_Old_Mountfield_Road,_Omagh_-_geograph.org.uk_-_7218374.jpg"],
+    poste:["Дмитрий Cкляренко","CC BY 3.0","Broken_lamp_post,_Verhorechye.jpg"],
+    bueiro:["Bart Everson","CC BY 2.0","Storm_Drain_Clogged_-_Mid-City_New_Orleans.jpg"],
+    alagamento:["User:Flaviohmg","CC BY-SA 3.0","Natal_Brazil_Flood.jpeg"],
+    tampao:["Sindala","CC BY 4.0","Broken_Manhole_Cover_De_Globe_Tegelen.jpg"]
+  };
+  // a primeira regra que casar com o subtipo decide a foto; sem regra, o espaço fica vazio
+  var REGRAS = [["tampao",/tamp[aã]o de bueiro/i],["bueiro",/bueiro|galeria entupid/i],["alagamento",/alagamento|enchente|vazamento de [aá]gua/i],
+    ["poste",/poste danificado|lumin[aá]ria apagada/i],["buraco",/buraco|afundamento/i],["arvore",/[aá]rvore|galho|poda|destoca/i],
+    ["entulho",/entulho/i],["lixo",/descarte irregular de lixo|res[ií]duos em vias|ca[cç]amba/i],["mato",/capina|ro[cç]ada|terreno baldio/i]];
+  function ilustrativa(subtipo){
+    var r=REGRAS.filter(function(x){return x[1].test(subtipo||"");})[0];
+    if(!r) return '<div class="sem-foto">Nenhuma foto adicionada</div>';
+    var f=FOTOS[r[0]];
+    return '<img src="/chamados/fotos/'+r[0]+'.jpg" loading="lazy" alt="Foto ilustrativa: '+esc(subtipo)+'">'+
+      '<figcaption>Foto ilustrativa, não é do local. <a href="https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(f[2])+'" rel="noopener" target="_blank">'+esc(f[0])+', '+f[1]+'</a></figcaption>';
+  }
+  // foto da ocorrência quando o backend mandar uma; a ilustrativa entra se não houver ou se não carregar
+  function foto(o){
+    var url=String(o.imagem_principal_url||"");
+    if(url.indexOf("/api/pre-dado/")!==0) return ilustrativa(o.subtipo);
+    return '<img src="'+esc(url.replace("/api/pre-dado/","/api/ao-vivo/"))+'" loading="lazy" data-sub="'+esc(o.subtipo)+'" alt="Imagem da câmera do ônibus (simulada)">'+
+      '<figcaption>Imagem da câmera do ônibus (simulada)</figcaption>';
+  }
 
   function $(id){return document.getElementById(id);}
   function esc(v){return String(v == null ? "" : v).replace(/[&<>"']/g, function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -234,7 +306,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
       get(POS+"/painel"), get(POS+"/fila"), get(POS+"/chamados"), get(POS+"/decisoes"),
       get(PRE+"/ocorrencias").catch(function(){return {ocorrencias:[]};})
     ]).then(function(r){
-      S.painel=r[0]; S.fila=r[1].itens||[]; S.chamados=r[2].chamados||[]; S.decisoes=r[3].decisoes||[]; S.ordem=r[2].ordem||"";
+      S.painel=r[0]; S.fila=S.simulou?(r[1].itens||[]):[]; S.chamados=r[2].chamados||[]; S.decisoes=r[3].decisoes||[]; S.ordem=r[2].ordem||"";
       var lista=r[4].ocorrencias||r[4].itens||(Array.isArray(r[4])?r[4]:[]); S.ocorr={};
       lista.forEach(function(o){S.ocorr[o.id]=o;});
       S.fila.forEach(function(i){ if(i.ocorrencia) S.ocorr[i.ocorrencia.id]=i.ocorrencia; });
@@ -258,6 +330,19 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
     $("resumo").textContent=prazo==null?"":"Dentro do prazo: "+prazo+"% (meta da Seconserva: 90%).";
   }
   function dd(t,v){return '<div><dt>'+esc(t)+'</dt><dd>'+v+'</dd></div>';}
+  function par(t,v){return v?'<dt>'+esc(t)+'</dt><dd>'+esc(v)+'</dd>':"";}
+  function detalhesFila(o,id){
+    var cam=o.passagens_com_camera>0, acc=o.passagens_com_accel>0,
+        fonte=cam&&acc?FONTE.ambos:cam?FONTE.camera:acc?FONTE.acelerometro:FONTE[o.fontes];
+    var quando=function(iso){return iso?FDH.format(new Date(iso)):"";};
+    return '<div class="detalhes" id="det-'+id+'"'+(S.abertos[id]?"":" hidden")+'><figure class="foto">'+foto(o)+'</figure><dl>'+
+      par("Problema",o.subtipo)+par("Categoria",o.categoria)+par("Órgão",o.orgao_sugerido)+
+      par("Endereço",[o.logradouro,o.bairro].filter(Boolean).join(", "))+
+      par("Coordenadas",o.lat!=null?o.lat.toFixed(5)+", "+o.lon.toFixed(5):"")+
+      par("Detectado por",fonte)+par("Linhas de ônibus",o.linhas_distintas)+
+      par("Visto pela primeira vez",quando(o.primeira_vez_em))+par("Visto pela última vez",quando(o.ultima_vez_em))+
+      '</dl></div>';
+  }
   function fila(){
     $("filaN").textContent=S.fila.length;
     var visivel=S.filtro==="tudo"||S.filtro==="fila"; $("fila-sec").hidden=!visivel;
@@ -267,7 +352,8 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
       return '<li class="item"><div><div class="org"><span class="dot" style="background:'+cor(o.orgao_sugerido)+'" aria-hidden="true"></span><span>'+esc(o.orgao_sugerido)+'</span><span class="id mono" translate="no">'+esc(o.id)+'</span></div>'+
         '<h3>'+esc(o.subtipo)+'</h3><p class="mut">'+esc(o.lat!=null?onde(o):"")+'</p>'+
         '</div>'+
-        '<div><dl class="evid">'+dd("Passagens com sinal",esc(o.passagens_com_sinal)+" de "+esc(o.passagens_total))+dd("Ônibus diferentes",esc(o.veiculos_distintos))+
+        '<div><dl class="evid">'+(PRIO[d.faixa]?dd("Prioridade",'<span class="prio prio-'+d.faixa+'">'+PRIO[d.faixa]+'</span>'):"")+
+          dd("Passagens com sinal",esc(o.passagens_com_sinal)+" de "+esc(o.passagens_total))+dd("Ônibus diferentes",esc(o.veiculos_distintos))+
           (im.viagens_dia_util?dd("Viagens por dia útil",n(im.viagens_dia_util)):"")+'</dl>'+
         '</div>'+
         '<div class="q-c">'+
@@ -275,8 +361,10 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
         '<button type="button" class="btn bad" data-pedir="'+id+'">Descartar ocorrência</button>'+
         '<div class="conf" id="conf-'+id+'" hidden><span>Descartar esta ocorrência? Ela só volta se a evidência crescer.</span>'+
           '<button type="button" class="btn bad sm" data-op="rejeitar" data-id="'+id+'">Sim, descartar</button>'+
-          '<button type="button" class="btn sm" data-cancelar="'+id+'">Manter na fila</button></div></div></li>';
-    }).join(""):'<li class="vazio">Nenhuma ocorrência espera por você. O agente manda para cá o que tem evidência intermediária; use “Simular um dia de ônibus” para gerar novas.</li>';
+          '<button type="button" class="btn sm" data-cancelar="'+id+'">Manter na fila</button></div>'+
+        '<button type="button" class="btn" data-det="'+id+'" aria-expanded="'+!!S.abertos[id]+'" aria-controls="det-'+id+'">Detalhes</button></div>'+
+        detalhesFila(o,id)+'</li>';
+    }).join(""):'<li class="vazio">'+(S.simulou?"Nenhuma ocorrência espera por você. Simule outro dia de ônibus para gerar novas.":"Em branco até a simulação. Clique em “Simular um dia de ônibus” para o agente analisar o que os ônibus encontraram.")+'</li>';
   }
   function visiveis(){
     return S.chamados.filter(function(c){
@@ -285,21 +373,30 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
       return !S.orgao||c.orgao===S.orgao;
     });
   }
-  function tabela(){
-    var v=visiveis(), vz=$("tabVazia");
-    $("linhas").innerHTML=v.map(function(c){
-      var o=S.ocorr[c.ocorrencia_id]||{}, sub=c.status==="reparado"?"aguarda os ônibus":c.status==="fechado"?"fechado pelos ônibus":c.status==="reaberto"?"reaberto "+c.reaberturas+"×":"";
-      return '<tr data-ch="'+esc(c.id)+'"'+(S.sel===c.id?' class="sel"':"")+'>'+
-        '<td data-l="Chamado"><button type="button" class="idbtn mono" translate="no" data-ch="'+esc(c.id)+'" aria-pressed="'+(S.sel===c.id)+'" aria-label="Abrir detalhe do chamado '+esc(c.id)+'">'+esc(c.id)+'</button></td>'+
-        '<td data-l="Problema"><b>'+esc(o.subtipo||c.servico)+'</b></td>'+
-        '<td data-l="Onde">'+esc(onde(c))+'</td>'+
-        '<td data-l="Órgão"><span class="org"><span class="dot" style="background:'+cor(c.orgao)+'" aria-hidden="true"></span>'+esc(c.orgao)+'</span></td>'+
-        '<td data-l="Prazo">'+(c.prazo_em?dia(c.prazo_em)+'<small>'+esc(prazoTxt(c.prazo_em))+'</small>':esc(c.prazo_texto||"–"))+'</td>'+
-        '<td class="num" data-l="Viagens por dia">'+(c.viagens_dia_util?n(c.viagens_dia_util):"–")+'</td>'+
-        '<td data-l="Situação"><span class="st st-'+esc(c.status)+'">'+esc(SIT[c.status]||c.status)+'</span>'+(sub?'<small>'+esc(sub)+'</small>':"")+'</td></tr>';
-    }).join("");
-    vz.hidden=!!v.length||S.filtro==="fila";
-    if(!vz.hidden) vz.textContent=S.chamados.length?"Nenhum chamado neste filtro. Escolha outro filtro ou outro órgão.":"Ainda não há chamados. Use “Simular um dia de ônibus” para os ônibus gerarem ocorrências.";
+  function linha(c){
+    var o=S.ocorr[c.ocorrencia_id]||{}, sub=c.status==="reparado"?"aguarda os ônibus":c.status==="fechado"?"fechado pelos ônibus":c.status==="reaberto"?"reaberto "+c.reaberturas+"×":"";
+    return '<tr data-ch="'+esc(c.id)+'"'+(S.sel===c.id?' class="sel"':"")+'>'+
+      '<td data-l="Chamado"><button type="button" class="idbtn mono" translate="no" data-ch="'+esc(c.id)+'" aria-pressed="'+(S.sel===c.id)+'" aria-label="Abrir detalhe do chamado '+esc(c.id)+'">'+esc(c.id)+'</button></td>'+
+      '<td data-l="Problema"><b>'+esc(o.subtipo||c.servico)+'</b></td>'+
+      '<td data-l="Onde">'+esc(onde(c))+'</td>'+
+      '<td data-l="Órgão"><span class="org"><span class="dot" style="background:'+cor(c.orgao)+'" aria-hidden="true"></span>'+esc(c.orgao)+'</span></td>'+
+      '<td data-l="Prazo">'+(c.prazo_em?dia(c.prazo_em)+'<small>'+esc(prazoTxt(c.prazo_em))+'</small>':esc(c.prazo_texto||"–"))+'</td>'+
+      '<td data-l="Situação"><span class="st st-'+esc(c.status)+'">'+esc(SIT[c.status]||c.status)+'</span>'+(sub?'<small>'+esc(sub)+'</small>':"")+'</td></tr>';
+  }
+  function pintar(ids,lista,vazio){
+    $(ids.corpo).innerHTML=lista.map(linha).join("");
+    $(ids.n).textContent=lista.length;
+    $(ids.corpo).closest(".tab-wrap").hidden=!lista.length;
+    var vz=$(ids.vazio); vz.hidden=!!lista.length; vz.textContent=vazio;
+  }
+  function tabelas(){
+    var v=visiveis(), corte=Date.now()-864e5, soFila=S.filtro==="fila";
+    $("sec24").hidden=soFila; $("sec-tab").hidden=soFila;
+    var recentes=v.filter(function(c){return Date.parse(c.aberto_em)>=corte;})
+      .sort(function(a,b){return Date.parse(b.aberto_em)-Date.parse(a.aberto_em);});
+    var semNada=!S.chamados.length?"Ainda não há chamados. Use “Simular um dia de ônibus” para os ônibus gerarem ocorrências.":"";
+    pintar({corpo:"linhas24",n:"n24",vazio:"tab24Vazia"},recentes,semNada||"Nenhum chamado aberto nas últimas 24 horas neste filtro.");
+    pintar({corpo:"linhas",n:"nTab",vazio:"tabVazia"},v,semNada||"Nenhum chamado neste filtro. Escolha outro filtro ou outro órgão.");
   }
   function decItem(d){
     var o=S.ocorr[d.ocorrencia_id]||{};
@@ -311,8 +408,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
     var ds=S.decisoes; if(!ds.length){$("decisoes").innerHTML='<p class="vazio">Nenhuma decisão ainda. Simule um dia de ônibus e o agente julga cada ocorrência.</p>';return;}
     $("decisoes").innerHTML=ds.slice(0,6).map(decItem).join("")+(ds.length>6?'<details class="det"><summary>Ver as outras '+(ds.length-6)+' decisões</summary>'+ds.slice(6).map(decItem).join("")+'</details>':"");
   }
-  function desenhar(){filtros();fila();tabela();decisoes();
-    if(!S.sel&&S.chamados.length&&matchMedia("(min-width:1021px)").matches) S.sel=S.chamados[0].id;
+  function desenhar(){filtros();fila();tabelas();decisoes();
     if(S.sel)detalhe(S.sel,true);}
 
   function detalhe(id,silencioso){
@@ -350,18 +446,21 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
   $("btnDia").onclick=function(){
     msg("Simulando um dia de ônibus e chamando o agente de julgamento… com o modelo ligado, pode levar alguns segundos.");
     agir(post(POS+"/dia"),function(r){
-      var p=r.pos_dado||{}; return "Dia simulado: "+(p.decisoes||[]).length+" decisões do agente, "+(p.chamados_abertos||[]).length+" chamados abertos, "+
+      marcarSimulou(true);
+      var p=r.pos_dado||{}; return"Dia simulado: "+(p.decisoes||[]).length+" decisões do agente, "+(p.chamados_abertos||[]).length+" chamados abertos, "+
         (p.chamados_fechados||[]).length+" fechados e "+(p.chamados_reabertos||[]).length+" reabertos pelos ônibus.";});
   };
   $("btnReset").onclick=function(){
     if(!confirm("Apagar ocorrências, decisões e chamados e voltar ao gabarito inicial? Não dá para desfazer.")) return;
     S.sel=null; gravarHash();
-    agir(post(POS+"/reiniciar"),"Demonstração reiniciada.");
+    agir(post(POS+"/reiniciar"),function(){marcarSimulou(false); S.abertos={}; return "Demonstração reiniciada.";});
   };
   document.addEventListener("click",function(e){
     if(S.ocupado) return;
     var t=e.target.closest("button,tr[data-ch]"); if(!t) return;
     if(t.dataset.f){S.filtro=t.dataset.f;gravarHash();desenhar();return;}
+    if(t.dataset.det){var painelDet=$("det-"+t.dataset.det), abrir=painelDet.hidden;
+      painelDet.hidden=!abrir; t.setAttribute("aria-expanded",abrir); S.abertos[t.dataset.det]=abrir; return;}
     if(t.dataset.ch){detalhe(t.dataset.ch);return;}
     if(t.dataset.pedir){var c=$("conf-"+t.dataset.pedir);c.hidden=false;t.hidden=true;c.querySelector("button").focus();return;}
     if(t.dataset.cancelar){var c2=$("conf-"+t.dataset.cancelar);c2.hidden=true;var b=c2.parentNode.querySelector("[data-pedir]");b.hidden=false;b.focus();return;}
@@ -378,6 +477,10 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
   });
   document.addEventListener("change",function(e){if(e.target.id==="selOrg"){S.orgao=e.target.value;gravarHash();desenhar();}});
   addEventListener("hashchange",function(){lerHash();desenhar();});
+  // erro de imagem não borbulha: escuta na captura e troca a foto que falhou pela ilustrativa
+  document.addEventListener("error",function(e){
+    var img=e.target; if(img.tagName==="IMG"&&img.dataset.sub!=null) img.parentNode.innerHTML=ilustrativa(img.dataset.sub);
+  },true);
 
   lerHash(); carregar();
 })();
