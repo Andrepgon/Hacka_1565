@@ -1,0 +1,26 @@
+{
+  "descricao": "Gabarito SIMULADO: problemas escondidos nos primeiros 6 km da linha 867. Mude este arquivo e o resultado muda.",
+  "extensao_m": 6000,
+  "problemas": [
+    {"id": "G1", "rotulo": "buraco", "posicao_m": 820, "severidade": 0.8},
+    {"id": "G2", "rotulo": "lixo_na_via", "posicao_m": 1500, "severidade": 0.5},
+    {"id": "G3", "rotulo": "buraco", "posicao_m": 2310, "severidade": 0.5},
+    {"id": "G4", "rotulo": "fio_caido", "posicao_m": 2900, "severidade": 0.9},
+    {"id": "G5", "rotulo": "tampao_bueiro", "posicao_m": 3540, "severidade": 0.7},
+    {"id": "G6", "rotulo": "obra_concessionaria_mal_fechada", "posicao_m": 3950, "severidade": 0.4},
+    {"id": "G7", "rotulo": "alagamento", "posicao_m": 4400, "extensao_m": 120, "severidade": 0.9},
+    {"id": "G8", "rotulo": "arvore_caida", "posicao_m": 5200, "severidade": 0.8}
+  ],
+  "semaforos": [
+    {"posicao_m": 600, "apagado": false},
+    {"posicao_m": 1900, "apagado": false},
+    {"posicao_m": 3100, "apagado": true},
+    {"posicao_m": 4800, "apagado": false},
+    {"posicao_m": 5600, "apagado": false}
+  ],
+  "lombadas": [
+    {"posicao_m": 1100, "conhecida": true},
+    {"posicao_m": 2600, "conhecida": true},
+    {"posicao_m": 4100, "conhecida": false}
+  ]
+}

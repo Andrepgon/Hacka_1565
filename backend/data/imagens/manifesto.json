@@ -1,0 +1,19 @@
+{
+  "descricao": "Banco de imagens dos quadros SIMULADOS da câmera frontal. Cada arquivo tem o rótulo do que mostra (usado só pelo simulador e pelo detector simulado; o detector com modelo olha os pixels) e o crédito.",
+  "imagens": [
+    {"arquivo": "normal_01.jpg", "rotulo": "nada", "credito": "a definir"},
+    {"arquivo": "normal_02.jpg", "rotulo": "nada", "credito": "a definir"},
+    {"arquivo": "normal_03.jpg", "rotulo": "nada", "credito": "a definir"},
+    {"arquivo": "lombada_01.jpg", "rotulo": "lombada", "credito": "a definir"},
+    {"arquivo": "buraco_01.jpg", "rotulo": "buraco", "credito": "a definir"},
+    {"arquivo": "buraco_02.jpg", "rotulo": "buraco", "credito": "a definir"},
+    {"arquivo": "tampao_bueiro_01.jpg", "rotulo": "tampao_bueiro", "credito": "a definir"},
+    {"arquivo": "obra_concessionaria_01.jpg", "rotulo": "obra_concessionaria_mal_fechada", "credito": "a definir"},
+    {"arquivo": "lixo_na_via_01.jpg", "rotulo": "lixo_na_via", "credito": "a definir"},
+    {"arquivo": "entulho_01.jpg", "rotulo": "entulho", "credito": "a definir"},
+    {"arquivo": "alagamento_01.jpg", "rotulo": "alagamento", "credito": "a definir"},
+    {"arquivo": "arvore_caida_01.jpg", "rotulo": "arvore_caida", "credito": "a definir"},
+    {"arquivo": "fio_caido_01.jpg", "rotulo": "fio_caido", "credito": "a definir"},
+    {"arquivo": "semaforo_apagado_01.jpg", "rotulo": "semaforo_apagado", "credito": "a definir"}
+  ]
+}
