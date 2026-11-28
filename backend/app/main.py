@@ -14,7 +14,7 @@ from pathlib import Path
 
 import httpx
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 
 from app.agent.graph import build_graph
 from app.api.chat import router as chat_router
@@ -92,6 +92,11 @@ def create_app(
     @app.get("/health")
     async def health():
         return await health_report(services)
+
+    @app.get("/", include_in_schema=False)
+    async def raiz():
+        """The product's screen on this deploy is the operator's (the template chat stays reachable at /chat)."""
+        return RedirectResponse("/operador", status_code=307)
 
     @app.get("/operador", include_in_schema=False)
     async def operador():

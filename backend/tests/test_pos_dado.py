@@ -210,3 +210,9 @@ async def test_postgres_guarda_chamados_e_decisoes_entre_reinicios():
     assert len(b.decisoes) == 1 and b.proximo_chamado()[0] == "CH-0002"
     await b.limpar()
     await b.close()
+
+
+async def test_raiz_leva_para_o_operador(make_client):
+    client, _ = make_client()
+    r = await client.get("/", follow_redirects=False)
+    assert r.status_code == 307 and r.headers["location"] == "/operador"

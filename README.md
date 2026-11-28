@@ -8,7 +8,20 @@
 
 ## Problema
 
-_(a preencher: quem tem a dor, como resolve hoje e quanto custa. Rascunho em `Olho na Pista/01 - Problema e usuário.md`.)_
+**Quem tem a dor:** o despachador local de cada uma das **23 Gerências de Conservação** da Secretaria Municipal
+de Conservação (Seconserva). Ele recebe os chamados do 1746 e monta a programação diária das equipes de
+tapa-buraco.
+
+**Como resolve hoje:** espera o cidadão reclamar no 1746, prioriza a fila no olho e só sabe se o reparo durou
+quando alguém reclama de novo ou quando um fiscal vai ao local.
+
+**Quanto custa** (Relatório Anual de Gestão 2024 da Seconserva):
+- **147.186 chamados** do 1746 em 2024 (+9,6% sobre 2023) e cerca de **140 mil buracos** fechados.
+- Meta oficial de **90%** dos chamados de buraco atendidos no prazo: realizado **86,1%**.
+- **82,9%** dos servidores da secretaria já podem se aposentar, sem concurso previsto.
+- O **TCM-RJ** acompanha a qualidade do asfalto e tem determinações em aberto para a secretaria.
+
+Fontes e detalhes: `Olho na Pista/Pesquisa/Seconserva - Relatório de Gestão 2024.md`.
 
 ## Resumo
 
@@ -60,9 +73,32 @@ descontam feriados.
 
 ## Deploy
 
-**https://app-production-58520846.up.railway.app** (Railway, modo demonstração: LLM falso, visão simulada e dados em memória).
+- **Site (mapa e chat):** [PREENCHER: link do Vercel]
+- **Central do operador (agente do pós-dado):** https://app-production-58520846.up.railway.app/operador
+  (a raiz do Railway leva para ela)
 
-_(a preencher: exemplo para o jurado testar pela tela.)_ Enquanto a tela não está pronta, pela API:
+Estado de produção: LLM real (`gpt-5.5`) decide no pós-dado e os dados ficam em Postgres. Ônibus, câmera,
+acelerômetro e chamados do 1746 são **SIMULADOS** (selo na tela).
+
+### Teste do jurado (pela tela, cerca de 3 minutos)
+
+1. Abra **https://app-production-58520846.up.railway.app/operador** (ou o ícone "Central do operador" no site).
+   Se já houver chamados de outro teste, clique em **Reiniciar demo**.
+2. Clique em **▶ Rodar um dia de ônibus**. Com o modelo, o agente leva de 20 a 40 segundos para julgar.
+   **Confira:** a faixa azul diz quantas decisões o agente tomou e quantos chamados abriu, e a **Fila do operador**
+   mostra as ocorrências de evidência intermediária, com o motivo escrito pelo agente, as ferramentas que ele usou
+   e as viagens de ônibus por dia no trecho (GTFS real).
+3. Na fila, clique em **Confirmar e abrir chamado** em um item. **Confira:** o chamado aparece em "Chamados do
+   1746" com protocolo `SIM-1746-…` e prazo.
+4. Em dois chamados de **buraco**, clique em **Equipe: reparo bem feito** num e **Equipe: reparo malfeito** no
+   outro.
+5. Clique de novo em **▶ Rodar um dia de ônibus**. **Confira:** a faixa diz "1 fechados e 1 reabertos pelos
+   ônibus". Abra a **Linha do tempo** do chamado reaberto: "Reaberto pelos ônibus: o sinal voltou depois do
+   reparo".
+6. Em **O que o agente decidiu**, cada decisão mostra quem decidiu (modelo ou operador), o motivo e as travas
+   do código.
+
+Pela API (alternativa ao teste pela tela):
 
 ```bash
 URL=https://app-production-58520846.up.railway.app
