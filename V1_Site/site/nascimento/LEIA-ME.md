@@ -44,8 +44,9 @@ Opções: `--seed 3` (outro dia simulado) e `--viagens 12`.
   Os nomes são os de `backend/data/imagens/manifesto.json`. A cena mostra o quadro que o simulador "tirou" em cada ponto.
   O simulador sorteia entre os quadros do mesmo rótulo; a segunda leva (`_02`, `buraco_03/04`, `normal_04/05`) deu variedade.
 - `videos/*.mp4`: clipes de 5 s da câmera frontal, **gerados por IA** (Seedance 2.5) a partir de um quadro, um por tipo de
-  problema do mundo simulado. A tela **Na rua** abre a câmera no "Vídeo da passagem" quando há clipe (índice em
-  `videos/videos.js`) e mostra o rótulo e a confiança do detector por cima. Para gerar: `node gerar_videos.mjs alagamento_01`.
+  problema do mundo simulado. Na tela **Na rua**, ao abrir ou rever o trecho de uma anomalia, a câmera toca o clipe do
+  quadro do agente (ou, sem ele, um do mesmo rótulo) e volta ao quadro analisado no fim. Índice em `videos/videos.js`.
+  Para gerar: `node gerar_videos.mjs alagamento_01`.
 - `quadros/caixas.js`: onde está o problema em cada quadro, **anotado à mão**. O detector de visão de hoje devolve só
   rótulo e confiança; a cena abre a caixa nessa posição quando o detector diz que viu aquele rótulo no quadro.
 - `abertura.mp4`: clipe de 6 s do ônibus desviando do buraco, **gerado por IA** (Seedance 2.5) a partir do `buraco_01`.

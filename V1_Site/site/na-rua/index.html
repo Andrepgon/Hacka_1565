@@ -7,7 +7,9 @@
 <!-- Tela "Na rua": escolha o ônibus e a viagem, veja o que ele sentiu (mapa, câmera, acelerômetro) e as anomalias
      da viagem com o que o agente de percepção fez com cada uma. Clique numa anomalia para pular para aquele momento
      e conferir. Dados da viagem: ../nascimento/replay.js (gerado pelo pipeline do pré-dado). Conferência humana:
-     POST /api/ao-vivo/ocorrencias/{id}/revisao (backend do Railway). Tudo SIMULADO, menos o trajeto (GTFS SMTR). -->
+     POST /api/ao-vivo/ocorrencias/{id}/revisao (backend do Railway). Tudo SIMULADO, menos o trajeto (GTFS SMTR).
+     Ao rever o trecho de uma anomalia, a câmera toca o "vídeo da passagem" quando há clipe (../nascimento/videos/videos.js):
+     vídeo curto GERADO POR IA a partir do quadro do agente. É ilustração; rótulo e confiança vêm do detector. -->
 <style>
 :root{--bg:#0f1115;--panel:#161a20;--line:#262c35;--ink:#e8ecf1;--ink2:#b9c2cd;--mute:#7d8794;--pri:#4dabf7;
   --pink:#e64980;--ok:#40c057;--bad:#fa5252;--warn:#fab005;--cand:#868e96;--ease-out:cubic-bezier(.23,1,.32,1)}
@@ -45,6 +47,9 @@ main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(360px,1fr);grid-
 .cam .tag{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.72);color:#fff;font-size:11px;padding:3px 8px;border-radius:4px}
 .cam .tag.t{bottom:auto;top:8px}.cam .tag.r{left:auto;right:8px}
 .cam .box{position:absolute;border:2px solid #ffd43b;border-radius:3px}
+.cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.cam video[hidden]{display:none}
+.cam.video .box{display:none}
 .cam .box span{position:absolute;left:-2px;top:-21px;background:#ffd43b;color:#111;font-size:11px;font-weight:700;padding:1px 6px;border-radius:3px;white-space:nowrap}
 #acc{flex:1;min-height:0;width:100%;display:block;cursor:pointer}
 .legend{display:flex;gap:12px;flex-wrap:wrap;padding:6px 12px;font-size:11px;color:var(--ink2);border-bottom:1px solid var(--line)}
@@ -112,9 +117,10 @@ main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(360px,1fr);grid-
       <h2>Câmera frontal <span>borda rosa = quadro que o agente analisou</span></h2>
       <div class="cam" id="cam">
         <img id="camImg" alt="Quadro da câmera frontal do ônibus">
+        <video id="camVid" muted playsinline preload="auto" hidden aria-label="Vídeo da passagem pela anomalia (gerado por IA)"></video>
         <span class="tag t" id="camTop"></span>
         <span class="tag" id="camBot"></span>
-        <span class="tag r">imagem de banco simulado</span>
+        <span class="tag r" id="camFonte">imagem de banco simulado</span>
       </div>
     </section>
     <section class="p" aria-label="Acelerômetro">
@@ -141,6 +147,7 @@ main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(360px,1fr);grid-
 
 <script src="../nascimento/replay.js"></script>
 <script src="../nascimento/quadros/caixas.js"></script>
+<script src="../nascimento/videos/videos.js"></script>
 <script>
 (() => {
 'use strict';
@@ -260,7 +267,7 @@ $('acc').addEventListener('click', e => {
   if (id) { const k = fila.findIndex(x => x.id === id); if (k >= 0) return abrir(k); }
   const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * svg._w, m = (x - svg._pl) / (svg._w - svg._pl - 8) * svg._L;
   let k = 0; for (let j = 0; j < V.m.length; j++) if (Math.abs(V.m[j] - m) < Math.abs(V.m[k] - m)) k = j;
-  clipFim = null; T = V.t[k]; logged.clear(); $('log').innerHTML = ''; desenhar(true);
+  clipFim = null; esconderVideo(); T = V.t[k]; logged.clear(); $('log').innerHTML = ''; desenhar(true);
 });
 
 // ---------- fila de conferência ----------
@@ -295,7 +302,32 @@ function quadroDoAgente(a) {   // o quadro analisado mais perto da anomalia, de 
   caps.sort((x, y) => (y.deteccoes.length - x.deteccoes.length) || Math.abs(x.m - a.m) - Math.abs(y.m - a.m));
   return caps[0] || null;
 }
+// Vídeo da passagem: clipe GERADO POR IA a partir do quadro do agente (ou de um problema do mesmo tipo).
+// Toca só no "rever o trecho"; no fim do trecho a câmera volta ao quadro analisado, com a caixa.
+let vidOn = null;
+function clipeDe(a) {
+  const vs = window.VIDEOS || [], cap = quadroDoAgente(a); if (!vs.length) return null;
+  const rot = cap?.deteccoes?.[0]?.rotulo || (cap && cap.rotulo_imagem !== 'nada' ? cap.rotulo_imagem : null);
+  const exato = cap && vs.find(v => v.quadro === cap.imagem);
+  if (exato) return {...exato, exato: true};
+  const igual = rot && vs.find(v => v.rotulo === rot);
+  return igual ? {...igual, exato: false} : null;
+}
+function mostrarVideo(c) {
+  const v = $('camVid'), src = '../nascimento/videos/' + c.video;
+  if (v.getAttribute('src') !== src) v.setAttribute('src', src);
+  vidOn = c; v.hidden = false; $('cam').classList.add('video');
+  $('camFonte').textContent = 'vídeo gerado por IA · ilustração';
+  try { v.currentTime = 0; } catch (_) {}
+  v.play().catch(() => {});
+}
+function esconderVideo() {
+  const v = $('camVid'); if (!vidOn) return;
+  vidOn = null; v.pause(); v.hidden = true; $('cam').classList.remove('video');
+  $('camFonte').textContent = 'imagem de banco simulado';
+}
 function tocarTrecho(a) {      // chega 5 s antes do pico e anda devagar até 3 s depois
+  const c = clipeDe(a); c ? mostrarVideo(c) : esconderVideo();
   T = Math.max(0, a.t - 5); clipFim = Math.min(Tmax, a.t + 3); playing = true; $('play').textContent = '❚❚ Pausar';
   logged.clear(); $('log').innerHTML = ''; desenhar(true);
 }
@@ -393,7 +425,8 @@ function desenhar(forcar) {
       b.innerHTML = `<span>${esc(d.nome.replace(/_/g, ' '))} ${fN(d.confianca)}</span>`; $('cam').appendChild(b); }
   }
   $('cam').classList.toggle('analisado', !!cap);
-  $('camTop').textContent = `QUADRO ${q} · ${cap ? 'ANALISADO PELO AGENTE' : 'gravado, não analisado'}`;
+  $('camTop').textContent = vidOn ? `VÍDEO DA PASSAGEM · ${vidOn.exato ? 'feito a partir do quadro do agente' : 'de um problema do mesmo tipo'}`
+    : `QUADRO ${q} · ${cap ? 'ANALISADO PELO AGENTE' : 'gravado, não analisado'}`;
   $('camBot').textContent = `metro ${fM(V.q_m[q])} · ${cap ? (cap.deteccoes[0] ? cap.deteccoes[0].nome.replace(/_/g, ' ') + ' ' + fN(cap.deteccoes[0].confianca) : 'nada') : '—'}`;
   verLog();
 }
@@ -401,11 +434,11 @@ function desenhar(forcar) {
 let last = 0;
 function loop(now) { const dt = last ? Math.min(.25, (now - last) / 1000) : 0; last = now;
   if (playing) { T += dt * (clipFim != null ? 1.5 : speed);
-    if (clipFim != null && T >= clipFim) { playing = false; clipFim = null; $('play').textContent = '▶ Continuar';
+    if (clipFim != null && T >= clipFim) { playing = false; clipFim = null; esconderVideo(); $('play').textContent = '▶ Continuar';
       const a = fila[qi], cap = a && quadroDoAgente(a); if (cap) T = cap.t + 0.01; desenhar(true); }
     else if (T >= Tmax) { T = Tmax; playing = false; $('play').textContent = '↺ Ver de novo'; desenhar(); } else desenhar(); }
   requestAnimationFrame(loop); }
-$('play').onclick = () => { clipFim = null; if (playing) { playing = false; $('play').textContent = '▶ Continuar'; return; }
+$('play').onclick = () => { clipFim = null; esconderVideo(); if (playing) { playing = false; $('play').textContent = '▶ Continuar'; return; }
   if (T >= Tmax) { T = 0; logged.clear(); $('log').innerHTML = ''; } playing = true; $('play').textContent = '❚❚ Pausar'; };
 document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { speed = +b.dataset.v; document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
 $('tabA').onclick = () => { $('tabA').setAttribute('aria-selected', true); $('tabL').setAttribute('aria-selected', false); $('paneA').hidden = false; $('paneL').hidden = true; };
@@ -413,7 +446,7 @@ $('tabL').onclick = () => { $('tabL').setAttribute('aria-selected', true); $('ta
 addEventListener('resize', () => grafico(vi));
 
 function escolher(i) {
-  vi = i; V = R.viagens[i]; T = 0; Tmax = V.t[V.t.length - 1]; selAn = null; logged.clear(); ultimaImg = null;
+  esconderVideo(); vi = i; V = R.viagens[i]; T = 0; Tmax = V.t[V.t.length - 1]; selAn = null; logged.clear(); ultimaImg = null;
   $('log').innerHTML = ''; $('detalhe').innerHTML = '';
   anoms = anomaliasDa(i); montarFila(); lista(); grafico(i); pintarAnomalias();
   if (busMk) busMk.setLngLat([V.lon[0], V.lat[0]]);
