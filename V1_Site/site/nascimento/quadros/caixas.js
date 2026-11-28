@@ -12,5 +12,16 @@ window.CAIXAS = {
   "arvore_caida_01.jpg": { "rotulo": "arvore_caida", "caixa": [0.280, 0.150, 0.750, 0.530] },
   "fio_caido_01.jpg": { "rotulo": "fio_caido", "caixa": [0.480, 0.050, 0.790, 0.610] },
   "semaforo_apagado_01.jpg": { "rotulo": "semaforo_apagado", "caixa": [0.465, 0.085, 0.545, 0.195] },
-  "lombada_01.jpg": { "rotulo": "lombada", "caixa": [0.320, 0.480, 0.670, 0.555] }
+  "lombada_01.jpg": { "rotulo": "lombada", "caixa": [0.320, 0.480, 0.670, 0.555] },
+  "buraco_03.jpg": { "rotulo": "buraco", "caixa": [0.410, 0.560, 0.630, 0.670] },
+  "buraco_04.jpg": { "rotulo": "buraco", "caixa": [0.615, 0.635, 0.800, 0.790] },
+  "tampao_bueiro_02.jpg": { "rotulo": "tampao_bueiro", "caixa": [0.465, 0.595, 0.575, 0.665] },
+  "obra_concessionaria_02.jpg": { "rotulo": "obra_concessionaria_mal_fechada", "caixa": [0.360, 0.590, 0.690, 0.665] },
+  "lixo_na_via_02.jpg": { "rotulo": "lixo_na_via", "caixa": [0.485, 0.440, 0.780, 0.800] },
+  "entulho_02.jpg": { "rotulo": "entulho", "caixa": [0.520, 0.440, 0.780, 0.640] },
+  "alagamento_02.jpg": { "rotulo": "alagamento", "caixa": [0.200, 0.440, 0.900, 0.920] },
+  "arvore_caida_02.jpg": { "rotulo": "arvore_caida", "caixa": [0.410, 0.290, 0.880, 0.640] },
+  "fio_caido_02.jpg": { "rotulo": "fio_caido", "caixa": [0.300, 0.020, 0.800, 0.300] },
+  "semaforo_apagado_02.jpg": { "rotulo": "semaforo_apagado", "caixa": [0.665, 0.140, 0.705, 0.240] },
+  "lombada_02.jpg": { "rotulo": "lombada", "caixa": [0.360, 0.475, 0.645, 0.530] }
 };

@@ -4,20 +4,53 @@
     {
       "name": "nascimento-do-dado",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "8765", "--bind", "127.0.0.1", "--directory", "V1_Site/site/nascimento"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8765",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "V1_Site/site/nascimento"
+      ],
       "port": 8765
     },
     {
       "name": "site-v1",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "8766", "--bind", "127.0.0.1", "--directory", "V1_Site/site"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8766",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "V1_Site/site"
+      ],
       "port": 8766
     },
     {
       "name": "desenhos",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "8767", "--bind", "127.0.0.1", "--directory", "design/claude-design"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8767",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "design/claude-design"
+      ],
       "port": 8767
+    },
+    {
+      "name": "site-servir",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-c",
+        "import os,runpy,webbrowser; os.environ['PORTA']='8768'; webbrowser.open=lambda *a,**k: None; runpy.run_path('V1_Site/site/servir.py', run_name='__main__')"
+      ],
+      "port": 8768
     }
   ]
 }

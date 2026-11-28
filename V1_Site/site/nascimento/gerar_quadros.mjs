@@ -30,6 +30,20 @@ const QUADROS = {
   arvore_caida_01: 'A large tree has fallen across the road about 15 meters ahead, with the trunk and leafy branches blocking most of both lanes.',
   fio_caido_01: 'A loose black utility cable has fallen from a pole and hangs low across the road about 10 meters ahead, sagging down until it touches the asphalt on the right lane.',
   semaforo_apagado_01: 'An intersection about 20 meters ahead with a traffic light on a pole with a mast arm over the road. All the lamps of the traffic light are off (dark, unlit). The cross street is visible.',
+  // Segunda leva (28/11, tarde): mais variedade para a tela "Na rua". O simulador sorteia entre os quadros do mesmo rótulo.
+  normal_04: 'Ordinary street with nothing wrong with the road: low walls painted in faded colors, a tall utility pole on the right, a motorcycle parked by the curb. The asphalt is fine.',
+  normal_05: 'Ordinary avenue with two lanes in each direction and a narrow median with small trees. Light traffic far ahead, no road problems.',
+  buraco_03: 'A wide shallow pothole filled with rain water in the middle of the bus lane about 10 meters ahead, with crumbling edges and asphalt pieces scattered around. Wet road after rain.',
+  buraco_04: 'A deep pothole right next to the curb on the right side of the bus lane about 8 meters ahead, with a broken edge of the gutter and exposed gravel.',
+  tampao_bueiro_02: 'A rectangular storm drain grate in the bus lane about 8 meters ahead that is broken and partly missing, leaving a dark hole in the asphalt.',
+  obra_concessionaria_02: 'A patched utility repair about 10 meters ahead: a long strip of darker, lumpy asphalt across the lane, sunken in the middle, with a crack around its edges. No workers.',
+  lixo_na_via_02: 'An overturned plastic waste bin and scattered garbage (bags, cardboard boxes, bottles) spread across the right lane about 12 meters ahead.',
+  entulho_02: 'A pile of sand, broken concrete blocks and a discarded old sofa dumped on the right side of the road about 10 meters ahead, taking part of the lane.',
+  alagamento_02: 'A low point of the street ahead is flooded: a large puddle of brown water covers the right lane and half of the left lane about 12 meters ahead, with the curb and the drain under water.',
+  arvore_caida_02: 'A large tree branch has broken off and fallen onto the right lane about 12 meters ahead, with leafy branches spread over the asphalt and touching the sidewalk.',
+  fio_caido_02: 'Several loose black telecom cables hang very low from a pole across the road about 12 meters ahead, a tangled bundle sagging almost to the height of the bus windshield.',
+  semaforo_apagado_02: 'An intersection about 20 meters ahead with a traffic light mounted on a pole at the right corner. All three lamps are dark and unlit. Cars wait at the cross street.',
+  lombada_02: 'A speed bump made of asphalt, with faded white painted stripes, crosses the whole road about 12 meters ahead, with a yellow warning sign on a pole by the curb (no readable text).',
 };
 
 function gerar(nome) {
