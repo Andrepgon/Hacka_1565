@@ -1,0 +1,15 @@
+{
+  "v": 3,
+  "createdOnFiles": { "v": 1, "at": "2026-11-28T15:10:00Z" },
+  "title": "Olho na Pista — tela \"Na rua\"",
+  "launch": { "view": "canvas" },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": { "x": 0, "y": 0, "w": 1440, "h": 1120, "title": "Na rua · replay às 09:05 (estado principal)", "expand": "fill" },
+    "Descarte.dc.html": { "x": 1520, "y": 0, "w": 472, "h": 1000, "title": "Variação A · o agente descarta um sinal" },
+    "FimDoDia.dc.html": { "x": 2072, "y": 0, "w": 472, "h": 1060, "title": "Variação B · fim do dia, placar" }
+  },
+  "order": ["Main.dc.html", "Descarte.dc.html", "FimDoDia.dc.html"],
+  "notes": {},
+  "designSystems": []
+}

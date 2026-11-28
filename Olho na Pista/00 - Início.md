@@ -63,6 +63,7 @@ Nome provisório. Usuário principal: **a Prefeitura do Rio** (Secretaria Munici
 - [[Câmeras e sensores dos ônibus]]
 
 **Hackathon**
+- [[Decisões de produto (telas e agentes)]] (28/11, 15h20: cinco telas, três agentes, frentes de construção)
 - [[Rubrica]]
 - [[Escopo do MVP e cortes]]
 - [[Roteiro da demo]]
