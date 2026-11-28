@@ -129,7 +129,7 @@ main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(360px,1fr);grid-
         <span><i style="background:#4dabf7"></i>pico vertical (solavanco)</span>
         <span><i style="background:#ff922b"></i>pico lateral (desvio)</span>
         <span><i style="background:#868e96;height:1px;border-top:1px dashed #868e96"></i>limite do trecho</span>
-        <span>● anomalia (cor = o que o agente fez)</span>
+        <span><b style="color:#fa5252">●</b> virou ocorrência</span><span><b style="color:#40c057">●</b> descartada (não tinha nada)</span><span><b style="color:#868e96">●</b> candidata</span>
       </div>
       <svg id="acc" role="img" aria-label="Acelerômetro ao longo da viagem"></svg>
     </section>
@@ -160,7 +160,7 @@ const fN = (x, d = 2) => Number(x).toLocaleString('pt-BR', {minimumFractionDigit
 const fM = m => Math.round(m).toLocaleString('pt-BR');
 const TIPO = {impacto_vertical:'solavanco (pico vertical)', desvio_lateral:'desvio lateral', lentidao_anomala:'lentidão anômala',
   semaforo_sem_parada:'passou no semáforo sem parar', semaforo_parada_longa:'parada longa no semáforo'};
-const RES = {oc:{cor:'#40c057', txt:'virou ocorrência'}, desc:{cor:'#fa5252', txt:'descartado'}, cand:{cor:'#868e96', txt:'candidato'}};
+const RES = {oc:{cor:'#fa5252', txt:'virou ocorrência'}, desc:{cor:'#40c057', txt:'descartado'}, cand:{cor:'#868e96', txt:'candidato'}};
 if (!R) { document.body.innerHTML = '<p class="err">Não achei os dados da viagem (../nascimento/replay.js).</p>'; return; }
 
 // ---------- índices ----------
@@ -273,7 +273,7 @@ $('acc').addEventListener('click', e => {
 // ---------- fila de conferência ----------
 // Ordem: primeiro o que o agente teve dúvida, depois o que ele descartou (pode ter deixado passar),
 // por último o que ele deu como certo (só por amostragem). Dentro de cada grupo, pela hora.
-const PRIO = [{txt:'dúvida do agente', cor:'#fab005'}, {txt:'descartado: o agente pode ter deixado passar', cor:'#fa5252'}, {txt:'agente seguro (amostragem)', cor:'#40c057'}];
+const PRIO = [{txt:'dúvida do agente', cor:'#fab005'}, {txt:'descartado: o agente pode ter deixado passar', cor:'#40c057'}, {txt:'agente seguro (amostragem)', cor:'#fa5252'}];
 let fila = [], qi = 0, clipFim = null;
 const RESP = {sim:'✓ tem algo', nao:'✕ não tem nada', nsei:'? não dá para saber'};
 function prioDe(a) { if (a.res === 'oc') return (a.oc.score ?? 1) < 0.75 ? 0 : 2; return a.res === 'desc' ? 1 : 0; }
@@ -290,7 +290,7 @@ function lista() {
     : '<p class="err" style="color:var(--mute)">Nenhuma anomalia nesta viagem.</p>';
   $('lista').querySelectorAll('.an').forEach(el => { el.onclick = () => abrir(fila.findIndex(a => a.id === el.dataset.id));
     el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } }; });
-  $('foot').innerHTML = `Conferidas <b>${feitas} de ${anoms.length}</b> · <b style="color:var(--ok)">${n('oc')}</b> viraram ocorrência · <b style="color:var(--bad)">${n('desc')}</b> descartadas · <b>${n('cand')}</b> candidatas. Dia inteiro: <b>${R.placar.encontrados.length} de ${R.placar.problemas_no_gabarito}</b> contra o gabarito.`;
+  $('foot').innerHTML = `Conferidas <b>${feitas} de ${anoms.length}</b> · <b style="color:var(--bad)">${n('oc')}</b> viraram ocorrência · <b style="color:var(--ok)">${n('desc')}</b> descartadas · <b>${n('cand')}</b> candidatas. Dia inteiro: <b>${R.placar.encontrados.length} de ${R.placar.problemas_no_gabarito}</b> contra o gabarito.`;
 }
 function viva(L) {   // ocorrência equivalente no banco do Railway (mesmo tipo, a até 60 m)
   let best = null, bd = 60;
