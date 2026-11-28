@@ -215,3 +215,15 @@ def test_melhor_horario_regra():
     buraco = melhor_horario("buraco", -22.90155, -43.55537)
     hora = int(buraco["melhor_horario"].split("h")[0])
     assert 8 <= hora < 16 and buraco["ruidoso"] is True  # noisy: never before 8h, inside the 7h-16h shift
+
+
+def test_agenda_nao_sobrepoe_paradas():
+    from app.rotas.horario import agendar
+
+    base = {"lat": -22.90155, "lon": -43.55537}
+    paradas = [{"lat": -22.905, "lon": -43.56, "melhor_horario": "9h–10h", "horario_motivo": "Menos trânsito",
+                "ruidoso": True, "duracao_min": 60} for _ in range(4)]
+    agendar(paradas, base)
+    minutos = [int(p["chegada"].split("h")[0]) * 60 + int(p["chegada"].split("h")[1]) for p in paradas]
+    assert minutos == sorted(minutos) and all(b - a >= 60 for a, b in zip(minutos, minutos[1:]))
+    assert minutos[0] >= 9 * 60  # waited for the quieter hour

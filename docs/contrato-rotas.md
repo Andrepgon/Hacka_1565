@@ -48,6 +48,9 @@ primeiro. Exemplo completo e válido em `docs/contrato-rotas.exemplo.json` (a p�
           "melhor_horario": "10h–11h",             // regra: janela do serviço ∩ turno 7h–16h, hora com menos ônibus
           "onibus_hora": 37,                       // ônibus/h no trecho nessa hora (GTFS); pode ser null
           "ruidoso": true,                         // serviço com barulho: só a partir das 8h
+          "duracao_min": 60,                       // duração estimada do serviço (janelas_servico.csv)
+          "chegada": "9h10", "saida": "10h10",     // agenda da equipe, na ordem, com deslocamento entre paradas
+          "fora_do_turno": false,                  // true se passa das 16h
           "horario_motivo": "Menos trânsito: 37 ônibus/h às 10h, contra 74/h às 7h (pico do trecho no turno)."
         }
       ],

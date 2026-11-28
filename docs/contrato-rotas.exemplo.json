@@ -36,7 +36,11 @@
           "melhor_horario": "10h–11h",
           "onibus_hora": 37,
           "ruidoso": false,
-          "horario_motivo": "Menos trânsito: 37 ônibus/h às 10h, contra 74/h às 7h (pico do trecho no turno)."
+          "horario_motivo": "Menos trânsito: 37 ônibus/h às 10h, contra 74/h às 7h (pico do trecho no turno).",
+          "duracao_min": 60,
+          "chegada": "9h10",
+          "saida": "10h10",
+          "fora_do_turno": false
         },
         {
           "ordem": 2,
@@ -56,7 +60,11 @@
           "melhor_horario": "10h–11h",
           "onibus_hora": 37,
           "ruidoso": false,
-          "horario_motivo": "Menos trânsito: 37 ônibus/h às 10h, contra 74/h às 7h (pico do trecho no turno)."
+          "horario_motivo": "Menos trânsito: 37 ônibus/h às 10h, contra 74/h às 7h (pico do trecho no turno).",
+          "duracao_min": 60,
+          "chegada": "10h10",
+          "saida": "11h10",
+          "fora_do_turno": false
         }
       ],
       "travas": [],
@@ -108,7 +116,11 @@
           "melhor_horario": "10h–11h",
           "onibus_hora": 37,
           "ruidoso": false,
-          "horario_motivo": "Menos trânsito: 37 ônibus/h às 10h, contra 74/h às 7h (pico do trecho no turno)."
+          "horario_motivo": "Menos trânsito: 37 ônibus/h às 10h, contra 74/h às 7h (pico do trecho no turno).",
+          "duracao_min": 60,
+          "chegada": "9h10",
+          "saida": "10h10",
+          "fora_do_turno": false
         },
         {
           "ordem": 2,
@@ -128,7 +140,11 @@
           "melhor_horario": "10h–11h",
           "onibus_hora": 37,
           "ruidoso": false,
-          "horario_motivo": "Menos trânsito: 37 ônibus/h às 10h, contra 74/h às 7h (pico do trecho no turno)."
+          "horario_motivo": "Menos trânsito: 37 ônibus/h às 10h, contra 74/h às 7h (pico do trecho no turno).",
+          "duracao_min": 60,
+          "chegada": "10h10",
+          "saida": "11h10",
+          "fora_do_turno": false
         }
       ],
       "travas": [
@@ -182,7 +198,11 @@
           "melhor_horario": "10h–11h",
           "onibus_hora": 37,
           "ruidoso": false,
-          "horario_motivo": "Menos trânsito: 37 ônibus/h às 10h, contra 74/h às 7h (pico do trecho no turno)."
+          "horario_motivo": "Menos trânsito: 37 ônibus/h às 10h, contra 74/h às 7h (pico do trecho no turno).",
+          "duracao_min": 60,
+          "chegada": "9h10",
+          "saida": "10h10",
+          "fora_do_turno": false
         }
       ],
       "travas": [],

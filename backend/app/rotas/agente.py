@@ -24,7 +24,7 @@ from app.pos_dado.models import Chamado
 from app.pos_dado.store import MemoryPosDadoStore
 from app.pre_dado.db.store import PreDadoStore
 from app.pre_dado.geo import haversine_m
-from app.rotas.horario import melhor_horario
+from app.rotas.horario import agendar, melhor_horario
 from app.rotas.trajeto import completar as completar_trajetos
 from app.protocolos import Protocolo, ProtocoloDesconhecido, carregar, via_especial
 from app.protocolos import protocolo as protocolo_oficial
@@ -346,6 +346,7 @@ async def ordenar_equipe(orgao: str, paradas: list[dict], usar_llm: bool,
         if decisor.startswith("llm:") and cid not in motivos:
             travas.append(f"o agente não deu motivo para {cid}: escrito pela regra")
         saida.append(p)
+    agendar(saida, BASE)  # rule: clock times in the final order (shift, service window, quieter hour)
     return saida, travas, decisor
 
 

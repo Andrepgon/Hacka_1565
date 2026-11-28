@@ -328,7 +328,7 @@ function render(){
             <div class="meta"><b style="color:${p.prazo_estourado ? "var(--bad)" : "var(--tx)"}">${p.prazo_em ? "Prazo " + dataBR(p.prazo_em) : "Sem prazo fixo"}</b>${p.prazo_texto ? " (" + esc(p.prazo_texto) + ")" : ""}
               · ${esc([p.logradouro, p.bairro].filter(Boolean).join(", ") || "local sem nome de rua")}
               ${p.viagens_dia ? " · " + num(p.viagens_dia) + " viagens de ônibus/dia" : ""} · <span title="chamado do 1746 (simulado)">${esc(p.chamado_id)}</span></div>
-            ${p.melhor_horario ? `<div class="meta" style="margin-top:3px"><b style="color:var(--pri)">Ir ${esc(p.melhor_horario)}</b>${p.ruidoso ? ' <span class="tag t-warn" style="margin-left:4px">com barulho</span>' : ""} · ${esc(p.horario_motivo || "")}</div>` : ""}
+            ${p.melhor_horario ? `<div class="meta" style="margin-top:3px"><b style="color:var(--pri)">${p.chegada ? "Chega " + esc(p.chegada) + " · sai " + esc(p.saida) : "Ir " + esc(p.melhor_horario)}</b>${p.fora_do_turno ? ' <span class="tag t-bad">passa do turno</span>' : ""}${p.ruidoso ? ' <span class="tag t-warn" style="margin-left:4px">com barulho</span>' : ""} · ${esc(p.horario_motivo || "")}</div>` : ""}
             <div class="motivo">${esc(p.motivo)}</div>
           </div></li>`).join("")}</ol>
       ${r.travas?.length ? `<div class="trava">O código corrigiu a proposta do agente: ${esc(r.travas.join("; "))}</div>` : ""}

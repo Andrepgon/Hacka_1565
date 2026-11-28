@@ -63,7 +63,7 @@ def melhor_horario(rotulo: str | None, lat: float, lon: float) -> dict:
         if j.observacao:
             motivo += " " + j.observacao
         return {"melhor_horario": f"{h}h–{h + 1}h", "onibus_hora": por_hora[h] if por_hora else None,
-                "horario_motivo": motivo, "ruidoso": j.ruidoso}
+                "horario_motivo": motivo, "ruidoso": j.ruidoso, "duracao_min": j.duracao_min}
     ini, fim = max(TURNO_INICIO, j.hora_inicio), min(TURNO_FIM, j.hora_fim)
     horas = list(range(ini, max(ini + 1, fim)))
     if not por_hora:
@@ -80,4 +80,43 @@ def melhor_horario(rotulo: str | None, lat: float, lon: float) -> dict:
     if j.ruidoso:
         motivo += " Serviço com barulho: só a partir das 8h."
     return {"melhor_horario": f"{h}h–{h + 1}h", "onibus_hora": por_hora[h] if por_hora else None,
-            "horario_motivo": motivo, "ruidoso": j.ruidoso}
+            "horario_motivo": motivo, "ruidoso": j.ruidoso, "duracao_min": j.duracao_min}
+
+
+VELOCIDADE_KMH = 25.0  # crew truck in the city (simulated), for the gap between stops
+PREPARO_MIN = 10  # park, signal the area
+
+
+def _hhmm(minutos: float) -> str:
+    m = int(round(minutos))
+    return f"{m // 60}h{m % 60:02d}"
+
+
+def agendar(paradas: list[dict], base: dict) -> None:
+    """Sets `chegada`/`saida` (e.g. "9h20") on each stop, in visiting order: one stop at a time, each starting
+    after the previous one ends plus the drive; a stop waits for its best hour only if that hour is still ahead
+    and the wait fits the shift. Updates `melhor_horario`/`horario_motivo` when the plan moves a stop."""
+    from app.pre_dado.geo import haversine_m as dist
+
+    t = TURNO_INICIO * 60.0
+    lat, lon = base["lat"], base["lon"]
+    for p in paradas:
+        t += dist(lat, lon, p["lat"], p["lon"]) * 1.3 / 1000 / VELOCIDADE_KMH * 60 + PREPARO_MIN
+        lat, lon = p["lat"], p["lon"]
+        urg = (p.get("horario_motivo") or "").startswith("Urgente")
+        cedo = 8 * 60 if p.get("ruidoso") and not urg else TURNO_INICIO * 60
+        ideal = int((p.get("melhor_horario") or "7h").split("h")[0]) * 60
+        inicio = max(t, cedo)
+        dur = p.get("duracao_min") or 60
+        if not urg and ideal > inicio and ideal + dur <= TURNO_FIM * 60:
+            inicio = ideal  # worth waiting for the quieter hour
+        elif not urg and int(inicio // 60) != ideal // 60:
+            por_hora = onibus_por_hora(p["lat"], p["lon"])
+            h = int(inicio // 60)
+            n = por_hora[h] if por_hora and h < 24 else None
+            p["horario_motivo"] = (f"A melhor hora seria {ideal // 60}h, mas a equipe ainda está na parada anterior: "
+                                   f"chega às {_hhmm(inicio)}" + (f" ({n} ônibus/h no trecho)." if n is not None else "."))
+            p["melhor_horario"] = f"{h}h–{h + 1}h"
+        p["chegada"], p["saida"] = _hhmm(inicio), _hhmm(inicio + dur)
+        p["fora_do_turno"] = inicio + dur > TURNO_FIM * 60
+        t = inicio + dur
