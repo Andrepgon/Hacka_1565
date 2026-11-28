@@ -118,6 +118,12 @@ def create_app(
         """Opening screen of the management app: what happened and what needs the operator (plain HTML)."""
         return FileResponse(Path(__file__).parent / "static" / "hoje.html")
 
+    @app.get("/api/config", include_in_schema=False)
+    async def config_publica():
+        """Public browser config, same shape as the Vercel function V1_Site/site/api/config.js.
+        The MapTiler key is a public (domain-restricted) key: it reaches the browser either way."""
+        return {"maptiler_api_key": settings.maptiler_api_key or ""}
+
     @app.get("/rotas", include_in_schema=False)
     async def rotas():
         """Routes page of the route agent (plain HTML, same origin as the API)."""

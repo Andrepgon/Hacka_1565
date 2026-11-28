@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Olho na Pista · Rotas</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <style>
 :root{--bg:#f4f6f8;--card:#fff;--tx:#1b2430;--mut:#5c6b7a;--bd:#e3e8ee;--line:#edf0f4;--pri:#004a80;--pri-h:#003a66;--pri-tx:#fff;
 --bad:#b42318;--bad-bg:#fde7e5;--warn:#4a3600;--warn-bg:#fff4d6;--warn-bd:#e9a820;--ok:#0f6b3a;--ok-bg:#e3f4ea;--chip:#eef2f6}
@@ -67,6 +69,8 @@ ol.paradas li{display:flex;gap:10px;padding:10px 0;border-top:1px solid var(--li
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 textarea{width:100%;min-height:64px;font:inherit;border:1px solid var(--bd);border-radius:10px;padding:8px;background:var(--bg);color:var(--tx)}
 #mapa{width:100%;height:auto;display:block;border-radius:10px;background:var(--bg)}
+.marco{width:24px;height:24px;border-radius:50%;color:#fff;font:700 12px/24px system-ui,sans-serif;text-align:center;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35);cursor:pointer}
+.marco.base{border-radius:5px;background:#1b2430;width:20px;height:20px}
 .leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--mut);margin-top:8px}
 .leg span{display:inline-flex;align-items:center;gap:6px}
 ul.lista{list-style:none;margin:0;padding:0;font-size:13px}
@@ -106,9 +110,10 @@ footer{margin-top:24px;font-size:12.5px;color:var(--mut)}
   <div class="grid">
     <div class="col-map">
       <section class="card" aria-label="Mapa das rotas">
+        <div id="mapaVivo" role="region" aria-label="Mapa interativo das rotas de hoje" style="height:440px;border-radius:10px;overflow:hidden" hidden></div>
         <svg id="mapa" viewBox="0 0 600 420" overflow="hidden" role="img" aria-label="Mapa esquemático das rotas de hoje"></svg>
         <div class="leg" id="legenda"></div>
-        <div class="meta" style="margin-top:6px">Traçado real da linha 867 (GTFS da SMTR) ao fundo. Distâncias em linha reta × 1,3.</div>
+        <div class="meta" style="margin-top:6px">Traçado real da linha 867 (GTFS da SMTR) em cinza. Clique numa parada para ver o detalhe. Distâncias em linha reta × 1,3.</div>
       </section>
       <section class="card" aria-label="Ficaram para depois">
         <h2 style="margin:0 0 4px;font-size:15px">Ficaram para depois</h2>
@@ -189,7 +194,65 @@ async function sincronizar(forcar){
   marcarSync("Sincronizado com Chamados às " + new Date().toLocaleTimeString("pt-BR", {hour:"2-digit", minute:"2-digit"}));
 }
 
+// Interactive map (MapLibre + MapTiler style). Key from /api/config: the Vercel function on the site, the backend
+// on Railway (both read MAPTILER_API_KEY). Without a key, the schematic SVG below is used.
+let mapa = null, marcos = [], chaveMT = null;
+async function lerChave(){
+  if (chaveMT !== null) return chaveMT;
+  try { const r = await fetch("/api/config"); chaveMT = r.ok ? ((await r.json()).maptiler_api_key || "").trim() : ""; }
+  catch (_) { chaveMT = ""; }
+  return chaveMT;
+}
+async function mapaInterativo(){
+  const chave = await lerChave();
+  if (!chave || !window.maplibregl) return false;
+  const rotas = plano?.rotas || [];
+  if (!mapa) {
+    $("#mapaVivo").hidden = false; $("#mapa").style.display = "none";
+    mapa = new maplibregl.Map({container: "mapaVivo", center: [-43.5554, -22.9016], zoom: 13, attributionControl: true,
+      style: "https://api.maptiler.com/maps/streets-v2/style.json?key=" + encodeURIComponent(chave)});
+    mapa.addControl(new maplibregl.NavigationControl({showCompass: false}), "top-right");
+    await new Promise(ok => mapa.once("load", ok));
+    mapa.addSource("linha867", {type: "geojson", data: {type: "Feature", geometry: {type: "LineString", coordinates: rotaBase.map(p => [p[1], p[0]])}}});
+    mapa.addLayer({id: "linha867", type: "line", source: "linha867", paint: {"line-color": "#5c6b7a", "line-opacity": .35, "line-width": 5}});
+    mapa.addSource("rotas", {type: "geojson", data: {type: "FeatureCollection", features: []}});
+    mapa.addLayer({id: "rotas-ok", type: "line", source: "rotas", filter: ["==", ["get", "aprovada"], true],
+      paint: {"line-color": ["get", "cor"], "line-width": 4}});
+    mapa.addLayer({id: "rotas-prop", type: "line", source: "rotas", filter: ["!=", ["get", "aprovada"], true],
+      paint: {"line-color": ["get", "cor"], "line-width": 4, "line-dasharray": [2, 1.5]}});
+  }
+  const base = plano?.base;
+  const feats = rotas.filter(r => r.paradas.length && base).map(r => ({type: "Feature",
+    properties: {cor: corDe(r), aprovada: r.status === "aprovada"},
+    geometry: {type: "LineString", coordinates: [[base.lon, base.lat], ...r.paradas.map(p => [p.lon, p.lat]), [base.lon, base.lat]]}}));
+  mapa.getSource("rotas").setData({type: "FeatureCollection", features: feats});
+  marcos.forEach(m => m.remove()); marcos = [];
+  const limites = new maplibregl.LngLatBounds();
+  rotas.forEach(r => r.paradas.forEach(p => {
+    const el = document.createElement("div"); el.className = "marco"; el.style.background = corDe(r); el.textContent = p.ordem;
+    el.setAttribute("aria-label", `${r.equipe}, parada ${p.ordem}: ${p.servico}`);
+    const pop = new maplibregl.Popup({offset: 14}).setHTML(`<b>${esc(r.equipe)} · parada ${p.ordem}</b><br>${esc(p.servico)}<br>` +
+      `${esc([p.logradouro, p.bairro].filter(Boolean).join(", "))}<br>${p.prazo_em ? "Prazo " + dataBR(p.prazo_em) : "Sem prazo fixo"}` +
+      `${p.viagens_dia ? " · " + num(p.viagens_dia) + " viagens/dia" : ""}`);
+    marcos.push(new maplibregl.Marker({element: el}).setLngLat([p.lon, p.lat]).setPopup(pop).addTo(mapa));
+    limites.extend([p.lon, p.lat]);
+  }));
+  if (base) {
+    const el = document.createElement("div"); el.className = "marco base"; el.title = "Base: " + base.nome;
+    marcos.push(new maplibregl.Marker({element: el}).setLngLat([base.lon, base.lat]).addTo(mapa));
+    limites.extend([base.lon, base.lat]);
+  }
+  if (!limites.isEmpty()) mapa.fitBounds(limites, {padding: 50, maxZoom: 15, duration: 0});
+  else if (rotaBase.length) rotaBase.forEach(p => limites.extend([p[1], p[0]])), mapa.fitBounds(limites, {padding: 30, duration: 0});
+  return true;
+}
+
 function desenharMapa(){
+  desenharLegenda();
+  mapaInterativo().then(ok => { if (!ok) desenharEsquema(); }).catch(() => desenharEsquema());
+}
+
+function desenharEsquema(){
   const svg = $("#mapa");
   const rotas = plano?.rotas || [];
   // Frame the work area (base + stops); the 867 line is only background. Without stops, show the whole line.
@@ -218,8 +281,12 @@ function desenharMapa(){
   if (b) h += `<g><rect x="${b[0]-8}" y="${b[1]-8}" width="16" height="16" rx="3" fill="currentColor"/><title>Base: ${esc(plano.base.nome)}</title></g>`;
   svg.style.color = getComputedStyle(document.body).color;
   svg.innerHTML = h;
+}
+
+function desenharLegenda(){
+  const rotas = plano?.rotas || [];
   $("#legenda").innerHTML = rotas.map(r => `<span><i class="dot" style="background:${corDe(r)}"></i>${esc(r.equipe)}</span>`).join("") +
-    (b ? `<span><i class="dot" style="background:currentColor"></i>Base: ${esc(plano.base.nome)}</span>` : "") +
+    (plano?.base ? `<span><i class="dot" style="background:var(--tx)"></i>Base: ${esc(plano.base.nome)}</span>` : "") +
     (rotas.length ? `<span>tracejado: esperando aprovação</span>` : "");
 }
 

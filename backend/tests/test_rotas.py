@@ -177,3 +177,8 @@ def test_regra_ordena_por_prazo_antes_da_distancia():
     perto_prazo_longo = parada("CH-A", "2026-12-07", 1481, -22.902)
     longe_prazo_curto = parada("CH-B", "2026-12-02", 731, -22.920)
     assert ordem_regra([perto_prazo_longo, longe_prazo_curto]) == ["CH-B", "CH-A"]
+
+
+async def test_config_publica_entrega_a_chave_do_mapa(make_client):
+    client, _ = make_client(maptiler_api_key="mt-publica")
+    assert (await client.get("/api/config")).json() == {"maptiler_api_key": "mt-publica"}
