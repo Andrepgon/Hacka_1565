@@ -1,0 +1,674 @@
+{
+ "buraco": [
+  {
+   "slug": "reparo-de-buraco-deformacao-ou-afundamento-na-pista",
+   "nome": "Reparo de buraco, deformação ou afundamento na pista",
+   "orgao": "SECONSERVA",
+   "orgao_nome": "Secretaria Municipal de Conservação e Serviços Públicos",
+   "prazo": "6 Dias úteis",
+   "prazo_nota": null,
+   "atualizado": "2026-11-25T20:42:09.000Z",
+   "url": "https://pref.rio/servicos/reparo-de-buraco-deformacao-ou-afundamento-na-pista"
+  },
+  {
+   "slug": "reparo-de-buraco-na-calcada",
+   "nome": "Reparo de buraco na calçada",
+   "orgao": "SECONSERVA",
+   "orgao_nome": "Secretaria Municipal de Conservação e Serviços Públicos",
+   "prazo": "15 Dias úteis",
+   "prazo_nota": null,
+   "atualizado": "2026-11-25T20:13:40.000Z",
+   "url": "https://pref.rio/servicos/reparo-de-buraco-na-calcada"
+  },
+  {
+   "slug": "reposicao-de-grelha-ou-tampao",
+   "nome": "Reposição de grelha ou tampão",
+   "orgao": "SECONSERVA",
+   "orgao_nome": "Secretaria Municipal de Conservação e Serviços Públicos",
+   "prazo": "15 Dias úteis",
+   "prazo_nota": null,
+   "atualizado": "2026-11-25T20:11:14.000Z",
+   "url": "https://pref.rio/servicos/reposicao-de-grelha-ou-tampao"
+  },
+  {
+   "slug": "reparacao-pos-destoca",
+   "nome": "Reparação pós-destoca",
+   "orgao": "COMLURB",
+   "orgao_nome": "Companhia Municipal de Limpeza Urbana",
+   "prazo": "5 Dias corridos",
+   "prazo_nota": null,
+   "atualizado": "2026-11-23T22:09:21.000Z",
+   "url": "https://pref.rio/servicos/reparacao-pos-destoca"
+  }
+ ],
+ "obra_concessionaria_mal_fechada": [
+  {
+   "slug": "fiscalizacao-de-obras-de-concessionarias-de-servicos-publicos",
+   "nome": "Fiscalização de obras de concessionárias de serviços públicos",
+   "orgao": "SECONSERVA",
+   "orgao_nome": "Secretaria Municipal de Conservação e Serviços Públicos",
+   "prazo": "15 Dias úteis",
+   "prazo_nota": null,
+   "atualizado": "2026-11-24T23:30:14.000Z",
+   "url": "https://pref.rio/servicos/fiscalizacao-de-obras-de-concessionarias-de-servicos-publicos"
+  },
+  {
+   "slug": "fiscalizacao-dos-servicos-em-rede-de-esgoto-realizados-pela-zona-oeste-mais-saneamento",
+   "nome": "Fiscalização dos serviços em rede de esgoto realizados pela Zona Oeste Mais Saneamento",
+   "orgao": "RIO-AGUAS",
+   "orgao_nome": "Fundação Instituto das Águas do Município do Rio de Janeiro",
+   "prazo": "5 Dias úteis",
+   "prazo_nota": null,
+   "atualizado": "2026-11-24T23:40:00.000Z",
+   "url": "https://pref.rio/servicos/fiscalizacao-dos-servicos-em-rede-de-esgoto-realizados-pela-zona-oeste-mais-saneamento"
+  },
+  {
+   "slug": "fiscalizacao-da-manutencao-da-pavimentacao-da-linha-amarela",
+   "nome": "Fiscalização da manutenção da pavimentação da Linha Amarela",
+   "orgao": "SMCG",
+   "orgao_nome": "Secretaria Municipal de Coordenação Governamental",
+   "prazo": "10 Dias corridos",
+   "prazo_nota": null,
+   "atualizado": "2026-11-23T22:17:57.000Z",
+   "url": "https://pref.rio/servicos/fiscalizacao-da-manutencao-da-pavimentacao-da-linha-amarela"
+  },
+  {
+   "slug": "fiscalizacao-de-obras-de-urbanizacao-em-andamento",
+   "nome": "Fiscalização de obras de urbanização em andamento",
+   "orgao": "SMI",
+   "orgao_nome": "Secretaria Municipal de Infraestrutura",
+   "prazo": "10 Dias úteis",
+   "prazo_nota": null,
+   "atualizado": "2026-11-23T23:38:00.000Z",
+   "url": "https://pref.rio/servicos/fiscalizacao-de-obras-de-urbanizacao-em-andamento"
+  }
+ ],
+ "tampao_bueiro": [
+  {
+   "slug": "reposicao-de-grelha-ou-tampao",
+   "nome": "Reposição de grelha ou tampão",
+   "orgao": "SECONSERVA",
+   "orgao_nome": "Secretaria Municipal de Conservação e Serviços Públicos",
+   "prazo": "15 Dias úteis",
+   "prazo_nota": null,
+   "atualizado": "2026-11-25T20:11:14.000Z",
+   "url": "https://pref.rio/servicos/reposicao-de-grelha-ou-tampao"
+  },
+  {
+   "slug": "reparo-de-tampao-ou-poste-danificado-ou-fora-de-prumo",
+   "nome": "Reparo de tampão ou poste danificado ou fora de prumo",
+   "orgao": "RIOLUZ",
+   "orgao_nome": "Companhia Municipal de Energia e Iluminação",
+   "prazo": "3 Dias corridos",
+   "prazo_nota": null,
+   "atualizado": "2026-11-23T22:14:50.000Z",
+   "url": "https://pref.rio/servicos/reparo-de-tampao-ou-poste-danificado-ou-fora-de-prumo"
+  },
+  {
+   "slug": "reparo-em-gradis-e-guarda-corpo-de-viadutos-e-pontes",
+   "nome": "Reparo em gradis e guarda-corpo de viadutos e pontes",
+   "orgao": "SECONSERVA",
+   "orgao_nome": "Secretaria Municipal de Conservação e Serviços Públicos",
+   "prazo": "15 Dias úteis",
+   "prazo_nota": null,
+   "atualizado": "2026-11-26T17:15:27.000Z",
+   "url": "https://pref.rio/servicos/reparo-em-gradis-e-guarda-corpo-de-viadutos-e-pontes"
+  },
+  {
+   "slug": "reparo-de-buraco-deformacao-ou-afundamento-na-pista",
+   "nome": "Reparo de buraco, deformação ou afundamento na pista",
+   "orgao": "SECONSERVA",
+   "orgao_nome": "Secretaria Municipal de Conservação e Serviços Públicos",
+   "prazo": "6 Dias úteis",
+   "prazo_nota": null,
+   "atualizado": "2026-11-25T20:42:09.000Z",
+   "url": "https://pref.rio/servicos/reparo-de-buraco-deformacao-ou-afundamento-na-pista"
+  }
+ ],
+ "lixo_na_via": [
+  {
+   "slug": "remocao-de-residuos-em-vias-publicas",
+   "nome": "Remoção de resíduos em vias públicas",
+   "orgao": "COMLURB",
+   "orgao_nome": "Companhia Municipal de Limpeza Urbana",
+   "prazo": "24 Horas corridas",
+   "prazo_nota": null,
+   "atualizado": "2026-11-25T18:05:59.000Z",
+   "url": "https://pref.rio/servicos/remocao-de-residuos-em-vias-publicas"
+  },
+  {
+   "slug": "remocao-de-residuos-de-poda",
+   "nome": "Remoção de resíduos de poda",
+   "orgao": "COMLURB",
+   "orgao_nome": "Companhia Municipal de Limpeza Urbana",
+   "prazo": "72 Horas corridas",
+   "prazo_nota": null,
+   "atualizado": "2026-11-25T18:17:00.000Z",
+   "url": "https://pref.rio/servicos/remocao-de-residuos-de-poda"
+  },
+  {
+   "slug": "verificacao-de-frequencia-irregular-da-coleta-domiciliar",
+   "nome": "Verificação de frequência irregular da coleta domiciliar",
+   "orgao": "COMLURB",
+   "orgao_nome": "Companhia Municipal de Limpeza Urbana",
+   "prazo": "48 Horas corridas",
+   "prazo_nota": null,
+   "atualizado": "2026-11-25T18:14:30.000Z",
+   "url": "https://pref.rio/servicos/verificacao-de-frequencia-irregular-da-coleta-domiciliar"
+  },
+  {
+   "slug": "varricao-de-vias-publicas",
+   "nome": "Varrição de vias públicas",
+   "orgao": "COMLURB",
+   "orgao_nome": "Companhia Municipal de Limpeza Urbana",
+   "prazo": "48 Horas corridas",
+   "prazo_nota": null,
+   "atualizado": "2026-11-25T18:12:45.000Z",
+   "url": "https://pref.rio/servicos/varricao-de-vias-publicas"
+  }
+ ],
+ "entulho": [
+  {
+   "slug": "remocao-de-entulho",
+   "nome": "Remoção de entulho",
+   "orgao": "COMLURB",
+   "orgao_nome": "Companhia Municipal de Limpeza Urbana",
+   "prazo": "10 Dias úteis",
+   "prazo_nota": null,
+   "atualizado": "2026-11-25T18:02:48.000Z",
+   "url": "https://pref.rio/servicos/remocao-de-entulho"
+  },
+  {
+   "slug": "retirada-de-cacamba-particular-cheia",
+   "nome": "Retirada de caçamba particular cheia",
+   "orgao": "COMLURB",
+   "orgao_nome": "Companhia Municipal de Limpeza Urbana",
+   "prazo": "48 Horas corridas",
+   "prazo_nota": null,
+   "atualizado": "2026-11-23T22:08:53.000Z",
+   "url": "https://pref.rio/servicos/retirada-de-cacamba-particular-cheia"
+  },
+  {
+   "slug": "notificacao-ao-proprietario-para-limpeza-de-residuos-em-terreno-baldio",
+   "nome": "Notificação ao proprietário para limpeza de resíduos em terreno baldio",
+   "orgao": "COMLURB",
+   "orgao_nome": "Companhia Municipal de Limpeza Urbana",
+   "prazo": "15 Dias corridos",
+   "prazo_nota": null,
+   "atualizado": "2026-11-23T22:08:40.000Z",
+   "url": "https://pref.rio/servicos/notificacao-ao-proprietario-para-limpeza-de-residuos-em-terreno-baldio"
+  },
+  {
+   "slug": "limpeza-de-margens-de-rios",
+   "nome": "Limpeza de margens de rios",
+   "orgao": "COMLURB",
+   "orgao_nome": "Companhia Municipal de Limpeza Urbana",
+   "prazo": "15 Dias corridos",
+   "prazo_nota": null,
+   "atualizado": "2026-11-23T22:09:08.000Z",
+   "url": "https://pref.rio/servicos/limpeza-de-margens-de-rios"
+  }
+ ],
+ "animal_morto": [
+  {
+   "slug": "remocao-de-animais-mortos-em-via-publica",
+   "nome": "Remoção de animais mortos em via pública",
+   "orgao": "COMLURB",
+   "orgao_nome": "Companhia Municipal de Limpeza Urbana",
+   "prazo": "24 Horas corridas",
+   "prazo_nota": null,
+   "atualizado": "2026-11-23T22:08:42.000Z",
+   "url": "https://pref.rio/servicos/remocao-de-animais-mortos-em-via-publica"
+  },
+  {
+   "slug": "captura-para-analise-de-morcegos-caidos-ou-que-atacaram-pessoas-eou-animais",
+   "nome": "Captura para análise de morcegos caídos ou que atacaram pessoas e/ou animais",
+   "orgao": "SMPDA",
+   "orgao_nome": "Secretaria Municipal de Proteção e Defesa dos Animais",
+   "prazo": "24 Horas corridas",
+   "prazo_nota": null,
+   "atualizado": "2026-11-23T22:18:29.000Z",
+   "url": "https://pref.rio/servicos/captura-para-analise-de-morcegos-caidos-ou-que-atacaram-pessoas-eou-animais"
+  },
+  {
+   "slug": "remocao-de-cavalos-bois-porcos-e-cabras-soltos-ou-gravemente-feridos-em-via-publica",
+   "nome": "Remoção de cavalos, bois, porcos e cabras soltos ou gravemente feridos em via pública",
+   "orgao": "SMPDA",
+   "orgao_nome": "Secretaria Municipal de Proteção e Defesa dos Animais",
+   "prazo": "24 Horas corridas",
+   "prazo_nota": null,
+   "atualizado": "2026-11-23T22:15:04.000Z",
+   "url": "https://pref.rio/servicos/remocao-de-cavalos-bois-porcos-e-cabras-soltos-ou-gravemente-feridos-em-via-publica"
+  },
+  {
+   "slug": "captura-para-analise-de-macacos-ou-micos-achados-mortos",
+   "nome": "Captura para análise de macacos ou micos achados mortos",
+   "orgao": "SMPDA",
+   "orgao_nome": "Secretaria Municipal de Proteção e Defesa dos Animais",
+   "prazo": "24 Horas corridas",
+   "prazo_nota": null,
+   "atualizado": "2026-11-24T11:59:33.000Z",
+   "url": "https://pref.rio/servicos/captura-para-analise-de-macacos-ou-micos-achados-mortos"
+  }
+ ],
+ "mato_alto": [
+  {
+   "slug": "capina-em-vias-publicas",
+   "nome": "Capina em vias públicas",
+   "orgao": "COMLURB",
+   "orgao_nome": "Companhia Municipal de Limpeza Urbana",
+   "prazo": "20 Dias corridos",
+   "prazo_nota": null,
+   "atualizado": "2026-11-25T18:13:20.000Z",
+   "url": "https://pref.rio/servicos/capina-em-vias-publicas"
+  },
+  {
+   "slug": "varricao-de-vias-publicas",
+   "nome": "Varrição de vias públicas",
+   "orgao": "COMLURB",
+   "orgao_nome": "Companhia Municipal de Limpeza Urbana",
+   "prazo": "48 Horas corridas",
+   "prazo_nota": null,
+   "atualizado": "2026-11-25T18:12:45.000Z",
+   "url": "https://pref.rio/servicos/varricao-de-vias-publicas"
+  },
+  {
+   "slug": "limpeza-de-pracas-e-parques",
+   "nome": "Limpeza de praças e parques",
+   "orgao": "COMLURB",
+   "orgao_nome": "Companhia Municipal de Limpeza Urbana",
+   "prazo": "5 Dias corridos",
+   "prazo_nota": null,
+   "atualizado": "2026-11-25T20:01:19.000Z",
+   "url": "https://pref.rio/servicos/limpeza-de-pracas-e-parques"
+  },
+  {
+   "slug": "remocao-de-residuos-de-poda",
+   "nome": "Remoção de resíduos de poda",
+   "orgao": "COMLURB",
+   "orgao_nome": "Companhia Municipal de Limpeza Urbana",
+   "prazo": "72 Horas corridas",
+   "prazo_nota": null,
+   "atualizado": "2026-11-25T18:17:00.000Z",
+   "url": "https://pref.rio/servicos/remocao-de-residuos-de-poda"
+  }
+ ],
+ "alagamento": [
+  {
+   "slug": "manutencaodesobstrucao-de-ramais-de-aguas-pluviais-e-ralos",
+   "nome": "Manutenção/Desobstrução de ramais de águas pluviais e ralos",
+   "orgao": "SECONSERVA",
+   "orgao_nome": "Secretaria Municipal de Conservação e Serviços Públicos",
+   "prazo": "7 Dias úteis",
+   "prazo_nota": null,
+   "atualizado": "2026-11-25T20:08:45.000Z",
+   "url": "https://pref.rio/servicos/manutencaodesobstrucao-de-ramais-de-aguas-pluviais-e-ralos"
+  },
+  {
+   "slug": "limpeza-de-ralos",
+   "nome": "Limpeza de ralos",
+   "orgao": "COMLURB",
+   "orgao_nome": "Companhia Municipal de Limpeza Urbana",
+   "prazo": "48 Horas úteis",
+   "prazo_nota": null,
+   "atualizado": "2026-11-25T20:00:35.000Z",
+   "url": "https://pref.rio/servicos/limpeza-de-ralos"
+  },
+  {
+   "slug": "informacoes-sobre-limpeza-e-manutencao-de-rios-canais-e-galerias-pluviais",
+   "nome": "Informações sobre limpeza e manutenção de rios, canais e galerias pluviais",
+   "orgao": "RIO-AGUAS",
+   "orgao_nome": "Fundação Instituto das Águas do Município do Rio de Janeiro",
+   "prazo": null,
+   "prazo_nota": null,
+   "atualizado": "2026-11-26T18:20:18.000Z",
+   "url": "https://pref.rio/servicos/informacoes-sobre-limpeza-e-manutencao-de-rios-canais-e-galerias-pluviais"
+  },
+  {
+   "slug": "limpeza-de-vala-de-drenagem",
+   "nome": "Limpeza de vala de drenagem",
+   "orgao": "SECONSERVA",
+   "orgao_nome": "Secretaria Municipal de Conservação e Serviços Públicos",
+   "prazo": "15 Dias corridos",
+   "prazo_nota": null,
+   "atualizado": "2026-11-23T22:08:15.000Z",
+   "url": "https://pref.rio/servicos/limpeza-de-vala-de-drenagem"
+  }
+ ],
+ "arvore_caida": [
+  {
+   "slug": "remocao-de-arvore-em-vias-publicas",
+   "nome": "Remoção de árvore em vias públicas",
+   "orgao": "COMLURB",
+   "orgao_nome": "Companhia Municipal de Limpeza Urbana",
+   "prazo": "20 Dias corridos",
+   "prazo_nota": null,
+   "atualizado": "2026-11-25T19:55:56.000Z",
+   "url": "https://pref.rio/servicos/remocao-de-arvore-em-vias-publicas"
+  },
+  {
+   "slug": "avaliacao-de-risco-de-queda-da-arvore",
+   "nome": "Avaliação de risco de queda da árvore",
+   "orgao": "COMLURB",
+   "orgao_nome": "Companhia Municipal de Limpeza Urbana",
+   "prazo": "Até 10 dias corridos para avaliação e realização do serviço (se constatado o risco de queda)",
+   "prazo_nota": null,
+   "atualizado": "2026-11-25T19:57:47.000Z",
+   "url": "https://pref.rio/servicos/avaliacao-de-risco-de-queda-da-arvore"
+  },
+  {
+   "slug": "remocao-de-residuos-de-poda",
+   "nome": "Remoção de resíduos de poda",
+   "orgao": "COMLURB",
+   "orgao_nome": "Companhia Municipal de Limpeza Urbana",
+   "prazo": "72 Horas corridas",
+   "prazo_nota": null,
+   "atualizado": "2026-11-25T18:17:00.000Z",
+   "url": "https://pref.rio/servicos/remocao-de-residuos-de-poda"
+  },
+  {
+   "slug": "autorizacao-de-poda-ou-remocao-de-arvore-em-area-publica",
+   "nome": "Autorização de poda ou remoção de árvore em área pública",
+   "orgao": "FPJ",
+   "orgao_nome": "Fundação Parques e Jardins",
+   "prazo": "60 Dias corridos",
+   "prazo_nota": null,
+   "atualizado": "2026-10-15T10:17:34.000Z",
+   "url": "https://pref.rio/servicos/autorizacao-de-poda-ou-remocao-de-arvore-em-area-publica"
+  }
+ ],
+ "poste_danificado": [
+  {
+   "slug": "reparo-de-poste-caido-ou-em-risco-de-queda",
+   "nome": "Reparo de poste caído ou em risco de queda",
+   "orgao": "RIOLUZ",
+   "orgao_nome": "Companhia Municipal de Energia e Iluminação",
+   "prazo": "10 Dias corridos",
+   "prazo_nota": null,
+   "atualizado": "2026-11-23T22:12:02.000Z",
+   "url": "https://pref.rio/servicos/reparo-de-poste-caido-ou-em-risco-de-queda"
+  },
+  {
+   "slug": "reparo-de-tampao-ou-poste-danificado-ou-fora-de-prumo",
+   "nome": "Reparo de tampão ou poste danificado ou fora de prumo",
+   "orgao": "RIOLUZ",
+   "orgao_nome": "Companhia Municipal de Energia e Iluminação",
+   "prazo": "3 Dias corridos",
+   "prazo_nota": null,
+   "atualizado": "2026-11-23T22:14:50.000Z",
+   "url": "https://pref.rio/servicos/reparo-de-tampao-ou-poste-danificado-ou-fora-de-prumo"
+  },
+  {
+   "slug": "reparo-de-poste-ou-tampao-da-rioluz-dando-choque",
+   "nome": "Reparo de poste ou tampão da Rioluz dando choque",
+   "orgao": "RIOLUZ",
+   "orgao_nome": "Companhia Municipal de Energia e Iluminação",
+   "prazo": "6 Horas corridas",
+   "prazo_nota": null,
+   "atualizado": "2026-11-23T22:15:04.000Z",
+   "url": "https://pref.rio/servicos/reparo-de-poste-ou-tampao-da-rioluz-dando-choque"
+  },
+  {
+   "slug": "reparo-em-equipamentos-de-poste-de-iluminacao-publica",
+   "nome": "Reparo em equipamentos de poste de iluminação pública",
+   "orgao": "RIOLUZ",
+   "orgao_nome": "Companhia Municipal de Energia e Iluminação",
+   "prazo": "3 Dias corridos",
+   "prazo_nota": null,
+   "atualizado": "2026-11-23T22:14:50.000Z",
+   "url": "https://pref.rio/servicos/reparo-em-equipamentos-de-poste-de-iluminacao-publica"
+  }
+ ],
+ "fio_caido": [
+  {
+   "slug": "reparo-de-cabo-de-iluminacao-publica",
+   "nome": "Reparo de cabo de iluminação pública",
+   "orgao": "RIOLUZ",
+   "orgao_nome": "Companhia Municipal de Energia e Iluminação",
+   "prazo": "4 Dias corridos",
+   "prazo_nota": null,
+   "atualizado": "2026-11-23T22:11:47.000Z",
+   "url": "https://pref.rio/servicos/reparo-de-cabo-de-iluminacao-publica"
+  },
+  {
+   "slug": "reparo-em-equipamentos-de-poste-de-iluminacao-publica",
+   "nome": "Reparo em equipamentos de poste de iluminação pública",
+   "orgao": "RIOLUZ",
+   "orgao_nome": "Companhia Municipal de Energia e Iluminação",
+   "prazo": "3 Dias corridos",
+   "prazo_nota": null,
+   "atualizado": "2026-11-23T22:14:50.000Z",
+   "url": "https://pref.rio/servicos/reparo-em-equipamentos-de-poste-de-iluminacao-publica"
+  },
+  {
+   "slug": "reparo-de-tampao-ou-poste-danificado-ou-fora-de-prumo",
+   "nome": "Reparo de tampão ou poste danificado ou fora de prumo",
+   "orgao": "RIOLUZ",
+   "orgao_nome": "Companhia Municipal de Energia e Iluminação",
+   "prazo": "3 Dias corridos",
+   "prazo_nota": null,
+   "atualizado": "2026-11-23T22:14:50.000Z",
+   "url": "https://pref.rio/servicos/reparo-de-tampao-ou-poste-danificado-ou-fora-de-prumo"
+  },
+  {
+   "slug": "reparo-de-poste-ou-tampao-da-rioluz-dando-choque",
+   "nome": "Reparo de poste ou tampão da Rioluz dando choque",
+   "orgao": "RIOLUZ",
+   "orgao_nome": "Companhia Municipal de Energia e Iluminação",
+   "prazo": "6 Horas corridas",
+   "prazo_nota": null,
+   "atualizado": "2026-11-23T22:15:04.000Z",
+   "url": "https://pref.rio/servicos/reparo-de-poste-ou-tampao-da-rioluz-dando-choque"
+  }
+ ],
+ "luminaria_apagada": [
+  {
+   "slug": "reparo-de-luminaria",
+   "nome": "Reparo de luminária",
+   "orgao": "RIOLUZ",
+   "orgao_nome": "Companhia Municipal de Energia e Iluminação",
+   "prazo": "3 Dias corridos",
+   "prazo_nota": null,
+   "atualizado": "2026-11-25T20:18:46.000Z",
+   "url": "https://pref.rio/servicos/reparo-de-luminaria"
+  },
+  {
+   "slug": "reparo-de-luminaria-fora-de-posicao",
+   "nome": "Reparo de luminária fora de posição",
+   "orgao": "RIOLUZ",
+   "orgao_nome": "Companhia Municipal de Energia e Iluminação",
+   "prazo": "3 Dias corridos",
+   "prazo_nota": null,
+   "atualizado": "2026-11-23T22:12:14.000Z",
+   "url": "https://pref.rio/servicos/reparo-de-luminaria-fora-de-posicao"
+  },
+  {
+   "slug": "reparo-de-sinal-de-transito-em-amarelo-piscante",
+   "nome": "Reparo de sinal de trânsito em amarelo piscante",
+   "orgao": "CET-RIO",
+   "orgao_nome": "Companhia de Engenharia de Tráfego do Rio de Janeiro",
+   "prazo": "24 Horas corridas",
+   "prazo_nota": null,
+   "atualizado": "2026-11-23T22:09:34.000Z",
+   "url": "https://pref.rio/servicos/reparo-de-sinal-de-transito-em-amarelo-piscante"
+  },
+  {
+   "slug": "reparo-de-poste-ou-tampao-da-rioluz-dando-choque",
+   "nome": "Reparo de poste ou tampão da Rioluz dando choque",
+   "orgao": "RIOLUZ",
+   "orgao_nome": "Companhia Municipal de Energia e Iluminação",
+   "prazo": "6 Horas corridas",
+   "prazo_nota": null,
+   "atualizado": "2026-11-23T22:15:04.000Z",
+   "url": "https://pref.rio/servicos/reparo-de-poste-ou-tampao-da-rioluz-dando-choque"
+  }
+ ],
+ "semaforo_apagado": [
+  {
+   "slug": "reparo-de-sinal-de-transito-apagado",
+   "nome": "Reparo de sinal de trânsito apagado",
+   "orgao": "CET-RIO",
+   "orgao_nome": "Companhia de Engenharia de Tráfego do Rio de Janeiro",
+   "prazo": "24 Horas corridas",
+   "prazo_nota": null,
+   "atualizado": "2026-11-25T20:44:03.000Z",
+   "url": "https://pref.rio/servicos/reparo-de-sinal-de-transito-apagado"
+  },
+  {
+   "slug": "reparo-de-tampao-quebrado-ausente-ou-de-cabos-expostos-de-sinal-de-transito",
+   "nome": "Reparo de tampão quebrado, ausente ou de cabos expostos de sinal de trânsito",
+   "orgao": "CET-RIO",
+   "orgao_nome": "Companhia de Engenharia de Tráfego do Rio de Janeiro",
+   "prazo": "3 Dias corridos",
+   "prazo_nota": "Com prioridade de emergência quando houver cabo rompido e sinal apagado.",
+   "atualizado": "2026-11-23T23:25:56.000Z",
+   "url": "https://pref.rio/servicos/reparo-de-tampao-quebrado-ausente-ou-de-cabos-expostos-de-sinal-de-transito"
+  },
+  {
+   "slug": "solicitacao-de-reparo-de-paineis-de-transito",
+   "nome": "Solicitação de reparo de painéis de trânsito",
+   "orgao": "CET-RIO",
+   "orgao_nome": "Companhia de Engenharia de Tráfego do Rio de Janeiro",
+   "prazo": "5 Dias corridos",
+   "prazo_nota": null,
+   "atualizado": "2026-11-23T22:11:31.000Z",
+   "url": "https://pref.rio/servicos/solicitacao-de-reparo-de-paineis-de-transito"
+  },
+  {
+   "slug": "reparo-de-sinal-de-transito-amassado-ausente-ou-virado",
+   "nome": "Reparo de sinal de trânsito amassado, ausente ou virado",
+   "orgao": "CET-RIO",
+   "orgao_nome": "Companhia de Engenharia de Tráfego do Rio de Janeiro",
+   "prazo": "5 Dias corridos",
+   "prazo_nota": null,
+   "atualizado": "2026-11-23T22:15:03.000Z",
+   "url": "https://pref.rio/servicos/reparo-de-sinal-de-transito-amassado-ausente-ou-virado"
+  }
+ ],
+ "faixa_pedestre_apagada": [
+  {
+   "slug": "manutencao-de-sinalizacao-grafica-horizontal-viaria",
+   "nome": "Manutenção de sinalização gráfica horizontal viária",
+   "orgao": "CET-RIO",
+   "orgao_nome": "Companhia de Engenharia de Tráfego do Rio de Janeiro",
+   "prazo": "14 Dias corridos",
+   "prazo_nota": null,
+   "atualizado": "2026-11-23T22:15:48.000Z",
+   "url": "https://pref.rio/servicos/manutencao-de-sinalizacao-grafica-horizontal-viaria"
+  },
+  {
+   "slug": "fiscalizacao-da-manutencao-da-pavimentacao-da-linha-amarela",
+   "nome": "Fiscalização da manutenção da pavimentação da Linha Amarela",
+   "orgao": "SMCG",
+   "orgao_nome": "Secretaria Municipal de Coordenação Governamental",
+   "prazo": "10 Dias corridos",
+   "prazo_nota": null,
+   "atualizado": "2026-11-23T22:17:57.000Z",
+   "url": "https://pref.rio/servicos/fiscalizacao-da-manutencao-da-pavimentacao-da-linha-amarela"
+  },
+  {
+   "slug": "manutencao-de-sinalizacao-grafica-vertical-viaria",
+   "nome": "Manutenção de sinalização gráfica vertical viária",
+   "orgao": "CET-RIO",
+   "orgao_nome": "Companhia de Engenharia de Tráfego do Rio de Janeiro",
+   "prazo": "7 Dias úteis",
+   "prazo_nota": null,
+   "atualizado": "2026-11-24T23:12:14.000Z",
+   "url": "https://pref.rio/servicos/manutencao-de-sinalizacao-grafica-vertical-viaria"
+  },
+  {
+   "slug": "solicitacao-de-reparo-de-paineis-de-transito",
+   "nome": "Solicitação de reparo de painéis de trânsito",
+   "orgao": "CET-RIO",
+   "orgao_nome": "Companhia de Engenharia de Tráfego do Rio de Janeiro",
+   "prazo": "5 Dias corridos",
+   "prazo_nota": null,
+   "atualizado": "2026-11-23T22:11:31.000Z",
+   "url": "https://pref.rio/servicos/solicitacao-de-reparo-de-paineis-de-transito"
+  }
+ ],
+ "veiculo_abandonado": [
+  {
+   "slug": "remocao-de-veiculo-abandonado-em-via-publica",
+   "nome": "Remoção de veículo abandonado em via pública",
+   "orgao": "SEOP",
+   "orgao_nome": "Secretaria Municipal de Ordem Pública",
+   "prazo": "15 Dias corridos",
+   "prazo_nota": null,
+   "atualizado": "2026-11-23T22:12:00.000Z",
+   "url": "https://pref.rio/servicos/remocao-de-veiculo-abandonado-em-via-publica"
+  },
+  {
+   "slug": "remocao-de-carcaca-de-veiculo-nao-identificavel",
+   "nome": "Remoção de carcaça de veículo não identificável",
+   "orgao": "COMLURB",
+   "orgao_nome": "Companhia Municipal de Limpeza Urbana",
+   "prazo": "15 Dias corridos",
+   "prazo_nota": null,
+   "atualizado": "2026-11-23T22:08:41.000Z",
+   "url": "https://pref.rio/servicos/remocao-de-carcaca-de-veiculo-nao-identificavel"
+  },
+  {
+   "slug": "remocao-de-residuos-em-vias-publicas",
+   "nome": "Remoção de resíduos em vias públicas",
+   "orgao": "COMLURB",
+   "orgao_nome": "Companhia Municipal de Limpeza Urbana",
+   "prazo": "24 Horas corridas",
+   "prazo_nota": null,
+   "atualizado": "2026-11-25T18:05:59.000Z",
+   "url": "https://pref.rio/servicos/remocao-de-residuos-em-vias-publicas"
+  },
+  {
+   "slug": "informacoes-sobre-liberacao-de-veiculos-rebocados",
+   "nome": "Informações sobre liberação de veículos rebocados",
+   "orgao": "SEOP",
+   "orgao_nome": "Secretaria Municipal de Ordem Pública",
+   "prazo": null,
+   "prazo_nota": null,
+   "atualizado": "2026-10-15T10:18:39.000Z",
+   "url": "https://pref.rio/servicos/informacoes-sobre-liberacao-de-veiculos-rebocados"
+  }
+ ],
+ "ponto_onibus_danificado": [
+  {
+   "slug": "instalacao-manutencao-ou-remocao-de-abrigo-de-onibus",
+   "nome": "Instalação, manutenção ou remoção de abrigo de ônibus",
+   "orgao": "SMDE",
+   "orgao_nome": "Secretaria Municipal de Desenvolvimento Econômico",
+   "prazo": "15 Dias úteis",
+   "prazo_nota": null,
+   "atualizado": "2026-11-25T17:16:51.000Z",
+   "url": "https://pref.rio/servicos/instalacao-manutencao-ou-remocao-de-abrigo-de-onibus"
+  },
+  {
+   "slug": "solicitacao-de-manutencao-em-unidades-de-conservacao-ambiental",
+   "nome": "Solicitação de manutenção em Unidades de Conservação Ambiental",
+   "orgao": "SMAC",
+   "orgao_nome": "Secretaria Municipal de Meio Ambiente e Clima",
+   "prazo": "30 Dias corridos",
+   "prazo_nota": null,
+   "atualizado": "2026-10-15T10:20:32.000Z",
+   "url": "https://pref.rio/servicos/solicitacao-de-manutencao-em-unidades-de-conservacao-ambiental"
+  },
+  {
+   "slug": "verificacao-de-estado-de-conservacao-das-estacoes-do-brt",
+   "nome": "Verificação de estado de conservação das estações do BRT",
+   "orgao": "CMTC",
+   "orgao_nome": "Companhia Municipal de Transportes Coletivos",
+   "prazo": "10 Dias corridos",
+   "prazo_nota": null,
+   "atualizado": "2026-11-27T18:55:07.000Z",
+   "url": "https://pref.rio/servicos/verificacao-de-estado-de-conservacao-das-estacoes-do-brt"
+  },
+  {
+   "slug": "fiscalizacao-de-ma-condicao-do-onibus",
+   "nome": "Fiscalização de má condição do ônibus",
+   "orgao": "SMTR",
+   "orgao_nome": "Secretaria Municipal de Transportes",
+   "prazo": "10 Dias corridos",
+   "prazo_nota": null,
+   "atualizado": "2026-11-25T20:24:00.000Z",
+   "url": "https://pref.rio/servicos/fiscalizacao-de-ma-condicao-do-onibus"
+  }
+ ]
+}

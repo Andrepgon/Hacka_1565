@@ -2,51 +2,20 @@
 `ESQUEMAS` exposes them to the LLM as tools. None of them writes anything.
 """
 
-import csv
 import json
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from functools import lru_cache
 
+from app import protocolos as P
 from app.pos_dado.models import Chamado
 from app.pos_dado.store import MemoryPosDadoStore
-from app.pre_dado.catalogo import CATALOGO_CSV, DATA_DIR
+from app.pre_dado.catalogo import DATA_DIR
 from app.pre_dado.db.store import PreDadoStore
 from app.pre_dado.geo import haversine_m
 from app.pre_dado.models import Ocorrencia
 
 RAIO_DUPLICATA_M = 30.0
-
-# Official deadlines (Carta de Serviços / 1746) override the approximate catalogue.
-PRAZO_OFICIAL_DIAS_UTEIS = {
-    14: (6, "Carta de Serviços da Seconserva: reparo de buraco na pista, 6 dias úteis"),
-    16: (15, "Carta de Serviços: fiscalização de obras de concessionárias, 15 dias úteis"),
-    40: (3, "1746: reparo de sinal de trânsito, 3 dias"),
-}
-
-# Roads not maintained by the city through the 1746 (vault: "Órgãos por tema").
-VIAS_ESPECIAIS = [
-    (("linha amarela", "carlos lacerda"), "LAMSA",
-     "Linha Amarela: concessão municipal da Lamsa (serviço próprio no 1746)"),
-    (("presidente dutra",), "RIOSP (ANTT)", "Via Dutra (BR-116): concessão federal da RioSP, fora do 1746"),
-    (("transolimpica", "transolímpica"), "VIARIO", "Transolímpica: concessão da ViaRio"),
-]
-
-
-@lru_cache
-def _prazos_catalogo() -> dict[int, int]:
-    with CATALOGO_CSV.open(encoding="utf-8", newline="") as fh:
-        return {int(r["id"]): int(r["prazo_dias"]) for r in csv.DictReader(fh) if r.get("prazo_dias")}
-
-
-def somar_dias_uteis(inicio: date, dias: int) -> date:
-    """Weekdays only (holidays not handled: stated in the README)."""
-    d, n = inicio, 0
-    while n < dias:
-        d += timedelta(days=1)
-        if d.weekday() < 5:
-            n += 1
-    return d
 
 
 @dataclass
@@ -56,19 +25,28 @@ class Jurisdicao:
     prazo_dias_uteis: int | None
     fonte_prazo: str
     via_especial: str | None = None
+    prazo_texto: str = ""
+    fonte_url: str | None = None
 
 
 def jurisdicao(oc: Ocorrencia) -> Jurisdicao:
-    via = (oc.logradouro or "").lower()
-    for nomes, orgao, nota in VIAS_ESPECIAIS:
-        if any(n in via for n in nomes):
-            return Jurisdicao(orgao=orgao, servico=oc.subtipo, prazo_dias_uteis=None,
-                              fonte_prazo="definido no contrato de concessão", via_especial=nota)
-    if oc.subtipo_id in PRAZO_OFICIAL_DIAS_UTEIS:
-        dias, fonte = PRAZO_OFICIAL_DIAS_UTEIS[oc.subtipo_id]
-    else:
-        dias, fonte = _prazos_catalogo().get(oc.subtipo_id), "catálogo do time (aproximado)"
-    return Jurisdicao(orgao=oc.orgao_sugerido, servico=oc.subtipo, prazo_dias_uteis=dias, fonte_prazo=fonte)
+    """Agency, official service and deadline: a RULE from the protocol table (app.protocolos), never the LLM."""
+    especial = P.via_especial(oc.logradouro)
+    try:
+        prot = P.protocolo(oc.subtipo_id)
+    except P.ProtocoloDesconhecido:
+        prot = None
+    if especial:
+        responsavel, nota = especial
+        return Jurisdicao(orgao=responsavel, servico=prot.servico_oficial if prot else oc.subtipo,
+                          prazo_dias_uteis=None, fonte_prazo="definido no contrato de concessão",
+                          via_especial=nota, prazo_texto="definido no contrato de concessão")
+    if prot is None:  # outside the table: keep the pre-dado suggestion and say the deadline is unknown
+        return Jurisdicao(orgao=oc.orgao_sugerido, servico=oc.subtipo, prazo_dias_uteis=None,
+                          fonte_prazo="sem protocolo na tabela", prazo_texto="sem protocolo na tabela")
+    return Jurisdicao(orgao=prot.orgao, servico=prot.servico_oficial, prazo_dias_uteis=prot.prazo_dias_uteis,
+                      fonte_prazo=f"Carta de Serviços: {prot.prazo_texto}", prazo_texto=prot.prazo_texto,
+                      fonte_url=prot.fonte_url)
 
 
 def chamados_proximos(oc: Ocorrencia, pos: MemoryPosDadoStore, raio_m: float = RAIO_DUPLICATA_M) -> list[Chamado]:

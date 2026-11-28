@@ -35,6 +35,8 @@ class Chamado(BaseModel):
     bairro: str | None = None
     texto: str
     prazo_dias_uteis: int | None = None
+    prazo_texto: str | None = None  # from the protocol table (e.g. '24 horas', '6 dias úteis')
+    fonte_protocolo: str | None = None  # URL of the official service
     aberto_em: datetime
     prazo_em: date | None = None
     reparado_em: datetime | None = None

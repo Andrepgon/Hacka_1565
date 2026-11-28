@@ -29,6 +29,8 @@ alagamento, lixo, árvore caída, semáforo apagado) e o sistema entrega isso à
 
 1. `docs/CONTRATO.md` manda (stack, eventos SSE, contrato de ferramenta).
 2. O LLM infere, o código decide. Toda chamada a LLM passa por `app.llm.call_model`.
+   **Órgão, serviço e prazo são regra:** sempre `app.protocolos` (tabela `backend/data/protocolos_prefeitura.csv`,
+   com a fonte oficial em cada linha). Nunca deixe o LLM escolher o órgão.
 3. Tudo o que vem do simulador leva `simulado = true` e aparece com o selo SIMULADO.
    O gabarito (`backend/data/sim/mundo_padrao.json`) só é lido pelo simulador e pelo placar.
 4. O pré-dado só grava subtipos da lista fechada (`app/pre_dado/catalogo.py`). Nada sobre pessoas ou placas.

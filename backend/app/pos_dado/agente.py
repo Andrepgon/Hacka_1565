@@ -16,6 +16,8 @@ from datetime import datetime
 from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 
 from app.llm import call_model
+from app.protocolos import ProtocoloDesconhecido, prazo_final
+from app.protocolos import protocolo as protocolo_oficial
 from app.pos_dado import ferramentas as F
 from app.pos_dado.models import AcaoAgente, Chamado, Decisao, Faixa, Marco
 from app.pos_dado.store import MemoryPosDadoStore
@@ -252,13 +254,19 @@ def abrir_chamado(pos: MemoryPosDadoStore, oc: Ocorrencia, texto: str, quem: str
     jur = F.jurisdicao(oc)
     agora = datetime.now()
     cid, protocolo = pos.proximo_chamado()
-    prazo = F.somar_dias_uteis(agora.date(), jur.prazo_dias_uteis) if jur.prazo_dias_uteis else None
+    try:
+        limite = prazo_final(protocolo_oficial(oc.subtipo_id), agora) if not jur.via_especial else None
+    except ProtocoloDesconhecido:
+        limite = None
+    prazo = limite.date() if limite else None
     viagens, linhas = F.viagens_no_ponto(oc.lat, oc.lon)
     ch = Chamado(id=cid, protocolo_1746=protocolo, ocorrencia_id=oc.id, servico=jur.servico, orgao=jur.orgao,
                  lat=oc.lat, lon=oc.lon, logradouro=oc.logradouro, bairro=oc.bairro, texto=texto,
-                 prazo_dias_uteis=jur.prazo_dias_uteis, aberto_em=agora, prazo_em=prazo,
+                 prazo_dias_uteis=jur.prazo_dias_uteis, prazo_texto=jur.prazo_texto, fonte_protocolo=jur.fonte_url,
+                 aberto_em=agora, prazo_em=prazo,
                  viagens_dia_util=viagens, linhas=linhas)
     ch.linha_do_tempo.append(Marco(quando=agora, evento="aberto", quem=quem,
-                                   detalhe=f"{motivo} Prazo: {prazo.isoformat() if prazo else jur.fonte_prazo}."))
+                                   detalhe=f"{motivo} Protocolo: {jur.servico} ({jur.orgao}), prazo {jur.prazo_texto}"
+                                          f"{' até ' + prazo.isoformat() if prazo else ''}."))
     pos.salvar_chamado(ch)
     return ch
