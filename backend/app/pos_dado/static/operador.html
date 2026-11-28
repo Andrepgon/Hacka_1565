@@ -142,7 +142,7 @@ async function acao(fn, btn){
 }
 
 $("#btn-dia").onclick = () => acao(async () => {
-  aviso("Rodando um dia de ônibus e o agente...");
+  aviso("Rodando um dia de ônibus e o agente julgando cada ocorrência (com o modelo, leva uns 20 a 40 segundos)...");
   const r = await api("/api/pos-dado/dia", {method:"POST", body:"{}"});
   const p = r.pos_dado, pre = r.pre_dado.resumo;
   aviso(`Dia ${new Date(pre.data_referencia + "T12:00").toLocaleDateString("pt-BR")}: ${pre.viagens} viagens simuladas · ` +

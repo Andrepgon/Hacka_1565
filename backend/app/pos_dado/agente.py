@@ -9,6 +9,7 @@ The LLM infers, the code decides:
   before anything is written. A blocked proposal is changed and the change is recorded.
 """
 
+import asyncio
 import logging
 from datetime import datetime
 
@@ -24,6 +25,8 @@ from app.pre_dado.models import Ocorrencia
 log = logging.getLogger(__name__)
 
 MAX_RODADAS = 6
+PARALELO = 5  # occurrences judged at the same time by the model
+TEMPO_MAX_LLM_S = 45.0  # per occurrence; slower than this, the rules decide
 ROLE = "answer"
 
 # Score bands (decided by the team): high opens alone, middle goes to the operator, low is dropped.
@@ -118,29 +121,43 @@ class JulgadorPosDado:
         return ultima.acao == "descartar" and oc.score >= ultima.score + 0.15
 
     async def julgar_pendentes(self) -> list[Decisao]:
-        out = []
-        for oc in await self.pre.listar_ocorrencias():
-            if self.precisa_julgar(oc):
-                out.append(await self.julgar(oc))
-        return out
+        """The model calls run in parallel (a day must fit in one HTTP request); the guardrails
+        and the writes run one by one, in occurrence order, so two decisions never race."""
+        pendentes = [oc for oc in await self.pre.listar_ocorrencias() if self.precisa_julgar(oc)]
+        sem = asyncio.Semaphore(PARALELO)
+
+        async def propor(oc: Ocorrencia):
+            async with sem:
+                return await self._propor(oc)
+
+        propostas = await asyncio.gather(*(propor(oc) for oc in pendentes))
+        return [self._finalizar(oc, *p) for oc, p in zip(pendentes, propostas)]
 
     # ---------- one occurrence ----------
 
     async def julgar(self, oc: Ocorrencia) -> Decisao:
+        return self._finalizar(oc, *await self._propor(oc))
+
+    async def _propor(self, oc: Ocorrencia) -> tuple:
         faixa = faixa_do_score(oc)
         contexto: dict = {}
         proposta, motivo, texto, decisor, chamadas = None, "", None, "regras-v1", []
         if self.usar_llm:
             try:
-                proposta, motivo, texto, decisor, chamadas = await self._com_llm(oc, contexto)
-            except Exception as exc:  # the model failed: rules decide, and the decision says so
+                proposta, motivo, texto, decisor, chamadas = await asyncio.wait_for(
+                    self._com_llm(oc, contexto), timeout=TEMPO_MAX_LLM_S)
+            except Exception as exc:  # the model failed or was slow: rules decide, and say so
                 log.warning("pos-dado LLM failed for %s: %s", oc.id, type(exc).__name__)
                 decisor = f"regras-v1 (modelo falhou: {type(exc).__name__})"
         if proposta is None:
             chamadas = await self._consultar_tudo(oc, contexto)
             proposta, motivo = self._regras(oc, faixa, contexto)
+        return faixa, proposta, motivo, texto, decisor, chamadas, contexto
+
+    def _finalizar(self, oc: Ocorrencia, faixa: Faixa, proposta: AcaoAgente, motivo: str, texto: str | None,
+                   decisor: str, chamadas: list[str], contexto: dict) -> Decisao:
         jur: F.Jurisdicao = contexto.get("jurisdicao") or F.jurisdicao(oc)
-        duplicatas: list[Chamado] = contexto.get("duplicatas") or F.chamados_proximos(oc, self.pos)
+        duplicatas: list[Chamado] = F.chamados_proximos(oc, self.pos)  # fresh: other decisions may have run
         acao, travas = aplicar_travas(proposta, faixa, duplicatas)
         return self._gravar(oc, faixa, acao, motivo, texto or texto_padrao(oc, jur), decisor, chamadas, travas,
                             jur, duplicatas)
