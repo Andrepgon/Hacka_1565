@@ -717,10 +717,10 @@ async function perguntar(txt){const q=(txt||$('q').value).trim();if(!q&&!fotos.l
   const rem=await viaClaude(q||'(o usuário enviou apenas uma foto)',contexto,env.length);
   fotos=[];renderAnexos();
   await new Promise(r=>setTimeout(r,rem?0:450));
-  const texto=rem?md(rem.texto)+'<span class="fonte">Resposta do Claude com base nos dados da plataforma</span>':local.t;
+  const texto=rem?md(rem.texto)+'<span class="fonte">Resposta da IA com base nos dados da plataforma</span>':local.t;
   w.innerHTML=texto+(local.f?'<br><span class="lnk">Ver no mapa</span>':'');
   if(local.f)w.querySelector('.lnk').onclick=()=>verNoMapa(local.f);$('msgs').scrollTop=1e9;
-  falar(w.textContent.replace('Ver no mapa','').replace('Resposta do Claude com base nos dados da plataforma',''));}
+  falar(w.textContent.replace('Ver no mapa','').replace('Resposta da IA com base nos dados da plataforma',''));}
 /* ---- anexar fotos ---- */
 function renderAnexos(){$('anexos').innerHTML=fotos.map((f,i)=>'<div class="anexo"><img src="'+f.url+'" alt=""><button title="Remover" data-i="'+i+'">✕</button></div>').join('');
   $('anexos').querySelectorAll('button').forEach(b=>b.onclick=()=>{fotos.splice(+b.dataset.i,1);renderAnexos()})}
