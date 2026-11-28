@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Olho na Pista · Painel de ocorrências (protótipo)</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,/*LOGO*/">
 <style>/*LEAFLET_CSS*/</style>
 <style>/*MAPLIBRE_CSS*/</style>
 <style>
@@ -38,15 +37,44 @@ button{font:inherit;cursor:pointer}
 
 /* ---------- APP ---------- */
 #app{display:grid;grid-template-columns:72px 1fr;height:100vh}
-nav{background:var(--navy);display:flex;flex-direction:column;align-items:center;padding:12px 0;gap:10px}
-nav img{width:46px;height:46px;border-radius:10px;margin-bottom:10px}
-nav .tab{width:46px;height:46px;border-radius:12px;border:0;background:transparent;color:#bcd3e8;display:flex;align-items:center;justify-content:center;position:relative}
+nav{background:var(--navy);display:flex;flex-direction:column;align-items:stretch;padding:12px 13px;gap:6px;overflow:hidden;min-width:0}
+.marca{display:flex;align-items:center;gap:12px;min-height:46px;margin-bottom:10px}
+.marca img{width:46px;height:46px;border-radius:10px;flex:none}
+.marca .tx{display:none;flex:1;min-width:0;line-height:1.2}.marca b{display:block;color:#fff;font-size:15px}.marca small{color:#7fd0f2;font-weight:600;font-size:12.5px}
+#btnNav{display:none;border:0;background:#ffffff14;color:#cfe3f2;width:30px;height:30px;border-radius:8px;cursor:pointer;flex:none;align-items:center;justify-content:center}
+#btnNav:hover{background:#ffffff26;color:#fff}
+nav .tab{height:46px;border-radius:12px;border:0;background:transparent;color:#bcd3e8;display:flex;align-items:center;justify-content:center;gap:14px;position:relative;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;padding:0;white-space:nowrap}
+nav .tab .lbl{display:none}
 nav .tab:hover{background:#ffffff14;color:#fff}
 nav .tab.on{background:var(--ciano);color:#fff}
-nav .tab svg{width:22px;height:22px}
-nav .tab[data-tip]:hover::after{content:attr(data-tip);position:absolute;left:54px;background:var(--ink);color:#fff;font-size:12px;padding:4px 8px;border-radius:6px;white-space:nowrap;z-index:10}
-nav .sp{flex:1}
-nav .user{width:38px;height:38px;border-radius:50%;background:#ffffff22;color:#fff;border:0;font-weight:700}
+nav .tab svg{width:22px;height:22px;flex:none}
+nav:not(.aberta) .tab[data-tip]:hover::after{content:attr(data-tip);position:absolute;left:58px;background:var(--ink);color:#fff;font-size:12px;font-weight:400;padding:4px 8px;border-radius:6px;white-space:nowrap;z-index:10}
+nav .sp{flex:1;min-height:8px}
+.navhist{display:none;flex-direction:column;flex:1;min-height:0;margin-top:8px;border-top:1px solid #ffffff1f;padding-top:10px}
+.navhist .novo{display:flex;align-items:center;gap:10px;width:100%;border:0;background:#ffffff12;font:inherit;font-size:13.5px;font-weight:600;color:#fff;padding:9px 12px;border-radius:10px;cursor:pointer;text-align:left}
+.navhist .novo:hover{background:#ffffff22}
+.navhist h3{font-size:11.5px;font-weight:600;color:#8fb0c8;margin:14px 6px 6px}
+.navhist .lista{flex:1;overflow:auto;scrollbar-width:thin;scrollbar-color:#ffffff30 transparent}
+.navhist .item{display:flex;align-items:center;gap:4px;padding:8px 10px;border-radius:9px;cursor:pointer;font-size:13.5px;color:#d6e6f2}
+.navhist .item:hover{background:#ffffff14}.navhist .item.on{background:#ffffff24;color:#fff}
+.navhist .item span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.navhist .item button{border:0;background:none;color:#8fb0c8;cursor:pointer;opacity:0;font-size:13px;padding:2px 5px;border-radius:5px}
+.navhist .item:hover button{opacity:1}.navhist .item button:hover{background:#ffffff22;color:#ff8a80}
+.navhist .vazio2{font-size:13px;color:#8fb0c8;padding:8px 10px}
+.navrod{border-top:1px solid #ffffff1f;margin-top:8px;padding-top:10px;display:flex;flex-direction:column;gap:6px}
+.eu{display:flex;align-items:center;justify-content:center;gap:12px;min-height:42px;color:#fff;font-weight:700;overflow:hidden}
+.eu .av{width:38px;height:38px;border-radius:50%;background:#ffffff22;display:flex;align-items:center;justify-content:center;flex:none}
+.eu .nome{display:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+nav .sair{height:42px;border-radius:10px;border:0;background:transparent;color:#ff6b6b;display:flex;align-items:center;justify-content:center;gap:12px;font:inherit;font-weight:600;cursor:pointer}
+nav .sair:hover{background:#ff6b6b22}nav .sair svg{width:20px;height:20px;flex:none}nav .sair .lbl{display:none}
+#app{transition:grid-template-columns .2s ease}
+#app.nav-aberta{grid-template-columns:264px 1fr}
+nav.aberta .marca .tx,nav.aberta .tab .lbl,nav.aberta .eu .nome,nav.aberta .sair .lbl{display:block}
+nav.aberta #btnNav{display:flex}nav.aberta .navhist{display:flex}
+nav.aberta .tab,nav.aberta .sair,nav.aberta .eu{justify-content:flex-start;padding-left:12px}
+nav.aberta .eu{padding-left:0}
+#navAbrir{border:0;background:#ffffff14;color:#cfe3f2;height:34px;border-radius:9px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+#navAbrir:hover{background:#ffffff26;color:#fff}nav.aberta #navAbrir{display:none}
 main{position:relative;overflow:hidden}
 .view{position:absolute;inset:0}
 #dado iframe{width:100%;height:100%;border:0;display:block;background:#0d0d0d}
@@ -96,24 +124,8 @@ main{position:relative;overflow:hidden}
 #neve{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
 #chat>*:not(#neve){position:relative;z-index:1}
 
-#chat>#hist{position:absolute;left:0;top:0;bottom:0;width:264px;z-index:3;background:#ffffffd9;backdrop-filter:blur(8px);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:12px 10px;transition:transform .2s ease}
-#chat:not(.hs)>#hist{transform:translateX(-100%)}
-#chat.hs{padding-left:264px}
-#hist h3{font-size:12px;font-weight:600;color:var(--mut);margin:14px 8px 6px}
-#hist .novo{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;font:inherit;font-size:14px;font-weight:600;color:var(--navy);padding:9px 10px;border-radius:9px;cursor:pointer;text-align:left}
-#hist .novo:hover,#hist .item:hover{background:#eaf4fb}
-#hist .lista{flex:1;overflow:auto;scrollbar-width:thin}
-#hist .item{display:flex;align-items:center;gap:4px;padding:8px 10px;border-radius:9px;cursor:pointer;font-size:13.5px;color:var(--ink)}
-#hist .item.on{background:#dcecf7}
-#hist .item span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#hist .item button{border:0;background:none;color:var(--mut);cursor:pointer;opacity:0;font-size:13px;padding:2px 5px;border-radius:5px}
-#hist .item:hover button{opacity:1}#hist .item button:hover{background:#fff;color:#b3261e}
-#hist .vazio2{font-size:13px;color:var(--mut);padding:8px 10px}
-#chat>#btnMenu{position:absolute;left:12px;top:12px;z-index:4}
-#chat.hs>#btnMenu{left:276px}
 #chat>#btnNovaTopo{position:absolute;right:16px;top:12px;z-index:4;display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;color:var(--navy);font:inherit;font-size:13.5px;font-weight:600;padding:7px 12px;border-radius:10px;cursor:pointer}
 #btnNovaTopo:hover{background:#eaf4fb}
-@media(max-width:800px){#chat.hs{padding-left:0}#chat.hs>#btnMenu{left:12px}}
 #carregando{position:fixed;inset:0;z-index:5000;display:flex;align-items:center;justify-content:center;background:#f3f5f7e6;
   backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .15s ease}
 #carregando.on{opacity:1;pointer-events:auto}
@@ -270,7 +282,7 @@ main{position:relative;overflow:hidden}
 <!-- LOGIN -->
 <section id="login">
   <div class="lcard" id="lform">
-    <img src="data:image/svg+xml;base64,/*LOGO*/" alt="Olho na Pista">
+    <img src="data:image/png;base64,/*LOGO*/" alt="Brasão da Prefeitura do Rio">
     <h1>Olho na Pista</h1>
     <div class="sub">Acesso de servidores</div>
     <label for="u">Matrícula ou usuário</label>
@@ -287,30 +299,34 @@ main{position:relative;overflow:hidden}
 
 <!-- APP -->
 <div id="app" class="hide">
-  <nav>
-    <img src="data:image/svg+xml;base64,/*LOGO*/" alt="Olho na Pista">
-    <button class="tab on" data-v="chat" data-tip="Agente de IA" onclick="ir('chat')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button>
-    <button class="tab" data-v="mapa" data-tip="Mapa e gráficos" onclick="ir('mapa')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3 3 6v15l6-3 6 3 6-3V3l-6 3-6-3z"/><path d="M9 3v15M15 6v15"/></svg></button>
-    <button class="tab" data-v="dado" data-tip="Como nasce o dado" onclick="ir('dado')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l3-8 5 16 3-8h5"/></svg></button>
+  <nav id="nav">
+    <div class="marca"><img src="data:image/png;base64,/*LOGO*/" alt="Brasão"><div class="tx"><b>Olho na Pista</b><small>Prefeitura do Rio</small></div>
+      <button id="btnNav" title="Recolher barra lateral" aria-label="Recolher barra lateral"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></button></div>
+    <button id="navAbrir" title="Expandir barra lateral" aria-label="Expandir barra lateral"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>
+    <button class="tab on" data-v="chat" data-tip="Agente de IA" onclick="ir('chat')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="lbl">Agente de IA</span></button>
+    <button class="tab" data-v="mapa" data-tip="Mapa" onclick="ir('mapa')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3 3 6v15l6-3 6 3 6-3V3l-6 3-6-3z"/><path d="M9 3v15M15 6v15"/></svg><span class="lbl">Mapa</span></button>
+    <button class="tab" data-v="dado" data-tip="Como nasce o dado" onclick="ir('dado')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l3-8 5 16 3-8h5"/></svg><span class="lbl">Como nasce o dado</span></button>
+    <div class="navhist" id="navHist">
+      <button class="novo" id="btnNova"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Nova conversa</button>
+      <h3>Conversas</h3>
+      <div class="lista" id="listaConv"></div>
+    </div>
     <div class="sp"></div>
-    <button class="user" id="avatar" title="Sair" onclick="sair()">?</button>
+    <div class="navrod">
+      <div class="eu"><span class="av" id="avatar">?</span><span class="nome" id="nomeUsuario">Usuário</span></div>
+      <button class="sair" id="btnSair" title="Sair" onclick="sair()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg><span class="lbl">Sair</span></button>
+    </div>
   </nav>
   <main>
     <!-- CHAT -->
-    <section class="view vazio hs" id="chat">
+    <section class="view vazio" id="chat">
       <canvas id="neve" aria-hidden="true"></canvas>
-      <aside id="hist" aria-label="Histórico de conversas">
-        <button class="novo" id="btnNova"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Nova conversa</button>
-        <h3>Conversas</h3>
-        <div class="lista" id="listaConv"></div>
-      </aside>
-      <button class="ic" id="btnMenu" title="Histórico de conversas" aria-label="Mostrar ou esconder o histórico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
       <button id="btnNovaTopo" title="Nova conversa"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Nova conversa</button>
       <div class="msgs" id="msgs"></div>
       <div class="conversa" id="conversa" role="status"><i></i><span id="convTxt">Ouvindo…</span><button id="convSair">Encerrar</button></div>
       <div class="centro">
         <div class="hello" id="hello">
-          <img src="data:image/svg+xml;base64,/*LOGO*/" alt="Olho na Pista">
+          <img src="data:image/png;base64,/*LOGO*/" alt="Brasão da Prefeitura do Rio">
           <h2>Olá! Como posso ajudar?</h2>
         </div>
         <div class="inbar"><div class="inbox">
@@ -429,7 +445,7 @@ function entrar(){const u=$('u').value.trim();if(u&&$('p').value){carregar(()=>{
   $('p').value='';try{sessionStorage.setItem('usuario',u)}catch(_){}abrir(u)}
 $('btnEntrar').addEventListener('click',entrar);
 ['u','p'].forEach(i=>$(i).addEventListener('keydown',e=>{if(e.key==='Enter')entrar()}));
-function abrir(u){$('login').classList.add('hide');$('app').classList.remove('hide');$('avatar').textContent=(u[0]||'?').toUpperCase();$('avatar').title='Sair ('+u+', '+(($('perfil')||{}).value||'operador')+')'}
+function abrir(u){$('login').classList.add('hide');$('app').classList.remove('hide');$('avatar').textContent=(u[0]||'?').toUpperCase();$('nomeUsuario').textContent=u;$('nomeUsuario').title=u+' ('+(($('perfil')||{}).value||'operador')+')'}
 function sair(){try{sessionStorage.removeItem('usuario')}catch(_){}location.reload()}
 try{const u=sessionStorage.getItem('usuario');if(u)abrir(u)}catch(_){}
 let mapaPronto=false;
@@ -737,7 +753,7 @@ const salvar=()=>{try{localStorage.setItem('onp_conversas',JSON.stringify(HIST.s
 function listarConv(){const L=$('listaConv');
   if(!HIST.length){L.innerHTML='<div class="vazio2">Nenhuma conversa ainda.</div>';return}
   L.innerHTML=HIST.map(c=>'<div class="item'+(CV&&CV.id===c.id?' on':'')+'" data-id="'+c.id+'"><span>'+esc(c.titulo)+'</span><button title="Apagar conversa" data-del="'+c.id+'">✕</button></div>').join('');
-  L.querySelectorAll('.item').forEach(el=>el.onclick=e=>{if(e.target.dataset.del){apagarConv(e.target.dataset.del);return}abrirConv(el.dataset.id)})}
+  L.querySelectorAll('.item').forEach(el=>el.onclick=e=>{if(e.target.dataset.del){apagarConv(e.target.dataset.del);return}ir('chat',()=>abrirConv(el.dataset.id))})}
 function novaConversa(){CV=null;ULT=null;fotos=[];renderAnexos();$('msgs').innerHTML='';$('chat').classList.add('vazio');$('q').focus();listarConv()}
 function abrirConv(id){const c=HIST.find(x=>x.id===id);if(!c)return;CV=c;ULT=c.ult||null;$('msgs').innerHTML='';
   c.msgs.forEach(m=>{const d=document.createElement('div');d.className='b '+m.c;d.innerHTML=m.h;$('msgs').append(d)});
@@ -745,9 +761,12 @@ function abrirConv(id){const c=HIST.find(x=>x.id===id);if(!c)return;CV=c;ULT=c.u
 function apagarConv(id){HIST=HIST.filter(c=>c.id!==id);salvar();if(CV&&CV.id===id)novaConversa();else listarConv()}
 function registrar(c,h,t,titulo){if(!CV){CV={id:String(Date.now()),titulo:(titulo||'Conversa').slice(0,48),msgs:[],ts:Date.now()};HIST.unshift(CV)}
   CV.msgs.push({c,h,t});CV.ult=ULT;CV.ts=Date.now();HIST=[CV,...HIST.filter(x=>x!==CV)];salvar();listarConv()}
-$('btnNova').onclick=$('btnNovaTopo').onclick=novaConversa;
-$('btnMenu').onclick=()=>$('chat').classList.toggle('hs');
-if(innerWidth<900)$('chat').classList.remove('hs');
+$('btnNovaTopo').onclick=novaConversa;
+$('btnNova').onclick=()=>ir('chat',novaConversa);
+/* barra lateral expansível (lembra a escolha neste navegador) */
+function navAberta(x){$('nav').classList.toggle('aberta',x);$('app').classList.toggle('nav-aberta',x);try{localStorage.setItem('onp_nav',x?'1':'0')}catch(_){}setTimeout(()=>{try{map&&map.invalidateSize()}catch(_){}},260)}
+$('btnNav').onclick=()=>navAberta(false);$('navAbrir').onclick=()=>navAberta(true);
+(function(){let v=null;try{v=localStorage.getItem('onp_nav')}catch(_){}navAberta(v===null?innerWidth>=1100:v==='1')})();
 listarConv();
 
 /* ---- conversa natural: cumprimentos, agradecimentos e perguntas fora dos dados ---- */
@@ -763,7 +782,7 @@ function visaoGeral(){const at=D.P.filter(p=>D.ST[p[3]]!=='sumiu');const m=new M
   const top=[...m].sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>D.B[x[0]][0]+' ('+fmt(x[1])+')').join(', ');
   return 'Visão geral da base: '+fmt(D.P.length)+' ocorrências, '+fmt(at.length)+' ativas. Bairros com mais casos ativos: '+top+'.'}
 function preparar(q){let f=entender(q);const curta=norm(q).split(' ').length<=5||/^e\s/.test(norm(q));
-  if(ULT&&curta&&!SEM_FILTRO(f)){['cat','sub','org','st'].forEach(k=>{if(f[k]===undefined&&ULT[k]!==undefined)f[k]=ULT[k]})}
+  if(ULT&&curta&&!SEM_FILTRO(f)&&f.cat===undefined&&f.sub===undefined&&f.org===undefined){['cat','sub','org','st'].forEach(k=>{if(f[k]===undefined&&ULT[k]!==undefined)f[k]=ULT[k]})}
   return f}
 async function viaClaude(q,contexto,hist){
   if(!location.protocol.startsWith('http'))return null;
