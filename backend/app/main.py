@@ -108,6 +108,11 @@ def create_app(
         """Operator screen of the pós-dado (plain HTML, same origin as the API)."""
         return FileResponse(Path(__file__).parent / "pos_dado" / "static" / "operador.html")
 
+    @app.get("/hoje", include_in_schema=False)
+    async def hoje():
+        """Opening screen of the management app: what happened and what needs the operator (plain HTML)."""
+        return FileResponse(Path(__file__).parent / "static" / "hoje.html")
+
     @app.get("/rotas", include_in_schema=False)
     async def rotas():
         """Routes page of the route agent (plain HTML, same origin as the API)."""
