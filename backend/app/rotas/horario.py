@@ -120,3 +120,45 @@ def agendar(paradas: list[dict], base: dict) -> None:
         p["chegada"], p["saida"] = _hhmm(inicio), _hhmm(inicio + dur)
         p["fora_do_turno"] = inicio + dur > TURNO_FIM * 60
         t = inicio + dur
+
+
+def _deslocamento_min(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    return haversine_m(lat1, lon1, lat2, lon2) * 1.3 / 1000 / VELOCIDADE_KMH * 60 + PREPARO_MIN
+
+
+def caber_no_turno(candidatas: list[dict], base: dict) -> tuple[list[dict], list[tuple[dict, str]]]:
+    """RULE: the day's capacity is TIME, not a fixed number of stops. Walks the stops in priority order and keeps
+    each one whose service (duration + drive + setup, noisy only from 8h) still ends by 16h. Urgent stops always
+    stay (flagged `fora_do_turno` if they overflow). Returns (kept, [(left_out, 'would end at 17h10')])."""
+    t, lat, lon = TURNO_INICIO * 60.0, base["lat"], base["lon"]
+    dentro, fora = [], []
+    for p in candidatas:
+        urg = (p.get("horario_motivo") or "").startswith("Urgente") or p.get("prazo_estourado") or p.get("reaberto")
+        inicio = t + _deslocamento_min(lat, lon, p["lat"], p["lon"])
+        if p.get("ruidoso") and not (p.get("horario_motivo") or "").startswith("Urgente"):
+            inicio = max(inicio, 8 * 60)
+        fim = inicio + (p.get("duracao_min") or 60)
+        if fim <= TURNO_FIM * 60 or urg:
+            dentro.append(p)
+            t, lat, lon = fim, p["lat"], p["lon"]
+        else:
+            fora.append((p, _hhmm(fim)))
+    return dentro, fora
+
+
+def cortar_turno(paradas: list[dict], base: dict) -> list[tuple[dict, str]]:
+    """RULE, after the final order: a non-urgent stop that ends after 16h leaves the route (postponed), and the
+    clock is recomputed. Changes `paradas` in place; returns [(removed, 'would end at 16h40')]."""
+    removidas = []
+    while True:
+        agendar(paradas, base)
+        fora = next((p for p in reversed(paradas) if p.get("fora_do_turno")
+                     and not (p.get("horario_motivo") or "").startswith("Urgente")
+                     and not p.get("prazo_estourado") and not p.get("reaberto")), None)
+        if fora is None:
+            break
+        removidas.append((fora, fora["saida"]))
+        paradas.remove(fora)
+    for i, p in enumerate(paradas, start=1):
+        p["ordem"] = i
+    return removidas

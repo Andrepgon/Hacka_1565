@@ -7,7 +7,7 @@ primeiro. Exemplo completo e válido em `docs/contrato-rotas.exemplo.json` (a p�
 
 | Método e rota | Faz |
 |---|---|
-| `POST /api/rotas/propor` | O agente monta as rotas de hoje a partir dos chamados abertos e reabertos do pós-dado. Corpo opcional `{"max_paradas_por_equipe": 4}`. Devolve o **Plano** |
+| `POST /api/rotas/propor` | O agente monta as rotas de hoje a partir dos chamados abertos e reabertos do pós-dado. Corpo opcional `{"max_paradas_por_equipe": 12}` (teto de segurança; o limite real é o turno). Devolve o **Plano** |
 | `GET /api/rotas` | O último Plano (ou `{"plano": null}`) |
 | `POST /api/rotas/{orgao}/aprovar` | Marca a rota da equipe daquele órgão como aprovada. Corpo `{"quem": "..."}`. Devolve o Plano |
 | `POST /api/rotas/{orgao}/refazer` | Pede outra rota para aquele órgão. Corpo `{"motivo": "texto livre do gestor"}`. Devolve o Plano |
@@ -61,7 +61,7 @@ primeiro. Exemplo completo e válido em `docs/contrato-rotas.exemplo.json` (a p�
       "aprovada_por": null
     }
   ],
-  "adiadas": [ {"chamado_id": "CH-0004", "servico": "...", "orgao": "SECONSERVA", "motivo": "passou do limite de 4 paradas; prazo ainda dentro"} ],
+  "adiadas": [ {"chamado_id": "CH-0004", "servico": "...", "orgao": "SECONSERVA", "motivo": "não cabe no turno de hoje (7h às 16h): terminaria às 17h10; prazo ainda dentro (01/12)"} ],
   "fora_da_prefeitura": [ {"chamado_id": "CH-0011", "servico": "...", "responsavel": "Light", "motivo": "fio da rede de energia"} ]
 }
 ```
@@ -69,7 +69,10 @@ primeiro. Exemplo completo e válido em `docs/contrato-rotas.exemplo.json` (a p�
 ## Regras (código, nunca o LLM)
 - Cada chamado vai para a equipe do **órgão do protocolo** (`app.protocolos.protocolo(subtipo)`); o LLM não muda órgão.
 - Prazo estourado e reabertos vêm antes dos outros na mesma rota.
-- No máximo `max_paradas_por_equipe` por equipe por dia; o resto vai para `adiadas`, com motivo.
+- Capacidade é **tempo**, não número fixo: cada equipe leva, pela prioridade, as paradas que cabem no turno 7h–16h
+  (duração do serviço em `janelas_servico.csv` + deslocamento + 10 min de preparo). Depois da ordem final, o código
+  adia o que terminaria depois das 16h (urgentes ficam, com `fora_do_turno`). `max_paradas_por_equipe` (padrão 12)
+  é só teto de segurança. O que sai vai para `adiadas`, com motivo ("terminaria às 17h10").
 - Trajeto e km: roteador OSRM (ruas do OpenStreetMap, perfil carro: respeita mão única e conversões proibidas),
   base → paradas na ordem → base. Sem roteador: linha reta × 1,3, e `trajeto_fonte` diz isso (a página avisa).
 - Quando ir (regra, `app/rotas/horario.py`): turno 7h–16h (SIMULADO); janela por serviço em

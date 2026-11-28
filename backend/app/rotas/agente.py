@@ -24,7 +24,7 @@ from app.pos_dado.models import Chamado
 from app.pos_dado.store import MemoryPosDadoStore
 from app.pre_dado.db.store import PreDadoStore
 from app.pre_dado.geo import haversine_m
-from app.rotas.horario import agendar, melhor_horario
+from app.rotas.horario import agendar, caber_no_turno, cortar_turno, melhor_horario
 from app.rotas.trajeto import completar as completar_trajetos
 from app.protocolos import Protocolo, ProtocoloDesconhecido, carregar, via_especial
 from app.protocolos import protocolo as protocolo_oficial
@@ -35,7 +35,7 @@ ROLE = "answer"
 MAX_RODADAS = 4
 TEMPO_MAX_LLM_S = 40.0  # per team; slower than this, the rules order the stops
 FATOR_RUA = 1.3  # straight line x 1.3 (no external routing service)
-MAX_PARADAS_PADRAO = 4
+MAX_PARADAS_PADRAO = 12  # safety cap only: the real limit is the shift (time), see horario.caber_no_turno
 
 BASE = {"nome": "Terminal Campo Grande", "lat": -22.90155, "lon": -43.55537}  # SIMULADA
 CORES = {"SECONSERVA": "#1f6feb", "COMLURB": "#2da44e", "CET-RIO": "#bf8700", "RIOLUZ": "#8250df",
@@ -59,7 +59,9 @@ mas sem quebrar as regras).
 Termine SEMPRE chamando `propor_rota` com a ordem e, para cada chamado, um motivo curto em português
 que cite o prazo, as viagens de ônibus por dia e o melhor horário (melhor_horario: hora com menos ônibus no
 trecho e janela do serviço). Siga a ordem do dia pelo relógio: urgentes primeiro, depois pelo melhor horário. Escreva para o gestor: datas como 30/11 (nunca 2026-11-30),
-números com ponto de milhar (1.862) e sem códigos internos."""
+números com ponto de milhar (1.862) e sem códigos internos.
+As paradas recebidas já cabem no turno (7h às 16h, pela duração de cada serviço); se a sua ordem empurrar alguma
+para depois das 16h, o código adia essa parada."""
 
 
 def _tool(name: str, description: str, properties: dict | None = None, required: list[str] | None = None) -> dict:
@@ -238,22 +240,32 @@ async def classificar(pre: PreDadoStore, pos: MemoryPosDadoStore, hoje: date) ->
     return por_orgao, fora
 
 
+def _situacao(p: dict) -> str:
+    if urgente(p):
+        return "é urgente: vai no primeiro turno livre"
+    if p["prazo_em"]:
+        return f"prazo ainda dentro ({_data(p['prazo_em'])})"
+    return "sem prazo fixo"
+
+
+def adiada(p: dict, orgao: str, por_que: str) -> dict:
+    return {"chamado_id": p["chamado_id"], "servico": p.get("servico"), "orgao": orgao,
+            "motivo": f"{por_que}; {_situacao(p)}"}
+
+
 def limitar(por_orgao: dict[str, list[dict]], max_paradas: int) -> tuple[dict[str, list[dict]], list[dict]]:
-    """RULE: at most `max_paradas` per team, by priority; the rest is postponed with the reason."""
+    """RULE: each team takes, in priority order, the stops that fit its shift (7h-16h: service duration + drive);
+    `max_paradas` is only a safety cap. The rest is postponed with the reason."""
     dentro: dict[str, list[dict]] = {}
     adiadas: list[dict] = []
     for orgao, paradas in por_orgao.items():
         ordenadas = sorted(paradas, key=prioridade)
-        dentro[orgao] = ordenadas[:max_paradas]
-        for p in ordenadas[max_paradas:]:
-            if urgente(p):
-                situacao = "prazo estourado ou reaberto, mas a equipe já tem urgentes suficientes"
-            elif p["prazo_em"]:
-                situacao = f"prazo ainda dentro ({_data(p['prazo_em'])})"
-            else:
-                situacao = "sem prazo fixo"
-            adiadas.append({"chamado_id": p["chamado_id"], "servico": p.get("servico"), "orgao": orgao,
-                            "motivo": f"passou do limite de {max_paradas} paradas; {situacao}"})
+        cabem, nao_cabem = caber_no_turno(ordenadas, BASE)
+        dentro[orgao] = cabem[:max_paradas]
+        for p in cabem[max_paradas:]:
+            adiadas.append(adiada(p, orgao, f"passou do teto de {max_paradas} paradas por equipe"))
+        for p, fim in nao_cabem:
+            adiadas.append(adiada(p, orgao, f"não cabe no turno de hoje (7h às 16h): terminaria às {fim}"))
     return dentro, adiadas
 
 
@@ -350,6 +362,14 @@ async def ordenar_equipe(orgao: str, paradas: list[dict], usar_llm: bool,
     return saida, travas, decisor
 
 
+def fechar_turno(orgao: str, paradas: list[dict], travas: list[str]) -> list[dict]:
+    """RULE after the order: what would end after 16h leaves the route (postponed) and the clock is redone."""
+    sobras = cortar_turno(paradas, BASE)
+    for p, fim in sobras:
+        travas.append(f"{p['chamado_id']} terminaria às {fim}, depois do turno: o código adiou")
+    return [adiada(p, orgao, f"não cabe no turno de hoje (7h às 16h): terminaria às {fim}") for p, fim in sobras]
+
+
 def montar_rota(orgao: str, paradas: list[dict], travas: list[str], status: str = "proposta") -> dict:
     return {"orgao": orgao, "orgao_nome": _nome_orgao(orgao), "equipe": EQUIPES.get(orgao, f"Equipe {orgao}"),
             "cor": CORES.get(orgao, COR_OUTROS), "status": status, "km": km_da_rota(paradas), "paradas": paradas,
@@ -398,6 +418,8 @@ async def propor(pre: PreDadoStore, pos: MemoryPosDadoStore, estado: EstadoRotas
     orgaos = sorted(dentro, key=lambda o: (list(CORES).index(o) if o in CORES else 99, o))
     resultados = await asyncio.gather(*(ordenar_equipe(o, dentro[o], usar_llm) for o in orgaos))
     estado.decisores = {o: r[2] for o, r in zip(orgaos, resultados)}
+    for o, r in zip(orgaos, resultados):
+        adiadas += fechar_turno(o, r[0], r[1])
     plano = {"dia": hoje.isoformat(), "gerado_em": "", "decisor": "", "simulado": True, "base": dict(BASE),
              "resumo": "", "rotas": [montar_rota(o, r[0], r[1]) for o, r in zip(orgaos, resultados)],
              "adiadas": adiadas, "fora_da_prefeitura": fora}
@@ -420,6 +442,8 @@ async def refazer(estado: EstadoRotas, rota: dict, motivo: str, usar_llm: bool) 
     """Same stops (the rules chose them), new order: the manager's request goes to the LLM as data."""
     paradas, travas, decisor = await ordenar_equipe(rota["orgao"], [dict(p) for p in rota["paradas"]], usar_llm,
                                                     pedido=motivo)
+    sobras = fechar_turno(rota["orgao"], paradas, travas)
+    estado.plano["adiadas"] = estado.plano["adiadas"] + sobras
     nova = montar_rota(rota["orgao"], paradas, travas, status="refeita")
     await completar_trajetos([nova], BASE)
     estado.plano["rotas"] = [nova if r is rota else r for r in estado.plano["rotas"]]

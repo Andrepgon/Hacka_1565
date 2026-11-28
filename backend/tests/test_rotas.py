@@ -68,7 +68,7 @@ async def test_propor_segue_protocolo_limite_e_prioridade(make_client):
     for f in plano["fora_da_prefeitura"]:
         assert f["chamado_id"] not in vistos and f["responsavel"] and f["motivo"]
     for a in plano["adiadas"]:
-        assert a["chamado_id"] not in vistos and "limite de 2" in a["motivo"]
+        assert a["chamado_id"] not in vistos and ("teto de 2" in a["motivo"] or "turno" in a["motivo"])
 
     ultimo = (await client.get("/api/rotas")).json()
     assert ultimo["gerado_em"] == plano["gerado_em"]
@@ -227,3 +227,37 @@ def test_agenda_nao_sobrepoe_paradas():
     minutos = [int(p["chegada"].split("h")[0]) * 60 + int(p["chegada"].split("h")[1]) for p in paradas]
     assert minutos == sorted(minutos) and all(b - a >= 60 for a, b in zip(minutos, minutos[1:]))
     assert minutos[0] >= 9 * 60  # waited for the quieter hour
+
+
+def _p(cid, dur, rotulo_motivo="", lat=-22.902, lon=-43.556, **kw):
+    return {"chamado_id": cid, "lat": lat, "lon": lon, "duracao_min": dur, "horario_motivo": rotulo_motivo,
+            "melhor_horario": "7h–8h", "ruidoso": False, "prazo_estourado": False, "reaberto": False, **kw}
+
+
+def test_capacidade_e_tempo_nao_numero_fixo():
+    from app.rotas.horario import caber_no_turno
+    leves = [_p(f"L{i}", 30) for i in range(14)]  # 30 min + ~10 min setup: ~13 fit in 9h
+    dentro, fora = caber_no_turno(leves, agente.BASE)
+    assert len(dentro) > 4 and fora, "serviço leve: cabe bem mais que 4 no turno"
+    pesados = [_p(f"P{i}", 180) for i in range(5)]
+    dentro, fora = caber_no_turno(pesados, agente.BASE)
+    assert len(dentro) == 2 and len(fora) == 3
+    assert all(fim.endswith(tuple("0123456789")) and "h" in fim for _, fim in fora)
+
+
+def test_urgente_nunca_sai_por_falta_de_tempo():
+    from app.rotas.horario import caber_no_turno, cortar_turno
+    ps = [_p("P1", 300), _p("U1", 300, "Urgente: vai no começo do turno.")]
+    dentro, fora = caber_no_turno(ps, agente.BASE)
+    assert [p["chamado_id"] for p in dentro] == ["P1", "U1"] and not fora
+    removidas = cortar_turno(dentro, agente.BASE)
+    assert [p["chamado_id"] for p, _ in removidas] == [] or all(p["chamado_id"] != "U1" for p, _ in removidas)
+    assert any(p["chamado_id"] == "U1" for p in dentro)
+
+
+def test_corte_depois_da_ordem_adia_o_que_passa_das_16h():
+    from app.rotas.horario import cortar_turno
+    ps = [_p("A", 240), _p("B", 240), _p("C", 120)]  # 7h->~11h, ->~15h, C ends ~17h
+    removidas = cortar_turno(ps, agente.BASE)
+    assert [p["chamado_id"] for p, _ in removidas] == ["C"]
+    assert [p["ordem"] for p in ps] == [1, 2] and not any(p["fora_do_turno"] for p in ps)
