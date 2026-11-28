@@ -205,3 +205,13 @@ async def test_trajeto_usa_a_geometria_do_roteador():
         r = await trajeto([(-22.90, -43.55), (-22.911, -43.561), (-22.90, -43.55)], http=http)
     assert r == {"km": 5.2, "minutos": 15, "trajeto": [[-43.55, -22.90], [-43.56, -22.91], [-43.55, -22.90]],
                  "trajeto_fonte": FONTE_RUAS}
+
+
+def test_melhor_horario_regra():
+    from app.rotas.horario import melhor_horario
+
+    semaforo = melhor_horario("semaforo_apagado", -22.90155, -43.55537)
+    assert semaforo["melhor_horario"] == "7h–8h" and semaforo["horario_motivo"].startswith("Urgente")
+    buraco = melhor_horario("buraco", -22.90155, -43.55537)
+    hora = int(buraco["melhor_horario"].split("h")[0])
+    assert 8 <= hora < 16 and buraco["ruidoso"] is True  # noisy: never before 8h, inside the 7h-16h shift

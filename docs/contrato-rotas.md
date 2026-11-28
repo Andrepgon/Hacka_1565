@@ -44,7 +44,11 @@ primeiro. Exemplo completo e válido em `docs/contrato-rotas.exemplo.json` (a p�
           "prazo_estourado": false,
           "reaberto": false,
           "viagens_dia": 1481,                     // GTFS real; pode ser null
-          "motivo": "Primeiro porque ... e passam 1.481 viagens de ônibus por dia."
+          "motivo": "Primeiro porque ... e passam 1.481 viagens de ônibus por dia.",
+          "melhor_horario": "10h–11h",             // regra: janela do serviço ∩ turno 7h–16h, hora com menos ônibus
+          "onibus_hora": 37,                       // ônibus/h no trecho nessa hora (GTFS); pode ser null
+          "ruidoso": true,                         // serviço com barulho: só a partir das 8h
+          "horario_motivo": "Menos trânsito: 37 ônibus/h às 10h, contra 74/h às 7h (pico do trecho no turno)."
         }
       ],
       "travas": ["..."],                           // o que o código corrigiu na proposta do agente
@@ -65,4 +69,7 @@ primeiro. Exemplo completo e válido em `docs/contrato-rotas.exemplo.json` (a p�
 - No máximo `max_paradas_por_equipe` por equipe por dia; o resto vai para `adiadas`, com motivo.
 - Trajeto e km: roteador OSRM (ruas do OpenStreetMap, perfil carro: respeita mão única e conversões proibidas),
   base → paradas na ordem → base. Sem roteador: linha reta × 1,3, e `trajeto_fonte` diz isso (a página avisa).
+- Quando ir (regra, `app/rotas/horario.py`): turno 7h–16h (SIMULADO); janela por serviço em
+  `backend/data/janelas_servico.csv` (urgente vai no começo; com barulho só a partir das 8h; regra do time, a confirmar);
+  dentro da janela, a hora com menos ônibus no trecho (GTFS por hora). A ordem do dia segue o relógio.
 - Tudo é SIMULADO (equipes, base, chamados).

@@ -55,15 +55,21 @@ def main(gtfs: str) -> None:
     with zipfile.ZipFile(gtfs) as z:
         linha_da_rota = {r["route_id"]: r["route_short_name"] for r in ler(z, "routes.txt")}
         viagens_freq: dict[str, int] = defaultdict(int)
+        hora_freq: dict[str, list[int]] = defaultdict(lambda: [0] * 24)
         for f in ler(z, "frequencies.txt"):
-            dur = segundos(f["end_time"]) - segundos(f["start_time"])
-            viagens_freq[f["trip_id"]] += max(1, dur // max(1, int(f["headway_secs"])))
+            ini, fim, passo = segundos(f["start_time"]), segundos(f["end_time"]), max(1, int(f["headway_secs"]))
+            viagens_freq[f["trip_id"]] += max(1, (fim - ini) // passo)
+            for t in range(ini, max(ini + 1, fim), passo):  # departure hour (approximation: no travel offset)
+                hora_freq[f["trip_id"]][(t // 3600) % 24] += 1
         por_shape: dict[str, int] = defaultdict(int)
+        hora_shape: dict[str, list[int]] = defaultdict(lambda: [0] * 24)
         linhas_shape: dict[str, set] = defaultdict(set)
         for t in ler(z, "trips.txt"):
             if t["service_id"] != SERVICO or not t["shape_id"]:
                 continue
             por_shape[t["shape_id"]] += viagens_freq.get(t["trip_id"], 1)
+            if t["trip_id"] in hora_freq:
+                hora_shape[t["shape_id"]] = [a + b for a, b in zip(hora_shape[t["shape_id"]], hora_freq[t["trip_id"]])]
             linhas_shape[t["shape_id"]].add(linha_da_rota.get(t["route_id"], t["route_id"]))
         pontos: dict[str, list] = defaultdict(list)
         for s in ler(z, "shapes.txt"):
@@ -84,11 +90,13 @@ def main(gtfs: str) -> None:
                   if any(dist_ponto_segmento_m(la, lo, cs[j], cs[j + 1]) <= RAIO_M for j in range(len(cs) - 1))]
         linhas = sorted({ln for sid in shapes for ln in linhas_shape[sid]})
         trechos.append({"posicao_m": i * PASSO_M, "lat": round(la, 6), "lon": round(lo, 6),
-                        "viagens_dia_util": sum(por_shape[s] for s in shapes), "linhas": linhas})
+                        "viagens_dia_util": sum(por_shape[s] for s in shapes), "linhas": linhas,
+                        "viagens_por_hora": [sum(hora_shape[s][h] for s in shapes) for h in range(24)]})
 
     SAIDA.write_text(json.dumps({
         "fonte": "GTFS SMTR, Prefeitura do Rio de Janeiro (gtfs_schedule.zip do desafio Builders Day)",
         "servico": "dia útil (U_REG)", "passo_m": PASSO_M, "raio_m": RAIO_M,
+        "viagens_por_hora": "partidas por hora das viagens por frequência (sem o tempo até o trecho: aproximação)",
         "linha_base": rota.linha, "trechos": trechos,
     }, ensure_ascii=False, indent=0), encoding="utf-8")
     mx = max(trechos, key=lambda t: t["viagens_dia_util"])

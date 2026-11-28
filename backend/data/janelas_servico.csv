@@ -1,0 +1,17 @@
+rotulo,urgente,ruidoso,hora_inicio,hora_fim,duracao_min,observacao
+buraco,nao,sim,8,16,60,Compactação faz barulho: só depois das 8h. Evita o pico do trecho.
+obra_concessionaria_mal_fechada,nao,nao,7,16,30,Fiscalização: vistoria e notificação da concessionária.
+tampao_bueiro,nao,nao,7,16,60,
+lixo_na_via,nao,nao,7,16,30,
+entulho,nao,nao,7,16,30,
+animal_morto,sim,nao,7,16,20,Saúde pública: vai primeiro.
+mato_alto,nao,sim,8,16,90,Roçadeira faz barulho: só depois das 8h.
+alagamento,nao,nao,7,16,90,Desobstrução de ramais e ralos depois da chuva. Alagamento em curso é acompanhado pelo COR.
+arvore_caida,sim,sim,7,16,90,Bloqueio da via: vai já (o COR aciona a equipe). A urgência vence o horário de barulho.
+poste_danificado,sim,nao,7,16,60,Risco de queda: vai primeiro.
+fio_caido,sim,nao,7,16,30,Risco de choque ou queda: vai primeiro.
+luminaria_apagada,nao,nao,7,16,30,
+semaforo_apagado,sim,nao,7,16,30,Risco de acidente e prazo de 24 horas: vai primeiro.
+faixa_pedestre_apagada,nao,nao,7,16,90,Pintura fecha faixa: evita o pico do trecho.
+veiculo_abandonado,nao,nao,7,16,30,
+ponto_onibus_danificado,nao,nao,7,16,60,

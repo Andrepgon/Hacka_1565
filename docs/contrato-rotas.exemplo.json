@@ -32,7 +32,11 @@
           "prazo_estourado": true,
           "reaberto": false,
           "viagens_dia": 1862,
-          "motivo": "Primeiro porque o prazo venceu em 27/11 e passam 1.862 viagens de ônibus por dia."
+          "motivo": "Primeiro porque o prazo venceu em 27/11 e passam 1.862 viagens de ônibus por dia.",
+          "melhor_horario": "10h–11h",
+          "onibus_hora": 37,
+          "ruidoso": false,
+          "horario_motivo": "Menos trânsito: 37 ônibus/h às 10h, contra 74/h às 7h (pico do trecho no turno)."
         },
         {
           "ordem": 2,
@@ -48,7 +52,11 @@
           "prazo_estourado": false,
           "reaberto": true,
           "viagens_dia": 1481,
-          "motivo": "Reaberto pelos ônibus depois de um reparo que não resolveu; fica no caminho de volta para a base."
+          "motivo": "Reaberto pelos ônibus depois de um reparo que não resolveu; fica no caminho de volta para a base.",
+          "melhor_horario": "10h–11h",
+          "onibus_hora": 37,
+          "ruidoso": false,
+          "horario_motivo": "Menos trânsito: 37 ônibus/h às 10h, contra 74/h às 7h (pico do trecho no turno)."
         }
       ],
       "travas": [],
@@ -96,7 +104,11 @@
           "prazo_estourado": false,
           "reaberto": false,
           "viagens_dia": 800,
-          "motivo": "Prazo de 24 horas vence amanhã; passam 800 viagens de ônibus por dia."
+          "motivo": "Prazo de 24 horas vence amanhã; passam 800 viagens de ônibus por dia.",
+          "melhor_horario": "10h–11h",
+          "onibus_hora": 37,
+          "ruidoso": false,
+          "horario_motivo": "Menos trânsito: 37 ônibus/h às 10h, contra 74/h às 7h (pico do trecho no turno)."
         },
         {
           "ordem": 2,
@@ -112,7 +124,11 @@
           "prazo_estourado": false,
           "reaberto": false,
           "viagens_dia": 311,
-          "motivo": "Mesmo prazo, menos ônibus: 311 viagens por dia."
+          "motivo": "Mesmo prazo, menos ônibus: 311 viagens por dia.",
+          "melhor_horario": "10h–11h",
+          "onibus_hora": 37,
+          "ruidoso": false,
+          "horario_motivo": "Menos trânsito: 37 ônibus/h às 10h, contra 74/h às 7h (pico do trecho no turno)."
         }
       ],
       "travas": [
@@ -162,7 +178,11 @@
           "prazo_estourado": false,
           "reaberto": false,
           "viagens_dia": 740,
-          "motivo": "Semáforo apagado: prazo de 24 horas e risco de acidente; passam 740 viagens por dia."
+          "motivo": "Semáforo apagado: prazo de 24 horas e risco de acidente; passam 740 viagens por dia.",
+          "melhor_horario": "10h–11h",
+          "onibus_hora": 37,
+          "ruidoso": false,
+          "horario_motivo": "Menos trânsito: 37 ônibus/h às 10h, contra 74/h às 7h (pico do trecho no turno)."
         }
       ],
       "travas": [],
