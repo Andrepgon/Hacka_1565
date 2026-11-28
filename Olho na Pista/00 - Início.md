@@ -53,6 +53,8 @@ Nome provisório. Usuário principal: **a Prefeitura do Rio** (Secretaria Munici
 - [[Casos de referência]]
 - [[Contexto do Rio]]
 - [[Diferença para o ChatGPT]]
+- [[Decisão - 1746 ou Conservação direto]]
+- [[Ideia descartada - Comlurb]]
 
 ## Notas anteriores do time
 - [[Análise do problema (notas)]]
