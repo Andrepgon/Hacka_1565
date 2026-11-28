@@ -6,6 +6,7 @@
     POST /api/pre-dado/dias                  simulate a day and let the perception agent write rows
     GET  /api/pre-dado/ocorrencias           the rows the pos-dado reads
     GET  /api/pre-dado/ocorrencias/{id}      one row plus its daily history
+    POST /api/pre-dado/ocorrencias/{id}/revisao  human check from "Na rua": confirm or discard the row
     GET  /api/pre-dado/capturas/{id}         evidence: a camera frame and what was detected in it
     GET  /api/pre-dado/eventos/{id}          evidence: a signal event and its stretch of the series
     GET  /api/pre-dado/imagens/{arquivo}     image bank
@@ -27,6 +28,7 @@ from app.pre_dado.db.postgres import PostgresPreDadoStore
 from app.pre_dado.db.store import MemoryPreDadoStore, PreDadoStore
 from app.pre_dado.geo import Rota, carregar_rota
 from app.pre_dado.pipeline import Placar, normal_do_mundo, rodar_dia
+from app.pre_dado.revisao import Revisao, RevisaoNaoPermitida, registrar_revisao
 from app.pre_dado.sinal.detector import NormalDoTrecho, detectar_eventos
 from app.pre_dado.sim.mundo import ROTA_PADRAO, BancoImagens, Mundo, carregar_banco, carregar_mundo
 from app.pre_dado.sim.viagem import simular_viagem
@@ -194,6 +196,18 @@ async def ocorrencia(id_ocorrencia: str, request: Request) -> dict:
     if oc is None:
         raise HTTPException(status_code=404, detail="ocorrência não encontrada")
     return {"ocorrencia": oc.model_dump(mode="json"), "historico": await store.listar_historico(id_ocorrencia)}
+
+
+@router.post("/ocorrencias/{id_ocorrencia}/revisao")
+async def revisar_ocorrencia(id_ocorrencia: str, body: Revisao, request: Request) -> dict:
+    """Human check from the "Na rua" screen: the problem is there (confirm) or the agent was wrong (discard)."""
+    try:
+        oc = await registrar_revisao(_pre(request).store, id_ocorrencia, body)
+    except RevisaoNaoPermitida as e:
+        raise HTTPException(status_code=409, detail=str(e)) from e
+    if oc is None:
+        raise HTTPException(status_code=404, detail="ocorrência não encontrada")
+    return {"ocorrencia": oc.model_dump(mode="json")}
 
 
 @router.get("/capturas/{id_captura}")
