@@ -119,11 +119,11 @@ main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(360px,1fr);grid-
   </header>
   <main>
     <section class="p" aria-label="Mapa">
-      <h2>Mapa <span id="mapInfo"></span></h2>
+      <h2>Mapa<dica-i tabindex="0" role="button" aria-expanded="false" aria-label="Sobre este card" data-mostra="O trajeto da linha, o ônibus andando e os pontos em que ele sentiu algo. Vermelho virou ocorrência, verde foi descartado, cinza é candidato." data-filtros="Linha, Ônibus e Viagem, no topo, trocam o conteúdo. Velocidade e pausa só mudam o ritmo." data-uso="Ver onde cada sinal aconteceu. Clique num ponto para abrir a anomalia."></dica-i> <span id="mapInfo"></span></h2>
       <div id="map"></div>
     </section>
     <section class="p" aria-label="Câmera frontal">
-      <h2>Câmera frontal <span>borda rosa = quadro que o agente analisou</span></h2>
+      <h2>Câmera frontal<dica-i tabindex="0" role="button" aria-expanded="false" aria-label="Sobre este card" data-mostra="O último quadro da câmera até o momento da viagem. Borda rosa é quadro que o agente analisou; caixa amarela é onde está o problema. O vídeo da passagem é gerado por IA, só ilustra." data-filtros="Linha, Ônibus e Viagem, no topo, trocam o conteúdo. Ao abrir uma anomalia, mostra o trecho dela." data-uso="Conferir com os próprios olhos o que o agente viu."></dica-i> <span>borda rosa = quadro que o agente analisou</span></h2>
       <div class="cam" id="cam">
         <img id="camImg" alt="Quadro da câmera frontal do ônibus">
         <video id="camVid" muted playsinline preload="auto" hidden aria-label="Vídeo da passagem pela anomalia (gerado por IA)"></video>
@@ -133,7 +133,7 @@ main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(360px,1fr);grid-
       </div>
     </section>
     <section class="p" aria-label="Acelerômetro">
-      <h2>Acelerômetro <span id="accInfo">clique no gráfico para pular para aquele ponto</span></h2>
+      <h2>Acelerômetro<dica-i tabindex="0" role="button" aria-expanded="false" aria-label="Sobre este card" data-mostra="Solavancos (azul) e desvios (laranja) ao longo da viagem. A linha tracejada é o limite normal do trecho; os pontos coloridos são as anomalias." data-filtros="Linha, Ônibus e Viagem, no topo, trocam o conteúdo. A linha vertical acompanha o ônibus." data-uso="Achar os picos fora do normal. Clique no gráfico para pular até aquele ponto."></dica-i> <span id="accInfo">clique no gráfico para pular para aquele ponto</span></h2>
       <div class="legend">
         <span><i style="background:#1c7ed6"></i>pico vertical (solavanco)</span>
         <span><i style="background:#e8590c"></i>pico lateral (desvio)</span>
@@ -146,6 +146,7 @@ main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(360px,1fr);grid-
       <div class="tabs" role="tablist">
         <button role="tab" id="tabA" aria-selected="true" type="button">Anomalias da viagem</button>
         <button role="tab" id="tabL" aria-selected="false" type="button">O que fica registrado</button>
+        <span style="display:flex;align-items:center;padding-right:10px"><dica-i tabindex="0" role="button" aria-expanded="false" aria-label="Sobre este card" data-mostra="Anomalias: o que a viagem sentiu e a decisão do agente. Registro: o passo a passo de câmera, sensor e agente. O rodapé conta o que foi conferido." data-filtros="Linha, Ônibus e Viagem, no topo, trocam o conteúdo. O placar do dia inteiro, no rodapé, não muda." data-uso="Clique numa anomalia, reveja o trecho e responda se tem algo ali."></dica-i></span>
       </div>
       <div class="scroll" id="paneA"><div id="detalhe"></div><div id="lista"></div></div>
       <div class="scroll" id="paneL" hidden><ul id="log"></ul></div>
@@ -425,7 +426,7 @@ function abrir(i) {
   $('detalhe').innerHTML = `<div class="det">
     <div class="row" style="margin:0 0 8px;align-items:center">
       <button class="btn" id="bAnt" type="button" ${qi === 0 ? 'disabled' : ''} aria-label="Anomalia anterior">⏮</button>
-      <b style="font-size:14px">Anomalia ${qi + 1} de ${fila.length}</b>
+      <b style="font-size:14px">Anomalia ${qi + 1} de ${fila.length}</b><dica-i tabindex="0" role="button" aria-expanded="false" aria-label="Sobre este card" data-mostra="O que o sensor e a câmera viram, o que o agente decidiu e por quê. A fila começa pelas dúvidas do agente, depois descartadas e certezas." data-filtros="Só entram as anomalias do ônibus e da viagem escolhidos no topo." data-uso="Responder se tem algo ali. O texto abaixo dos botões diz se a resposta vai para o banco ou fica só nesta tela."></dica-i>
       <span class="chip" style="background:${PRIO[a.prio].cor}22;color:${PRIO[a.prio].tx}">${PRIO[a.prio].txt}</span>
       <button class="btn" id="bProx" type="button" style="margin-left:auto" ${qi === fila.length - 1 ? 'disabled' : ''} aria-label="Próxima anomalia">⏭</button>
     </div>
@@ -579,6 +580,70 @@ opcoesViagem(); escolher(0);
 montarMapa().catch(() => { $('map').innerHTML = '<p class="err">Não consegui carregar o mapa.</p>'; });
 fetch(API + '/ocorrencias').then(r => r.ok ? r.json() : {ocorrencias: []}).then(j => { vivas = j.ocorrencias || []; }).catch(() => {});
 requestAnimationFrame(loop);
+})();
+</script>
+<!-- DICAS: o "i" de cada card (<dica-i data-mostra data-filtros data-uso>). O mesmo bloco está em template.html,
+     olho_na_pista.html, na-rua/, chamados/, hoje.html e rotas.html, porque cada tela é um HTML solto, sem build.
+     Mudou aqui, mude nas outras. O elemento próprio evita colidir com o CSS de span, i e button das telas. -->
+<style>
+dica-i{display:inline-flex;flex:none;position:relative;align-items:center;justify-content:center;width:18px;height:18px;margin-left:6px;vertical-align:middle;box-sizing:border-box;border:1.5px solid currentColor;border-radius:50%;color:#6b7a8a;font:italic 700 12px/1 Georgia,serif;letter-spacing:0;text-transform:none;cursor:help;pointer-events:auto;user-select:none}
+dica-i::before{content:"i"}
+/* área de toque maior que o desenho */
+dica-i::after{content:"";position:absolute;inset:-7px}
+dica-i:hover,dica-i:focus-visible,dica-i[aria-expanded=true]{background:#004a80;border-color:#004a80;color:#fff}
+#dica-balao{position:fixed;z-index:3000;box-sizing:border-box;width:320px;max-width:calc(100vw - 16px);padding:11px 13px;border-radius:10px;background:#10243a;color:#fff;font:400 12.5px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,Roboto,sans-serif;letter-spacing:0;text-transform:none;text-align:left;box-shadow:0 8px 24px rgba(0,0,0,.28);pointer-events:none}
+#dica-balao[hidden]{display:none}
+#dica-balao p{margin:0;padding:0;color:#fff}
+#dica-balao p+p{margin-top:7px}
+#dica-balao strong{display:block;color:#8fd3f4;font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
+</style>
+<script>
+// Um balão só por página, com position fixed, para não ser cortado por card com overflow escondido.
+// Abre ao passar o mouse, ao focar pelo teclado ou ao tocar; o toque prende o balão até tocar fora ou apertar Esc.
+(function () {
+  var balao = document.createElement("div"), atual = null, preso = false;
+  balao.id = "dica-balao"; balao.setAttribute("role", "tooltip"); balao.hidden = true; document.body.appendChild(balao);
+  /** Devolve o "i" em que o evento aconteceu, ou null. */
+  function alvo(e) { return e.target && e.target.closest ? e.target.closest("dica-i") : null; }
+  /** Esconde o balão e solta o "i" que estava aberto. */
+  function fechar() {
+    if (atual) { atual.setAttribute("aria-expanded", "false"); atual.removeAttribute("aria-describedby"); }
+    atual = null; preso = false; balao.hidden = true;
+  }
+  /** Mostra o balão abaixo do "i", ou acima quando não cabe, sem sair da largura da janela. */
+  function abrir(el) {
+    if (atual === el) return;
+    fechar(); atual = el; balao.textContent = "";
+    [["O que mostra", "mostra"], ["Filtros", "filtros"], ["Para que usar", "uso"]].forEach(function (par) {
+      var p = document.createElement("p"), t = document.createElement("strong");
+      t.textContent = par[0]; p.appendChild(t); p.appendChild(document.createTextNode(el.dataset[par[1]] || ""));
+      balao.appendChild(p);
+    });
+    el.setAttribute("aria-expanded", "true"); el.setAttribute("aria-describedby", "dica-balao"); balao.hidden = false;
+    var r = el.getBoundingClientRect(), l = balao.offsetWidth, a = balao.offsetHeight;
+    var topo = r.bottom + 8; if (topo + a > innerHeight - 8 && r.top - a - 8 >= 8) topo = r.top - a - 8;
+    balao.style.left = Math.max(8, Math.min(r.left + r.width / 2 - l / 2, document.documentElement.clientWidth - l - 8)) + "px";
+    balao.style.top = topo + "px";
+  }
+  /** Clique ou tecla no "i": prende o balão aberto, ou fecha se já estava preso. */
+  function alternar(el) { if (atual === el && preso) { fechar(); return; } abrir(el); preso = true; }
+  document.addEventListener("mouseover", function (e) { var el = alvo(e); if (el) abrir(el); });
+  document.addEventListener("mouseout", function (e) { if (alvo(e) && !preso) fechar(); });
+  document.addEventListener("focusin", function (e) { var el = alvo(e); if (el) abrir(el); });
+  document.addEventListener("focusout", function (e) { if (alvo(e)) fechar(); });
+  // na captura e sem propagar: o "i" dentro de um card que é link não pode acionar o card
+  document.addEventListener("click", function (e) {
+    var el = alvo(e);
+    if (!el) { if (atual) fechar(); return; }
+    e.preventDefault(); e.stopPropagation(); alternar(el);
+  }, true);
+  document.addEventListener("keydown", function (e) {
+    var el = alvo(e);
+    if (e.key === "Escape") fechar();
+    else if (el && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); alternar(el); }
+  }, true);
+  addEventListener("scroll", function () { if (atual) fechar(); }, true);
+  addEventListener("resize", fechar);
 })();
 </script>
 </body>

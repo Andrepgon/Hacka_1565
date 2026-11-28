@@ -99,8 +99,8 @@ footer{margin-top:24px;font-size:12.5px;color:var(--mut)}
 <!-- BARRA DE TELAS: a tela atual vai marcada com aria-current="page". "Na rua" aparece desligada, como "em construção". -->
 <nav class="telas" aria-label="Telas">
   <div class="marca"><b>Olho na Pista</b><span>Prefeitura do Rio</span></div>
-  <a href="/hoje"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Hoje</a>
   <span class="off" aria-disabled="true"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="14" rx="2.5"/><path d="M5 11h14M8 17v3M16 17v3"/></svg>Na rua<small>em construção</small></span>
+  <a href="/hoje"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Hoje</a>
   <a href="/chamados"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Chamados</a>
   <a href="/rotas" aria-current="page"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/></svg>Rotas</a>
   <div class="rodape"><b>Linha 867</b><br>Trajeto real (GTFS da SMTR). Ônibus, câmeras e chamados são simulados.</div>
@@ -123,13 +123,14 @@ footer{margin-top:24px;font-size:12.5px;color:var(--mut)}
   <div class="grid">
     <div class="col-map">
       <section class="card" aria-label="Mapa das rotas">
+        <h2 style="margin:0 0 8px;font-size:15px">Mapa das rotas<dica-i tabindex="0" role="button" aria-expanded="false" aria-label="Sobre este card" data-mostra="As rotas do dia no mapa: uma cor por equipe, paradas numeradas e a base. Tracejado espera aprovação." data-filtros="Não há filtros. O plano segue os chamados abertos e reabertos da aba Chamados. Recalcular refaz o plano." data-uso="Ver para onde cada equipe vai. Clique numa parada para ver o detalhe."></dica-i></h2>
         <div id="mapaVivo" role="region" aria-label="Mapa interativo das rotas de hoje" style="height:440px;border-radius:10px;overflow:hidden" hidden></div>
         <svg id="mapa" viewBox="0 0 600 420" overflow="hidden" role="img" aria-label="Mapa esquemático das rotas de hoje"></svg>
         <div class="leg" id="legenda"></div>
         <div class="meta" style="margin-top:6px">Traçado real da linha 867 (GTFS da SMTR) em cinza. Clique numa parada para ver o detalhe. Distâncias e tempos pelo trajeto nas ruas.</div>
       </section>
       <section class="card" aria-label="Fora do plano de hoje" id="foraPlano" hidden>
-        <h2 style="margin:0 0 8px;font-size:15px">Fora do plano de hoje</h2>
+        <h2 style="margin:0 0 8px;font-size:15px">Fora do plano de hoje<dica-i tabindex="0" role="button" aria-expanded="false" aria-label="Sobre este card" data-mostra="Chamados abertos que não entraram nas rotas: os adiados e os que o protocolo manda para fora da Prefeitura, cada um com o motivo." data-filtros="Não há filtros. O plano segue os chamados abertos e reabertos da aba Chamados." data-uso="Saber o que ficou para depois e o que precisa de outro responsável."></dica-i></h2>
         <div id="blocoAdiadas"><h3 class="sub-t">Ficaram para depois</h3><ul class="lista" id="adiadas"></ul></div>
         <div id="blocoFora"><h3 class="sub-t">Não são da Prefeitura</h3>
           <p class="meta" style="margin:0 0 4px">O protocolo manda para outro responsável.</p><ul class="lista" id="fora"></ul></div>
@@ -138,7 +139,7 @@ footer{margin-top:24px;font-size:12.5px;color:var(--mut)}
 
     <div class="col-rotas">
       <div class="bar">
-        <div class="info"></div>
+        <div class="info"><b>Rotas do dia</b><dica-i tabindex="0" role="button" aria-expanded="false" aria-label="Sobre este card" data-mostra="Um cartão por equipe, com a rota proposta pelo agente para hoje." data-filtros="Não há filtros. O plano segue os chamados abertos e reabertos da aba Chamados. Recalcular pede um plano novo." data-uso="Aprovar as rotas, uma a uma ou todas de uma vez."></dica-i></div>
         <button class="sec" id="btn-propor" title="Pede ao agente um novo plano com os chamados abertos agora">Recalcular</button>
         <button class="pri" id="btn-aprovar-todas" hidden>Aprovar todas</button>
       </div>
@@ -177,6 +178,8 @@ const COR = {"SECONSERVA":"#d95926","RIO-AGUAS":"#3987e5","COMLURB":"#199e70","C
              "RIOLUZ":"#8250df","SEOP":"#cf222e","SMDE":"#6e7781"};
 /** Devolve a cor da rota: a da tabela COR pelo órgão, senão a cor que veio no plano, senão um cinza. */
 const corDe = r => COR[r.orgao] || r.cor || "#566474";
+// O "i" de cada cartão de rota, igual em todos; o balão é o do bloco DICAS, no fim do arquivo.
+const DICA_ROTA = '<dica-i tabindex="0" role="button" aria-expanded="false" aria-label="Sobre este card" data-mostra="A rota de uma equipe: paradas em ordem, prazo, endereço, horário e distância. O selo diz se já foi aprovada." data-filtros="Não há filtros. O plano segue os chamados abertos e reabertos da aba Chamados. Plano novo volta a pedir aprovação." data-uso="Conferir a ordem e o motivo, aprovar a rota ou pedir outra."></dica-i>';
 
 /** Mostra o texto `t` na faixa de aviso; texto vazio (ou ausente) esconde a faixa. */
 function aviso(t){ const m = $("#msg"); m.textContent = t || ""; m.style.display = t ? "block" : "none"; }
@@ -386,7 +389,7 @@ function render(){
   $("#rotas").innerHTML = rotas.length ? rotas.map(r => `
     <article class="card" aria-labelledby="eq-${esc(r.orgao)}" style="margin-bottom:12px">
       <div class="eq-head"><i class="dot" style="background:${corDe(r)}"></i><h3 id="eq-${esc(r.orgao)}">${esc(r.equipe)}</h3>
-        <span class="sigla">${esc(r.orgao)}</span>
+        <span class="sigla">${esc(r.orgao)}</span>${DICA_ROTA}
         <span class="st st-${esc(r.status)}">${r.status === "aprovada" ? "aprovada" + (r.aprovada_por ? " por " + esc(r.aprovada_por) : "") : r.status === "refeita" ? "refeita, esperando aprovação" : "esperando aprovação"}</span></div>
       <div class="resumo-eq"><b style="color:var(--tx)">${r.paradas.length} ${r.paradas.length === 1 ? "parada" : "paradas"} · ${String(r.km).replace(".", ",")} km${r.minutos ? " · ~" + r.minutos + " min de deslocamento" : ""}</b>
         ${r.paradas.some(p => p.prazo_estourado) ? ` · <b style="color:var(--bad)">${r.paradas.filter(p => p.prazo_estourado).length} com prazo estourado</b>` : ""}</div>
@@ -464,6 +467,70 @@ document.addEventListener("click", e => {
     aviso(""); render(); });
 });
 carregar().catch(e => aviso("Não deu para carregar: " + e.message));
+</script>
+<!-- DICAS: o "i" de cada card (<dica-i data-mostra data-filtros data-uso>). O mesmo bloco está em template.html,
+     olho_na_pista.html, na-rua/, chamados/, hoje.html e rotas.html, porque cada tela é um HTML solto, sem build.
+     Mudou aqui, mude nas outras. O elemento próprio evita colidir com o CSS de span, i e button das telas. -->
+<style>
+dica-i{display:inline-flex;flex:none;position:relative;align-items:center;justify-content:center;width:18px;height:18px;margin-left:6px;vertical-align:middle;box-sizing:border-box;border:1.5px solid currentColor;border-radius:50%;color:#6b7a8a;font:italic 700 12px/1 Georgia,serif;letter-spacing:0;text-transform:none;cursor:help;pointer-events:auto;user-select:none}
+dica-i::before{content:"i"}
+/* área de toque maior que o desenho */
+dica-i::after{content:"";position:absolute;inset:-7px}
+dica-i:hover,dica-i:focus-visible,dica-i[aria-expanded=true]{background:#004a80;border-color:#004a80;color:#fff}
+#dica-balao{position:fixed;z-index:3000;box-sizing:border-box;width:320px;max-width:calc(100vw - 16px);padding:11px 13px;border-radius:10px;background:#10243a;color:#fff;font:400 12.5px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,Roboto,sans-serif;letter-spacing:0;text-transform:none;text-align:left;box-shadow:0 8px 24px rgba(0,0,0,.28);pointer-events:none}
+#dica-balao[hidden]{display:none}
+#dica-balao p{margin:0;padding:0;color:#fff}
+#dica-balao p+p{margin-top:7px}
+#dica-balao strong{display:block;color:#8fd3f4;font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
+</style>
+<script>
+// Um balão só por página, com position fixed, para não ser cortado por card com overflow escondido.
+// Abre ao passar o mouse, ao focar pelo teclado ou ao tocar; o toque prende o balão até tocar fora ou apertar Esc.
+(function () {
+  var balao = document.createElement("div"), atual = null, preso = false;
+  balao.id = "dica-balao"; balao.setAttribute("role", "tooltip"); balao.hidden = true; document.body.appendChild(balao);
+  /** Devolve o "i" em que o evento aconteceu, ou null. */
+  function alvo(e) { return e.target && e.target.closest ? e.target.closest("dica-i") : null; }
+  /** Esconde o balão e solta o "i" que estava aberto. */
+  function fechar() {
+    if (atual) { atual.setAttribute("aria-expanded", "false"); atual.removeAttribute("aria-describedby"); }
+    atual = null; preso = false; balao.hidden = true;
+  }
+  /** Mostra o balão abaixo do "i", ou acima quando não cabe, sem sair da largura da janela. */
+  function abrir(el) {
+    if (atual === el) return;
+    fechar(); atual = el; balao.textContent = "";
+    [["O que mostra", "mostra"], ["Filtros", "filtros"], ["Para que usar", "uso"]].forEach(function (par) {
+      var p = document.createElement("p"), t = document.createElement("strong");
+      t.textContent = par[0]; p.appendChild(t); p.appendChild(document.createTextNode(el.dataset[par[1]] || ""));
+      balao.appendChild(p);
+    });
+    el.setAttribute("aria-expanded", "true"); el.setAttribute("aria-describedby", "dica-balao"); balao.hidden = false;
+    var r = el.getBoundingClientRect(), l = balao.offsetWidth, a = balao.offsetHeight;
+    var topo = r.bottom + 8; if (topo + a > innerHeight - 8 && r.top - a - 8 >= 8) topo = r.top - a - 8;
+    balao.style.left = Math.max(8, Math.min(r.left + r.width / 2 - l / 2, document.documentElement.clientWidth - l - 8)) + "px";
+    balao.style.top = topo + "px";
+  }
+  /** Clique ou tecla no "i": prende o balão aberto, ou fecha se já estava preso. */
+  function alternar(el) { if (atual === el && preso) { fechar(); return; } abrir(el); preso = true; }
+  document.addEventListener("mouseover", function (e) { var el = alvo(e); if (el) abrir(el); });
+  document.addEventListener("mouseout", function (e) { if (alvo(e) && !preso) fechar(); });
+  document.addEventListener("focusin", function (e) { var el = alvo(e); if (el) abrir(el); });
+  document.addEventListener("focusout", function (e) { if (alvo(e)) fechar(); });
+  // na captura e sem propagar: o "i" dentro de um card que é link não pode acionar o card
+  document.addEventListener("click", function (e) {
+    var el = alvo(e);
+    if (!el) { if (atual) fechar(); return; }
+    e.preventDefault(); e.stopPropagation(); alternar(el);
+  }, true);
+  document.addEventListener("keydown", function (e) {
+    var el = alvo(e);
+    if (e.key === "Escape") fechar();
+    else if (el && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); alternar(el); }
+  }, true);
+  addEventListener("scroll", function () { if (atual) fechar(); }, true);
+  addEventListener("resize", fechar);
+})();
 </script>
 </body>
 </html>

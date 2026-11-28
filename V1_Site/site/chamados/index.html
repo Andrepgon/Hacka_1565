@@ -195,13 +195,13 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
       <section id="fila-sec" aria-labelledby="t-fila" tabindex="-1">
         <p class="obs">Chamados que o agente considerou como inconclusivos</p>
         <div class="fila">
-          <div class="cab"><h2 id="t-fila">Esperam a sua confirmação</h2><span id="filaN" class="n"></span></div>
+          <div class="cab"><h2 id="t-fila">Esperam a sua confirmação</h2><dica-i tabindex="0" role="button" aria-expanded="false" aria-label="Sobre este card" data-mostra="Ocorrências em que o agente ficou em dúvida e não abriu chamado sozinho. Começa em branco até simular um dia." data-filtros="Aparece só nas abas Tudo e Esperam você. Órgão filtra a lista, mas não o número do título. Bairro não afeta." data-uso="Abra Detalhes, veja a foto e as passagens e decida: confirmar e abrir chamado, ou descartar."></dica-i><span id="filaN" class="n"></span></div>
           <ol id="fila"></ol>
         </div>
       </section>
 
       <section id="sec24" aria-labelledby="t-24">
-        <div class="sec-cab"><h2 id="t-24">Chamados nas últimas 24 horas</h2><span id="n24" class="n"></span>
+        <div class="sec-cab"><h2 id="t-24">Chamados nas últimas 24 horas</h2><span id="n24" class="n"></span><dica-i tabindex="0" role="button" aria-expanded="false" aria-label="Sobre este card" data-mostra="Chamados do 1746 (simulado) abertos nas últimas 24 horas, do mais novo ao mais antigo." data-filtros="As abas de situação e o filtro Órgão. O Bairro ao lado vale só para esta tabela. Some na aba Esperam você." data-uso="Ver o que entrou agora, para qual órgão foi e quando vence o prazo."></dica-i>
           <label>Bairro <select id="selBairro24"></select></label></div>
         <div class="tab-wrap">
           <table>
@@ -214,7 +214,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
       </section>
 
       <section id="sec-tab" aria-labelledby="t-tab">
-        <div class="sec-cab"><h2 id="t-tab">Todos os chamados</h2><span id="nTab" class="n"></span>
+        <div class="sec-cab"><h2 id="t-tab">Todos os chamados</h2><span id="nTab" class="n"></span><dica-i tabindex="0" role="button" aria-expanded="false" aria-label="Sobre este card" data-mostra="Todos os chamados, 30 por página: reabertos, abertos, reparados e fechados. Na aba Tudo entram também as ocorrências sem chamado da base simulada." data-filtros="As abas de situação e o filtro Órgão. O Bairro ao lado vale só para esta tabela. Some na aba Esperam você." data-uso="Achar um chamado e acompanhar órgão, prazo e situação."></dica-i>
           <label>Bairro <select id="selBairroTab"></select></label></div>
         <p id="avisoBase" class="resumo" style="margin:0 0 8px" hidden></p>
         <div class="tab-wrap">
@@ -229,7 +229,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
       </section>
 
       <section aria-labelledby="t-dec">
-        <h2 id="t-dec">O que o agente decidiu</h2>
+        <div class="sec-cab"><h2 id="t-dec">O que o agente decidiu</h2><dica-i tabindex="0" role="button" aria-expanded="false" aria-label="Sobre este card" data-mostra="Histórico: abriu chamado, anexou a um existente, pediu sua confirmação ou descartou. Mostra as 6 mais recentes; o resto abre embaixo." data-filtros="Nenhum filtro da tela muda esta lista." data-uso="Conferir o que o agente fez e em qual ocorrência."></dica-i></div>
         <div id="decisoes"></div>
       </section>
     </main>
@@ -635,6 +635,70 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;background:var(
   },true);
 
   lerHash(); carregar(); carregarBase();
+})();
+</script>
+<!-- DICAS: o "i" de cada card (<dica-i data-mostra data-filtros data-uso>). O mesmo bloco está em template.html,
+     olho_na_pista.html, na-rua/, chamados/, hoje.html e rotas.html, porque cada tela é um HTML solto, sem build.
+     Mudou aqui, mude nas outras. O elemento próprio evita colidir com o CSS de span, i e button das telas. -->
+<style>
+dica-i{display:inline-flex;flex:none;position:relative;align-items:center;justify-content:center;width:18px;height:18px;margin-left:6px;vertical-align:middle;box-sizing:border-box;border:1.5px solid currentColor;border-radius:50%;color:#6b7a8a;font:italic 700 12px/1 Georgia,serif;letter-spacing:0;text-transform:none;cursor:help;pointer-events:auto;user-select:none}
+dica-i::before{content:"i"}
+/* área de toque maior que o desenho */
+dica-i::after{content:"";position:absolute;inset:-7px}
+dica-i:hover,dica-i:focus-visible,dica-i[aria-expanded=true]{background:#004a80;border-color:#004a80;color:#fff}
+#dica-balao{position:fixed;z-index:3000;box-sizing:border-box;width:320px;max-width:calc(100vw - 16px);padding:11px 13px;border-radius:10px;background:#10243a;color:#fff;font:400 12.5px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,Roboto,sans-serif;letter-spacing:0;text-transform:none;text-align:left;box-shadow:0 8px 24px rgba(0,0,0,.28);pointer-events:none}
+#dica-balao[hidden]{display:none}
+#dica-balao p{margin:0;padding:0;color:#fff}
+#dica-balao p+p{margin-top:7px}
+#dica-balao strong{display:block;color:#8fd3f4;font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
+</style>
+<script>
+// Um balão só por página, com position fixed, para não ser cortado por card com overflow escondido.
+// Abre ao passar o mouse, ao focar pelo teclado ou ao tocar; o toque prende o balão até tocar fora ou apertar Esc.
+(function () {
+  var balao = document.createElement("div"), atual = null, preso = false;
+  balao.id = "dica-balao"; balao.setAttribute("role", "tooltip"); balao.hidden = true; document.body.appendChild(balao);
+  /** Devolve o "i" em que o evento aconteceu, ou null. */
+  function alvo(e) { return e.target && e.target.closest ? e.target.closest("dica-i") : null; }
+  /** Esconde o balão e solta o "i" que estava aberto. */
+  function fechar() {
+    if (atual) { atual.setAttribute("aria-expanded", "false"); atual.removeAttribute("aria-describedby"); }
+    atual = null; preso = false; balao.hidden = true;
+  }
+  /** Mostra o balão abaixo do "i", ou acima quando não cabe, sem sair da largura da janela. */
+  function abrir(el) {
+    if (atual === el) return;
+    fechar(); atual = el; balao.textContent = "";
+    [["O que mostra", "mostra"], ["Filtros", "filtros"], ["Para que usar", "uso"]].forEach(function (par) {
+      var p = document.createElement("p"), t = document.createElement("strong");
+      t.textContent = par[0]; p.appendChild(t); p.appendChild(document.createTextNode(el.dataset[par[1]] || ""));
+      balao.appendChild(p);
+    });
+    el.setAttribute("aria-expanded", "true"); el.setAttribute("aria-describedby", "dica-balao"); balao.hidden = false;
+    var r = el.getBoundingClientRect(), l = balao.offsetWidth, a = balao.offsetHeight;
+    var topo = r.bottom + 8; if (topo + a > innerHeight - 8 && r.top - a - 8 >= 8) topo = r.top - a - 8;
+    balao.style.left = Math.max(8, Math.min(r.left + r.width / 2 - l / 2, document.documentElement.clientWidth - l - 8)) + "px";
+    balao.style.top = topo + "px";
+  }
+  /** Clique ou tecla no "i": prende o balão aberto, ou fecha se já estava preso. */
+  function alternar(el) { if (atual === el && preso) { fechar(); return; } abrir(el); preso = true; }
+  document.addEventListener("mouseover", function (e) { var el = alvo(e); if (el) abrir(el); });
+  document.addEventListener("mouseout", function (e) { if (alvo(e) && !preso) fechar(); });
+  document.addEventListener("focusin", function (e) { var el = alvo(e); if (el) abrir(el); });
+  document.addEventListener("focusout", function (e) { if (alvo(e)) fechar(); });
+  // na captura e sem propagar: o "i" dentro de um card que é link não pode acionar o card
+  document.addEventListener("click", function (e) {
+    var el = alvo(e);
+    if (!el) { if (atual) fechar(); return; }
+    e.preventDefault(); e.stopPropagation(); alternar(el);
+  }, true);
+  document.addEventListener("keydown", function (e) {
+    var el = alvo(e);
+    if (e.key === "Escape") fechar();
+    else if (el && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); alternar(el); }
+  }, true);
+  addEventListener("scroll", function () { if (atual) fechar(); }, true);
+  addEventListener("resize", fechar);
 })();
 </script>
 </body>
