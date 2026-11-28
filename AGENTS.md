@@ -24,7 +24,7 @@ alagamento, lixo, árvore caída, semáforo apagado) e o sistema entrega isso à
 - **Cada navegador tem a sua demonstração** (`backend/app/salas.py`, cookie `olho_sala`): o que um visitante faz
   não aparece para outro. A sala fica em memória e um redeploy apaga. `curl` e scripts sem o cookie usam o
   estado compartilhado (Postgres). `SALAS_POR_VISITANTE=0` no Railway desliga e todos voltam ao estado único.
-- **Site:** um dono só (André). Fonte única `V1_Site/site/`; não regenere a partir dos zips.
+- **Site:** um dono só (André). Fonte única `V1_Site/site/`.
 - **Registro do que foi feito e por quê:** `Olho na Pista/Hackathon/Registro do João (pós-dado, pesquisa e repo).md`.
 - **Para quem avalia:** o topo do `README.md` liga cada critério à evidência.
 
@@ -39,6 +39,17 @@ alagamento, lixo, árvore caída, semáforo apagado) e o sistema entrega isso à
 4. O pré-dado só grava subtipos da lista fechada (`app/pre_dado/catalogo.py`). Nada sobre pessoas ou placas.
 5. Testes sem rede e sem chave. Nunca abra nem imprima `.env`.
 6. Coluna do contrato mudou: altere `pre_dado/models.py`, `pre_dado/db/postgres.py` e `db/schema.sql` juntos.
+7. **Documentação faz parte do código.** Todo código novo ou alterado entra documentado, em português:
+   - Python: docstring no estilo Google em toda função, classe e módulo. Primeira frase diz o que a função faz
+     para quem chama; `Args` explica significado, unidade e formato (o tipo já está na assinatura); `Returns`
+     ou `Yields` explica o resultado, inclusive `None` e lista vazia; `Raises` só para exceções que chegam a
+     quem chama. Sem seções vazias. Função de teste: uma frase dizendo o que o teste garante.
+   - JavaScript (inclusive o `<script>` das telas HTML): JSDoc curto nas funções com `@param`/`@returns` quando
+     o significado não é óbvio pelo nome.
+   - Comentário explica o **porquê** (regra de negócio, limite, fonte oficial), nunca repete a linha seguinte
+     nem conta a conversa com a IA. Número mágico ganha o motivo ao lado.
+   - Pasta nova ganha um `README.md` curto: para que serve, o que tem em cada arquivo, quem usa.
+   Para revisar um commit nessa régua, use a skill `revisar-documentacao-commit`.
 
 ## Rodar
 

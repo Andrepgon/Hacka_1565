@@ -1,5 +1,3 @@
 # Generated or packaged files: keep them out of code statistics and diffs
 V1_Site/site/olho_na_pista.html linguist-generated=true
-*.zip binary linguist-generated=true
 backend/data/gtfs_impacto.json linguist-generated=true
-dados_SINTETICOS/** linguist-generated=true

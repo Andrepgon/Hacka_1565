@@ -111,7 +111,6 @@ Mudar o gabarito (`PUT /api/pre-dado/mundo`) muda o resultado.
   `.claude/skills/`, de uma base de conhecimento do time preparada antes do evento (`docs/CONTRATO.md`).
 - Bibliotecas de código aberto listadas em `backend/pyproject.toml` e `front/package.json`.
 - Dados públicos: GTFS da SMTR (trajeto da linha 867), camada de logradouros da Prefeitura do Rio.
-- `dados_SINTETICOS/` e `mapa/`: dados **sintéticos** gerados no dia por script (não são dados reais do 1746).
 - Site (`V1_Site/`): bibliotecas Leaflet, leaflet-heat e Chart.js (em `static/vendor/`); mapa base MapTiler.
 - O GTFS da SMTR veio do repositório do desafio (`mobilidade/referencias/gtfs_schedule.zip`); as viagens/dia
   são calculadas por `backend/scripts/gtfs_impacto.py`, escrito no dia.
@@ -201,11 +200,9 @@ Deploy: o serviço usa `deploy/Dockerfile` (variável `RAILWAY_DOCKERFILE_PATH` 
 | `backend/scripts/` | `gtfs_impacto.py`: gera as viagens de ônibus por dia por trecho a partir do GTFS da SMTR |
 | `backend/data/` | Gabarito do mundo simulado, rota da linha 867, catálogo de subtipos, viagens/dia (GTFS) |
 | `V1_Site/site/` | Site do Vercel (mapa e chat) |
-| `V1_Site.zip`, `V2_Site.zip` | Pacotes do site gerados no dia, a cada versão publicada (o código legível é `V1_Site/`; o histórico está nos commits) |
 | `deploy/` | Dockerfile e configuração do Railway |
 | `docs/` | Contrato dos templates, roteiro da demo e pitch |
 | `Olho na Pista/` | Cofre do Obsidian: pesquisa, decisões, contratos entre as frentes e estado de cada parte |
-| `dados_SINTETICOS/`, `mapa/` | Dados **sintéticos** gerados no dia e o mapa de demonstração |
 | `front/` | Front React do template (não usado na demo) |
 
 ## Rodar local

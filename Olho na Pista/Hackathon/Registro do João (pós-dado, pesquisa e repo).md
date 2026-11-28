@@ -58,7 +58,7 @@ pós-dado em [[Estado do código do pós-dado]].
 
 - [ ] Confirmar em produção que `POST /api/pos-dado/dia` cabe no tempo com o LLM (correção `bdcd0ca`).
 - [ ] Clicar **Reiniciar demo** em `/operador` antes de enviar o formulário (há dados de teste lá).
-- [ ] Decidir o dono único do site e apagar `V1_Site.zip` e `V2_Site.zip` no fim.
+- [x] Decidir o dono único do site e apagar `V1_Site.zip` e `V2_Site.zip` no fim (apagados em 28/11).
 - [ ] Se quiserem o site levando ao agente: recolocar o ícone "Central do operador" na fonte do site.
 - [ ] Frase de um mentor ou servidor da Prefeitura para `docs/pitch.md` (opcional).
 - [ ] Formulário até **17h30**: repo `github.com/Andrepgon/hacka_1565` + deploy.

@@ -47,17 +47,16 @@ desenho antigo de [[Tickets do time]] e [[Escopo do MVP e cortes]] no que confli
 | 4 | Tela Chamados, com o agente do pós-dado escancarado para o júri | a definir |
 
 > [!success] Na rua tem dono
-> A tela **Na rua** fica com o **Gabriel** (assumida em 28/11). Base: o desenho em
-> `design/claude-design/na-rua.html` e os dados de `GET /api/pre-dado/viagem` e `POST /api/pre-dado/dias`.
+> A tela **Na rua** fica com o **Gabriel** (assumida em 28/11). Base: o desenho do Claude Design (canvas abaixo) e os dados de `GET /api/pre-dado/viagem` e `POST /api/pre-dado/dias`.
 > Até ficar pronta, a cena `V1_Site/site/nascimento/` continua no lugar. Preencher os outros nomes na coluna Dono.
 
 ## Desenhos (Claude Design)
 
-Cada desenho está no repositório como **um HTML único que abre com dois cliques** (imagens embutidas, sem
-servidor), em `design/claude-design/`. É desenho para construir em cima, não a tela funcionando. O link do canvas
+Os HTMLs exportados dos desenhos saíram do repositório em 28/11 (estão no histórico do git, commit `4f4b948`,
+pasta `design/claude-design/`). É desenho para construir em cima, não a tela funcionando. O link do canvas
 original é privado: só abre para o resto do time se quem criou compartilhar pelo menu Share.
 
-| Tela | HTML no repositório | Canvas original |
+| Tela | HTML no histórico do git | Canvas original |
 |---|---|---|
 | Na rua (estado principal, descarte de um sinal, placar do fim do dia) | `design/claude-design/na-rua.html` | https://claude.ai/artifact/FBXb9YkqeFfPohwkGgv7FG |
 | Hoje, Chamados e Rotas (uma prancha por tela) | `design/claude-design/gestao.html` | https://claude.ai/artifact/Wwj7R5n3F4wXcLWhAxAPsT |

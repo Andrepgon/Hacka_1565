@@ -16,12 +16,9 @@ O código mora **neste repositório** (Hacka_1565), ao lado do cofre. Ele nasce 
 ```
 Hacka_1565/
   Olho na Pista/          ← cofre (estas notas)
-  dados_SINTETICOS/       ← dados do time
-  mapa/
   backend/                ← templates: FastAPI + LangGraph
     app/pre_dado/         ← código do pré-dado (sim, sinal, visao, agente, db)
     data/                 ← recortes: GTFS, ruas, gabarito, imagens
-  front/                  ← templates: React + Vite (telas da V0)
   deploy/                 ← Docker + Railway
   docs/CONTRATO.md        ← contrato da base (cópia)
   AGENTS.md, CLAUDE.md
