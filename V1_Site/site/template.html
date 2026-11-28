@@ -41,8 +41,9 @@ nav{background:var(--navy);display:flex;flex-direction:column;align-items:stretc
 .marca{display:flex;align-items:center;gap:12px;min-height:46px;margin-bottom:10px}
 .marca img{width:46px;height:46px;border-radius:10px;flex:none}
 .marca .tx{display:none;flex:1;min-width:0;line-height:1.2}.marca b{display:block;color:#fff;font-size:15px}.marca small{color:#7fd0f2;font-weight:600;font-size:12.5px}
-#btnNav{display:none;border:0;background:#ffffff14;color:#cfe3f2;width:30px;height:30px;border-radius:8px;cursor:pointer;flex:none;align-items:center;justify-content:center}
-#btnNav:hover{background:#ffffff26;color:#fff}
+#btnNav{display:none;border:0;background:none;color:#cfe3f2;opacity:.45;width:24px;height:24px;border-radius:6px;cursor:pointer;flex:none;align-items:center;justify-content:center;transition:opacity .15s}
+#btnNav svg{width:15px;height:15px}
+#btnNav:hover,nav:hover #btnNav{opacity:.9}#btnNav:hover{background:#ffffff14}
 nav .tab{height:46px;border-radius:12px;border:0;background:transparent;color:#bcd3e8;display:flex;align-items:center;justify-content:center;gap:14px;position:relative;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;padding:0;white-space:nowrap}
 nav .tab .lbl{display:none}
 nav .tab:hover{background:#ffffff14;color:#fff}
@@ -73,8 +74,9 @@ nav.aberta .marca .tx,nav.aberta .tab .lbl,nav.aberta .eu .nome,nav.aberta .sair
 nav.aberta #btnNav{display:flex}nav.aberta .navhist{display:flex}
 nav.aberta .tab,nav.aberta .sair,nav.aberta .eu{justify-content:flex-start;padding-left:12px}
 nav.aberta .eu{padding-left:0}
-#navAbrir{border:0;background:#ffffff14;color:#cfe3f2;height:34px;border-radius:9px;cursor:pointer;display:flex;align-items:center;justify-content:center}
-#navAbrir:hover{background:#ffffff26;color:#fff}nav.aberta #navAbrir{display:none}
+#navAbrir{border:0;background:none;color:#cfe3f2;opacity:.4;height:22px;border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:opacity .15s;margin-top:-6px}
+#navAbrir svg{width:15px;height:15px}
+#navAbrir:hover{opacity:.95;background:#ffffff14}nav.aberta #navAbrir{display:none}
 main{position:relative;overflow:hidden}
 .view{position:absolute;inset:0}
 #dado iframe{width:100%;height:100%;border:0;display:block;background:#0d0d0d}
