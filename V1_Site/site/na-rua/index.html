@@ -3,447 +3,430 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Na rua · conferência do que os ônibus sentiram</title>
-<!-- Tela "Na rua": o agente de percepção (pré-dado) e a conferência humana.
-     A pessoa escolhe um problema no mapa, o agente puxa a evidência daquele ponto (os quadros da câmera que ele
-     analisou e o trecho do acelerômetro da passagem) e a pessoa diz se o problema existe ou se o agente errou.
-     Lê o Railway pelo túnel /api/ao-vivo/* (Vercel ou servir.py). A única escrita é a revisão humana
-     (POST /api/ao-vivo/ocorrencias/{id}/revisao). Tudo é SIMULADO, menos o trajeto (GTFS SMTR). -->
+<title>Na rua · o que os ônibus sentiram</title>
+<!-- Tela "Na rua": escolha o ônibus e a viagem, veja o que ele sentiu (mapa, câmera, acelerômetro) e as anomalias
+     da viagem com o que o agente de percepção fez com cada uma. Clique numa anomalia para pular para aquele momento
+     e conferir. Dados da viagem: ../nascimento/replay.js (gerado pelo pipeline do pré-dado). Conferência humana:
+     POST /api/ao-vivo/ocorrencias/{id}/revisao (backend do Railway). Tudo SIMULADO, menos o trajeto (GTFS SMTR). -->
 <style>
-:root{
-  --bg:#f4f6f8;--card:#fff;--line:#e3e8ee;--line2:#cfd8e1;--ink:#1b2430;--ink2:#33414f;--mute:#5c6b7a;
-  --pri:#004a80;--sim-bg:#fff4d6;--sim-bd:#e9a820;--sim-ink:#4a3600;
-  --nova:#d9480f;--persistente:#b02a37;--verif:#1971c2;--sumiu:#868e96;--desc:#adb5bd;
-  --ok:#2b8a3e;--bad:#c92a2a;
-  --ease-out:cubic-bezier(.23,1,.32,1);
-}
+:root{--bg:#0f1115;--panel:#161a20;--line:#262c35;--ink:#e8ecf1;--ink2:#b9c2cd;--mute:#7d8794;--pri:#4dabf7;
+  --pink:#e64980;--ok:#40c057;--bad:#fa5252;--warn:#fab005;--cand:#868e96;--ease-out:cubic-bezier(.23,1,.32,1)}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);
-  font:14px/1.47 -apple-system,BlinkMacSystemFont,'Segoe UI Variable Text','Segoe UI',system-ui,Roboto,sans-serif;
-  -webkit-font-smoothing:antialiased}
-.wrap{max-width:1440px;margin:0 auto;padding:24px 28px 40px}
-header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 24px;margin-bottom:16px}
-h1{margin:0;font-size:28px;line-height:1.15;font-weight:650;letter-spacing:-.02em}
-.sub{margin:4px 0 0;font-size:15px;color:var(--mute);max-width:720px;text-wrap:pretty}
-.hdr-r{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:8px;background:var(--card);
-  border:1px solid var(--line);font-size:13px;color:var(--mute);white-space:nowrap}
-.chip b{color:var(--ink);font-weight:600}
-.sim{background:var(--sim-bg);border-color:var(--sim-bd);color:var(--sim-ink);font-size:12px;font-weight:700;letter-spacing:.08em}
-.steps{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px;padding:0;list-style:none;font-size:13px;color:var(--ink2)}
-.steps li{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 12px 4px 4px}
-.steps b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--pri);color:#fff;font-size:12px}
-.grid{display:grid;grid-template-columns:minmax(0,1fr) 480px;gap:16px;align-items:start}
-@media (max-width:1100px){.grid{grid-template-columns:1fr}}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
-.card h2{margin:0;font-size:15px;font-weight:650;letter-spacing:-.01em}
-.hint{margin:2px 0 12px;font-size:12.5px;color:var(--mute)}
-.col{display:flex;flex-direction:column;gap:16px}
-#map{width:100%;height:460px;border-radius:8px;background:#eef2f6;overflow:hidden}
-.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:12px;color:var(--mute)}
-.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
-.pin{width:18px;height:18px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:pointer;
-  transition:transform .16s var(--ease-out)}
-.pin.sel{transform:scale(1.35);box-shadow:0 0 0 4px rgba(0,74,128,.28),0 1px 4px rgba(0,0,0,.35)}
-@media (hover:hover) and (pointer:fine){.pin:hover{transform:scale(1.2)}}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th{text-align:left;font-weight:600;color:var(--mute);font-size:12px;padding:6px 8px;border-bottom:1px solid var(--line)}
-td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
-tbody tr{cursor:pointer;transition:background-color .15s ease}
-@media (hover:hover) and (pointer:fine){tbody tr:hover{background:#f8f9fb}}
-tbody tr.sel{background:#e8f1fa}
-td .small{display:block;color:var(--mute);font-size:12px}
-.num{font-variant-numeric:tabular-nums;text-align:right}
-.st{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;color:#fff;white-space:nowrap}
-.rev{display:inline-block;margin-top:3px;font-size:11.5px;font-weight:600}
-.code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;background:#f1f3f5;padding:1px 5px;border-radius:4px}
-/* conferência */
-.empty-state{padding:36px 8px;text-align:center;color:var(--mute)}
-.empty-state b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
-.conf-h{display:flex;align-items:flex-start;gap:10px;margin-bottom:12px}
-.conf-h h2{font-size:17px}
-.conf-h .meta{font-size:12.5px;color:var(--mute)}
-.conf-h .st{margin-left:auto}
-.cam{position:relative;border-radius:8px;overflow:hidden;background:#0d1117;aspect-ratio:16/9}
-.cam img{width:100%;height:100%;object-fit:cover;display:block}
-.cam .box{position:absolute;border:2px solid #ffd43b;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
-.cam .box span{position:absolute;left:-2px;top:-22px;background:#ffd43b;color:#1b2430;font-size:11px;font-weight:700;padding:1px 6px;border-radius:3px;white-space:nowrap}
-.cam .tag{position:absolute;left:8px;bottom:8px;background:rgba(13,17,23,.75);color:#fff;font-size:11px;padding:2px 8px;border-radius:4px}
-.cam .tag.r{left:auto;right:8px}
-.cam .tag.t{bottom:auto;top:8px}
-.cam .det{position:absolute;right:8px;top:8px;font-size:12px;font-weight:700;padding:3px 9px;border-radius:4px;background:#ffd43b;color:#1b2430}
-.cam .det.nada{background:rgba(13,17,23,.75);color:#fff;font-weight:600}
-.strip{display:flex;gap:6px;margin-top:8px;overflow-x:auto;padding-bottom:2px}
-.strip button{flex:0 0 auto;width:64px;border:2px solid transparent;border-radius:6px;padding:0;background:none;cursor:pointer;position:relative;
-  transition:transform .16s var(--ease-out),border-color .15s ease}
-.strip button:active{transform:scale(.97)}
-.strip button[aria-current="true"]{border-color:var(--pri)}
-.strip img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;border-radius:4px}
-.strip i{position:absolute;left:3px;bottom:3px;width:8px;height:8px;border-radius:50%;background:#ffd43b;box-shadow:0 0 0 1px rgba(0,0,0,.5)}
-.player{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:var(--mute)}
-.btn{height:34px;padding:0 14px;border-radius:8px;border:1px solid var(--line2);background:var(--card);color:var(--ink);
-  font:inherit;font-weight:600;cursor:pointer;transition:transform .16s var(--ease-out),background-color .15s ease}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:13px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.app{display:grid;grid-template-rows:auto 1fr;height:100vh;min-height:720px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px 16px;border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:19px;font-weight:700;letter-spacing:-.01em}
+h1 small{font-weight:400;color:var(--mute);font-size:13px;margin-left:6px}
+.sim{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--warn);color:var(--warn);border-radius:4px;padding:2px 7px;font-size:11px;font-weight:700;letter-spacing:.06em}
+.ctl{display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap}
+label.f{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:12px}
+select{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;height:30px;padding:0 8px;font:inherit}
+select:disabled{opacity:.6}
+.btn{height:30px;padding:0 12px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-weight:600;cursor:pointer;
+  transition:transform .16s var(--ease-out),background-color .15s ease}
 .btn:active{transform:scale(.97)}
-.btn:disabled{opacity:.55;cursor:default;transform:none}
-.btn.sm{height:28px;padding:0 10px;font-size:12px}
-.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
-.btn.bad{background:#fff;border-color:var(--bad);color:var(--bad)}
-.btn:focus-visible,tbody tr:focus-visible,.pin:focus-visible,.strip button:focus-visible,textarea:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
-#acc{width:100%;height:120px;display:block}
-.acc-l{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin:14px 0 4px}
-.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0 0}
-.facts div{background:#f8f9fb;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
-.facts b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
-.facts span{font-size:11.5px;color:var(--mute)}
-.agent{margin:14px 0 0;padding:10px 12px;border-left:3px solid var(--pri);background:#f4f8fc;border-radius:0 8px 8px 0;font-size:13px;color:var(--ink2)}
-.agent b{color:var(--ink)}
-.who{display:inline-block;font-size:11px;font-weight:600;color:var(--mute);background:#eef1f4;border-radius:999px;padding:1px 8px;margin-left:6px}
-.decide{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
-.decide h3{margin:0 0 4px;font-size:14px}
-.decide p{margin:0 0 10px;font-size:12.5px;color:var(--mute)}
-textarea{width:100%;min-height:56px;border:1px solid var(--line2);border-radius:8px;padding:8px 10px;font:inherit;font-size:13px;resize:vertical}
-.decide .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
-.msg{margin:10px 0 0;padding:9px 12px;border-radius:8px;font-size:13px;display:none}
-.msg.on{display:block}
-.msg.ok{background:#ebfbee;color:#1b5e20}
-.msg.bad{background:#fff1f0;color:#8a1c1c}
-.hist{margin:10px 0 0;padding:0;list-style:none;font-size:12.5px;color:var(--ink2)}
-.hist li{padding:4px 0}
-.err{display:none;margin:0 0 16px;padding:12px 14px;border-radius:8px;background:#fff1f0;border:1px solid #ffc9c9;color:#8a1c1c;font-size:13px}
-.loading{color:var(--mute);font-size:13px}
+.btn.pri{background:#1c4f7a;border-color:#1c4f7a}
+.btn.ok{background:#1f5f2c;border-color:#2b8a3e}
+.btn.bad{border-color:var(--bad);color:#ffa8a8}
+.btn:disabled{opacity:.5;cursor:default;transform:none}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{background:var(--panel);color:var(--ink2);border:0;height:28px;padding:0 9px;font:inherit;cursor:pointer}
+.seg button[aria-pressed="true"]{background:#1c4f7a;color:#fff}
+.clock{font-variant-numeric:tabular-nums;font-weight:700;font-size:14px;min-width:66px}
+:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(360px,1fr);grid-template-rows:minmax(0,1.15fr) minmax(0,1fr);gap:10px;padding:10px;min-height:0}
+.p{background:var(--panel);border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.p>h2{margin:0;padding:8px 12px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line)}
+.p>h2 span{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:500;color:var(--ink2)}
+#map{flex:1;min-height:0;background:#0b0d10}
+.cam{position:relative;flex:1;min-height:0;background:#000;border:3px solid transparent;transition:border-color .2s ease}
+.cam.analisado{border-color:var(--pink)}
+.cam img{width:100%;height:100%;object-fit:cover;display:block}
+.cam .tag{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.72);color:#fff;font-size:11px;padding:3px 8px;border-radius:4px}
+.cam .tag.t{bottom:auto;top:8px}.cam .tag.r{left:auto;right:8px}
+.cam .box{position:absolute;border:2px solid #ffd43b;border-radius:3px}
+.cam .box span{position:absolute;left:-2px;top:-21px;background:#ffd43b;color:#111;font-size:11px;font-weight:700;padding:1px 6px;border-radius:3px;white-space:nowrap}
+#acc{flex:1;min-height:0;width:100%;display:block;cursor:pointer}
+.legend{display:flex;gap:12px;flex-wrap:wrap;padding:6px 12px;font-size:11px;color:var(--ink2);border-bottom:1px solid var(--line)}
+.legend i{display:inline-block;width:12px;height:3px;vertical-align:3px;margin-right:4px}
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;background:none;border:0;color:var(--mute);padding:8px;font:inherit;font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border-bottom:2px solid transparent}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--pri)}
+.scroll{flex:1;min-height:0;overflow:auto}
+.an{display:flex;gap:10px;align-items:flex-start;padding:9px 12px;border-bottom:1px solid var(--line);cursor:pointer;transition:background-color .15s ease}
+@media (hover:hover) and (pointer:fine){.an:hover{background:#1b2028}}
+.an.sel{background:#1a2733}
+.an .dot{flex:0 0 10px;height:10px;border-radius:50%;margin-top:4px}
+.an b{color:var(--ink)}
+.an .s{display:block;color:var(--mute);font-size:12px}
+.chip{display:inline-block;font-size:11px;font-weight:700;padding:0 7px;border-radius:999px;margin-left:6px;vertical-align:1px}
+.det{padding:12px;border-bottom:1px solid var(--line);background:#121820}
+.det h3{margin:0 0 4px;font-size:14px}
+.det p{margin:6px 0;color:var(--ink2)}
+.det .frames{display:flex;gap:6px;margin:8px 0;overflow-x:auto}
+.det .frames button{flex:0 0 auto;width:70px;padding:0;border:2px solid transparent;border-radius:4px;background:none;cursor:pointer;position:relative}
+.det .frames button[aria-current="true"]{border-color:var(--pink)}
+.det .frames img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;border-radius:2px}
+.det .frames em{position:absolute;left:2px;bottom:2px;font-style:normal;font-size:10px;font-weight:700;background:#ffd43b;color:#111;padding:0 3px;border-radius:2px}
+.det textarea{width:100%;min-height:44px;background:#0f1115;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit;resize:vertical}
+.det .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.msg{margin-top:8px;padding:7px 10px;border-radius:6px;font-size:12px;display:none}
+.msg.on{display:block}.msg.ok{background:#173d22;color:#b2f2bb}.msg.bad{background:#47191b;color:#ffc9c9}
+#log{list-style:none;margin:0;padding:0}
+#log li{padding:5px 12px;border-bottom:1px solid #1d222a;color:var(--ink2);font-size:12px;transition:opacity .2s var(--ease-out),transform .2s var(--ease-out)}
+@starting-style{#log li{opacity:0;transform:translateY(-4px)}}
+#log li time{color:var(--mute);font-variant-numeric:tabular-nums;margin-right:6px}
+#log .k{font-weight:700;margin-right:5px}
+.foot{padding:8px 12px;border-top:1px solid var(--line);color:var(--ink2);font-size:12px}
+.foot b{color:var(--ink)}
+.err{color:#ffc9c9;padding:12px}
 .maplibregl-ctrl-attrib{font-size:10px}
-@media (prefers-reduced-motion:reduce){.pin,.btn,.strip button,tbody tr{transition:none}}
+@media (max-width:1000px){main{grid-template-columns:1fr;grid-template-rows:auto}.p{min-height:320px}}
+@media (prefers-reduced-motion:reduce){.btn,.an,.cam,#log li{transition:none}}
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="app">
   <header>
-    <div>
-      <h1>Na rua</h1>
-      <p class="sub">O que os ônibus sentiram e o que o <b>agente de percepção</b> concluiu. Escolha um problema: o agente puxa a gravação daquele ponto e você confere se ele acertou.</p>
-    </div>
-    <div class="hdr-r">
-      <span class="chip">Linha&nbsp;<b>867</b>&nbsp;· trajeto real (GTFS SMTR)</span>
-      <span class="chip sim" title="Ônibus, câmera, acelerômetro e chamados são simulados"><svg aria-hidden="true" width="10" height="9" viewBox="0 0 10 9"><path d="M5 0l5 9H0z" fill="#c98500"/></svg>SIMULADO</span>
+    <h1>Na rua <small>o que os ônibus sentiram e o que o agente fez com cada sinal</small></h1>
+    <span class="sim">▲ SIMULADO</span>
+    <div class="ctl">
+      <label class="f">Linha <select id="selLinha" title="Só a 867 tem viagens simuladas nesta demonstração"><option>867 · Barra de Guaratiba – T. Campo Grande</option></select></label>
+      <label class="f">Ônibus <select id="selBus"></select></label>
+      <label class="f">Viagem <select id="selViagem"></select></label>
+      <button class="btn pri" id="play" type="button">❚❚ Pausar</button>
+      <span class="clock" id="clock">--:--:--</span>
+      <div class="seg" role="group" aria-label="Velocidade">
+        <button type="button" data-v="1" aria-pressed="false">1×</button>
+        <button type="button" data-v="5" aria-pressed="true">5×</button>
+        <button type="button" data-v="20" aria-pressed="false">20×</button>
+      </div>
     </div>
   </header>
-
-  <ol class="steps" aria-label="Como usar">
-    <li><b>1</b>Clique num problema no mapa ou na lista</li>
-    <li><b>2</b>Veja os quadros e o solavanco que o agente usou</li>
-    <li><b>3</b>Diga se o problema existe ou se o agente errou</li>
-  </ol>
-
-  <p class="err" id="err" role="alert"></p>
-
-  <div class="grid">
-    <div class="col">
-      <section class="card" aria-labelledby="t-map">
-        <h2 id="t-map">Onde os ônibus sentiram algo</h2>
-        <p class="hint">Cada ponto é uma ocorrência gravada pelo agente. A cor é o estado dela.</p>
-        <div id="map" role="region" aria-label="Mapa da linha 867 com as ocorrências"></div>
-        <div class="legend">
-          <span><i style="background:var(--nova)"></i>nova</span>
-          <span><i style="background:var(--persistente)"></i>persistente</span>
-          <span><i style="background:var(--verif)"></i>em verificação</span>
-          <span><i style="background:var(--sumiu)"></i>sumiu</span>
-          <span><i style="background:var(--desc)"></i>descartada</span>
-          <span><i style="background:#004a80;border-radius:2px;width:14px;height:4px;vertical-align:2px"></i>linha 867</span>
-        </div>
-      </section>
-
-      <section class="card" aria-labelledby="t-oc">
-        <h2 id="t-oc">Ocorrências</h2>
-        <p class="hint">Uma linha por problema. Todas levam <span class="code">simulado = true</span>. Clique para conferir.</p>
-        <div style="overflow:auto">
-          <table>
-            <thead><tr><th>ID</th><th>O quê</th><th>Onde</th><th class="num">Score</th><th class="num">Com sinal</th><th class="num">Ônibus</th><th>Estado</th></tr></thead>
-            <tbody id="ocBody"><tr><td colspan="7" class="loading">Carregando as ocorrências do backend…</td></tr></tbody>
-          </table>
-        </div>
-      </section>
-    </div>
-
-    <section class="card" id="conf" aria-live="polite" aria-labelledby="t-conf">
-      <h2 id="t-conf" class="empty-title" style="display:none">Conferência</h2>
-      <div class="empty-state" id="vazio"><b>Escolha um problema</b>Clique num ponto do mapa ou numa linha da lista para ver a gravação que o agente analisou.</div>
-      <div id="painel" hidden></div>
+  <main>
+    <section class="p" aria-label="Mapa">
+      <h2>Mapa <span id="mapInfo"></span></h2>
+      <div id="map"></div>
     </section>
-  </div>
+    <section class="p" aria-label="Câmera frontal">
+      <h2>Câmera frontal <span>borda rosa = quadro que o agente analisou</span></h2>
+      <div class="cam" id="cam">
+        <img id="camImg" alt="Quadro da câmera frontal do ônibus">
+        <span class="tag t" id="camTop"></span>
+        <span class="tag" id="camBot"></span>
+        <span class="tag r">imagem de banco simulado</span>
+      </div>
+    </section>
+    <section class="p" aria-label="Acelerômetro">
+      <h2>Acelerômetro <span id="accInfo">clique no gráfico para pular para aquele ponto</span></h2>
+      <div class="legend">
+        <span><i style="background:#4dabf7"></i>pico vertical (solavanco)</span>
+        <span><i style="background:#ff922b"></i>pico lateral (desvio)</span>
+        <span><i style="background:#868e96;height:1px;border-top:1px dashed #868e96"></i>limite do trecho</span>
+        <span>● anomalia (cor = o que o agente fez)</span>
+      </div>
+      <svg id="acc" role="img" aria-label="Acelerômetro ao longo da viagem"></svg>
+    </section>
+    <section class="p right" aria-label="Anomalias e registro">
+      <div class="tabs" role="tablist">
+        <button role="tab" id="tabA" aria-selected="true" type="button">Anomalias da viagem</button>
+        <button role="tab" id="tabL" aria-selected="false" type="button">O que fica registrado</button>
+      </div>
+      <div class="scroll" id="paneA"><div id="detalhe"></div><div id="lista"></div></div>
+      <div class="scroll" id="paneL" hidden><ul id="log"></ul></div>
+      <div class="foot" id="foot"></div>
+    </section>
+  </main>
 </div>
 
+<script src="../nascimento/replay.js"></script>
 <script src="../nascimento/quadros/caixas.js"></script>
 <script>
 (() => {
 'use strict';
+const R = window.REPLAY;
 const API = '/api/ao-vivo';
 const REDUZ = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = id => document.getElementById(id);
-const COR = {nova:'#d9480f', persistente:'#b02a37', em_verificacao:'#1971c2', sumiu:'#868e96', descartada:'#adb5bd'};
-const ROT_ST = {nova:'nova', persistente:'persistente', em_verificacao:'em verificação', sumiu:'sumiu', descartada:'descartada'};
-const TIPO = {impacto_vertical:'pico vertical', desvio_lateral:'desvio lateral', lentidao_anomala:'lentidão anômala',
-  semaforo_sem_parada:'semáforo sem parada', semaforo_parada_longa:'parada longa no semáforo'};
-const fmtM = m => Math.round(m).toLocaleString('pt-BR');
-const fmtN = (x, d = 2) => Number(x).toLocaleString('pt-BR', {minimumFractionDigits: d, maximumFractionDigits: d});
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const hora = iso => new Date(iso).toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
-const dataHora = iso => new Date(iso).toLocaleString('pt-BR', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'});
-const arquivo = url => String(url || '').split('/').pop();
+const fN = (x, d = 2) => Number(x).toLocaleString('pt-BR', {minimumFractionDigits: d, maximumFractionDigits: d});
+const fM = m => Math.round(m).toLocaleString('pt-BR');
+const TIPO = {impacto_vertical:'solavanco (pico vertical)', desvio_lateral:'desvio lateral', lentidao_anomala:'lentidão anômala',
+  semaforo_sem_parada:'passou no semáforo sem parar', semaforo_parada_longa:'parada longa no semáforo'};
+const RES = {oc:{cor:'#40c057', txt:'virou ocorrência'}, desc:{cor:'#fa5252', txt:'descartado'}, cand:{cor:'#868e96', txt:'candidato'}};
+if (!R) { document.body.innerHTML = '<p class="err">Não achei os dados da viagem (../nascimento/replay.js).</p>'; return; }
 
-let mundo, ocs = [], map = null, pins = {}, selId = null, frames = [], fi = 0, timer = null;
+// ---------- índices ----------
+const capPorId = Object.fromEntries(R.capturas.map(c => [c.id, c]));
+const ocDeRef = {};               // id de evento/captura -> ocorrência do replay
+for (const o of R.ocorrencias) { const L = o.linha; for (const id of [...(L.evidencias?.eventos || []), ...(L.evidencias?.capturas || [])]) ocDeRef[id] = L; }
+const descDeRef = Object.fromEntries(R.descartados.map(d => [d.ref, d]));
+const decDeRef = {};
+for (const d of R.decisoes) for (const r of d.refs || []) (decDeRef[r] = decDeRef[r] || []).push(d);
+const lombadas = (R.gabarito.lombadas || []).filter(l => l.conhecida);
+let vivas = [];                   // ocorrências do banco (Railway), para a conferência
 
-async function get(path) {
-  const r = await fetch(API + path, {headers: {Accept: 'application/json'}});
-  if (!r.ok) throw new Error(path + ' → HTTP ' + r.status);
-  return r.json();
+let vi = 0, V, T = 0, Tmax = 1, speed = 5, playing = !REDUZ, anoms = [], selAn = null, map = null, busMk = null, logged = new Set();
+
+// ---------- seletores ----------
+const onibus = [...new Set(R.viagens.map(v => v.veiculo))];
+$('selBus').innerHTML = onibus.map(b => `<option>${b}</option>`).join('');
+function opcoesViagem() {
+  const b = $('selBus').value;
+  $('selViagem').innerHTML = R.viagens.map((v, i) => v.veiculo === b ? `<option value="${i}">${v.inicio.slice(11, 16)}</option>` : '').join('');
+}
+$('selBus').onchange = () => { opcoesViagem(); escolher(+$('selViagem').value); };
+$('selViagem').onchange = () => escolher(+$('selViagem').value);
+
+// ---------- anomalias da viagem ----------
+function anomaliasDa(i) {
+  const lista = [];
+  for (const e of R.eventos.filter(e => e.viagem === i)) {
+    const oc = ocDeRef[e.id], ds = descDeRef[e.id];
+    lista.push({id: e.id, fonte: 'sinal', t: e.t, m: e.m, lat: e.lat, lon: e.lon, titulo: TIPO[e.tipo] || e.tipo,
+      valor: `${fN(e.valor)}${e.tipo === 'lentidao_anomala' ? '' : ' g'} a ${fN(e.kmh, 0)} km/h`, res: oc ? 'oc' : ds ? 'desc' : 'cand', oc, ds, ev: e});
+  }
+  for (const c of R.capturas.filter(c => c.viagem === i && c.deteccoes.length)) {
+    if (lista.some(a => Math.abs(a.m - c.m) < 25)) continue;           // já coberta por um sinal no mesmo ponto
+    const oc = ocDeRef[c.id], ds = descDeRef[c.id], d = c.deteccoes[0];
+    lista.push({id: c.id, fonte: 'câmera', t: c.t, m: c.m, lat: c.lat, lon: c.lon, titulo: `câmera viu ${d.nome.replace(/_/g, ' ')}`,
+      valor: `confiança ${fN(d.confianca)}`, res: oc ? 'oc' : ds ? 'desc' : 'cand', oc, ds, cap: c});
+  }
+  return lista.sort((a, b) => a.t - b.t);
 }
 
-// ---------- mapa (MapLibre + MapTiler, chave do site em /api/config) ----------
-async function chave() {
-  try { const r = await fetch('/api/config'); if (r.ok) return ((await r.json()).maptiler_api_key || '').trim(); } catch (_) {}
-  return '';
-}
-function carregar(src, css) {
-  return new Promise((ok, falha) => {
-    if (css) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = src; l.onload = ok; l.onerror = falha; document.head.appendChild(l); return; }
-    const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = falha; document.head.appendChild(s);
-  });
-}
+// ---------- amostra no tempo ----------
+function idxEm(t) { const a = V.t; let lo = 0, hi = a.length - 1; if (t <= a[0]) return 0; if (t >= a[hi]) return hi;
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; (a[mid] <= t ? lo = mid : hi = mid); } return lo; }
+function horaDe(t) { const d = new Date(V.inicio + ':00'); d.setSeconds(d.getSeconds() + Math.round(t)); return d.toLocaleTimeString('pt-BR'); }
+
+// ---------- mapa ----------
+async function chave() { try { const r = await fetch('/api/config'); if (r.ok) return ((await r.json()).maptiler_api_key || '').trim(); } catch (_) {} return ''; }
+function carregar(src, css) { return new Promise((ok, no) => { const el = document.createElement(css ? 'link' : 'script');
+  if (css) { el.rel = 'stylesheet'; el.href = src; } else el.src = src; el.onload = ok; el.onerror = no; document.head.appendChild(el); }); }
 async function montarMapa() {
   const key = await chave();
   await Promise.all([carregar('https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css', true), carregar('https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js')]);
-  const style = key ? `https://api.maptiler.com/maps/streets-v2/style.json?key=${encodeURIComponent(key)}`
-    : {version: 8, sources: {}, layers: [{id: 'fundo', type: 'background', paint: {'background-color': '#eef2f6'}}]};
-  const pts = mundo.rota.pontos.map(p => [p[1], p[0]]);
-  const b = pts.reduce((a, p) => [[Math.min(a[0][0], p[0]), Math.min(a[0][1], p[1])], [Math.max(a[1][0], p[0]), Math.max(a[1][1], p[1])]], [[180, 90], [-180, -90]]);
-  map = new maplibregl.Map({container: 'map', style, bounds: b, fitBoundsOptions: {padding: 40}, attributionControl: {compact: true}});
+  const style = key ? `https://api.maptiler.com/maps/streets-v2-dark/style.json?key=${encodeURIComponent(key)}`
+    : {version: 8, sources: {}, layers: [{id: 'bg', type: 'background', paint: {'background-color': '#0b0d10'}}]};
+  const b = R.rota.reduce((a, p) => [[Math.min(a[0][0], p[0]), Math.min(a[0][1], p[1])], [Math.max(a[1][0], p[0]), Math.max(a[1][1], p[1])]], [[180, 90], [-180, -90]]);
+  map = new maplibregl.Map({container: 'map', style, bounds: b, fitBoundsOptions: {padding: 30}, attributionControl: {compact: true}});
   map.addControl(new maplibregl.NavigationControl({showCompass: false}), 'top-right');
   map.on('load', () => {
-    map.addSource('rota', {type: 'geojson', data: {type: 'Feature', geometry: {type: 'LineString', coordinates: pts}}});
-    map.addLayer({id: 'rota-borda', type: 'line', source: 'rota', paint: {'line-color': '#fff', 'line-width': 8}, layout: {'line-cap': 'round', 'line-join': 'round'}});
-    map.addLayer({id: 'rota', type: 'line', source: 'rota', paint: {'line-color': '#004a80', 'line-width': 4}, layout: {'line-cap': 'round', 'line-join': 'round'}});
-    desenharPins();
-  });
-  if (!key) $('err').textContent = '', console.warn('Sem MAPTILER_API_KEY: mapa sem fundo.');
-}
-function desenharPins() {
-  if (!map) return;
-  Object.values(pins).forEach(m => m.remove()); pins = {};
-  for (const o of ocs) {
-    const el = document.createElement('button');
-    el.className = 'pin' + (o.id === selId ? ' sel' : ''); el.type = 'button';
-    el.style.background = COR[o.status] || COR.nova;
-    el.setAttribute('aria-label', `${o.id}: ${o.subtipo}, ${ROT_ST[o.status] || o.status}`);
-    el.title = `${o.id} · ${o.subtipo}`;
-    el.addEventListener('click', e => { e.stopPropagation(); selecionar(o.id); });
-    pins[o.id] = new maplibregl.Marker({element: el}).setLngLat([o.lon, o.lat]).addTo(map);
-  }
-}
-
-// ---------- lista ----------
-function revisao(o) { const r = (o.evidencias?.revisoes_humanas || []); return r[r.length - 1]; }
-function tabela() {
-  const b = $('ocBody');
-  if (!ocs.length) { b.innerHTML = '<tr><td colspan="7" class="loading">Nenhuma ocorrência gravada ainda. Rode um dia de ônibus na tela Hoje e volte aqui.</td></tr>'; return; }
-  b.innerHTML = ocs.map(o => { const r = revisao(o);
-    return `<tr data-id="${esc(o.id)}" tabindex="0" class="${o.id === selId ? 'sel' : ''}">
-      <td><b>${esc(o.id)}</b></td>
-      <td>${esc(o.subtipo)}<span class="small">${esc(o.orgao_sugerido || '')}</span></td>
-      <td>${esc(o.logradouro || 'endereço não resolvido')}<span class="small">${esc(o.bairro || '')}</span></td>
-      <td class="num">${fmtN(o.score)}</td>
-      <td class="num">${o.passagens_com_sinal} de ${o.passagens_total}</td>
-      <td class="num">${o.veiculos_distintos}</td>
-      <td><span class="st" style="background:${COR[o.status] || COR.nova}">${esc(ROT_ST[o.status] || o.status)}</span>
-        ${r ? `<span class="rev small" style="color:${r.veredito === 'tem_problema' ? 'var(--ok)' : 'var(--bad)'}">${r.veredito === 'tem_problema' ? '✓ conferido' : '✕ agente errou'}</span>` : ''}</td>
-    </tr>`; }).join('');
-  b.querySelectorAll('tr[data-id]').forEach(tr => {
-    tr.onclick = () => selecionar(tr.dataset.id);
-    tr.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selecionar(tr.dataset.id); } };
+    map.addSource('rota', {type: 'geojson', data: {type: 'Feature', geometry: {type: 'LineString', coordinates: R.rota}}});
+    map.addLayer({id: 'rota', type: 'line', source: 'rota', paint: {'line-color': '#5c7cfa', 'line-width': 4, 'line-opacity': .55}, layout: {'line-cap': 'round', 'line-join': 'round'}});
+    map.addSource('feito', {type: 'geojson', data: {type: 'Feature', geometry: {type: 'LineString', coordinates: []}}});
+    map.addLayer({id: 'feito', type: 'line', source: 'feito', paint: {'line-color': '#e8ecf1', 'line-width': 4}, layout: {'line-cap': 'round', 'line-join': 'round'}});
+    map.addSource('anom', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
+    map.addLayer({id: 'anom', type: 'circle', source: 'anom', paint: {'circle-radius': ['case', ['get', 'sel'], 9, 6], 'circle-color': ['get', 'cor'],
+      'circle-stroke-color': '#0f1115', 'circle-stroke-width': 2}});
+    map.on('click', 'anom', e => { const id = e.features[0].properties.id; const k = fila.findIndex(x => x.id === id); if (k >= 0) abrir(k); });
+    map.on('mouseenter', 'anom', () => map.getCanvas().style.cursor = 'pointer');
+    map.on('mouseleave', 'anom', () => map.getCanvas().style.cursor = '');
+    const el = document.createElement('div');
+    el.style.cssText = 'width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid #4dabf7;box-shadow:0 0 0 4px rgba(77,171,247,.25)';
+    busMk = new maplibregl.Marker({element: el}).setLngLat([V.lon[0], V.lat[0]]).addTo(map);
+    pintarAnomalias(); desenhar(true);
   });
 }
-
-// ---------- conferência ----------
-async function selecionar(id) {
-  selId = id; parar();
-  document.querySelectorAll('#ocBody tr').forEach(t => t.classList.toggle('sel', t.dataset.id === id));
-  Object.entries(pins).forEach(([k, m]) => m.getElement().classList.toggle('sel', k === id));
-  const o = ocs.find(x => x.id === id); if (!o) return;
-  if (map) map.easeTo({center: [o.lon, o.lat], zoom: Math.max(map.getZoom(), 15), duration: REDUZ ? 0 : 450});
-  $('vazio').hidden = true; const p = $('painel'); p.hidden = false;
-  p.innerHTML = `<p class="loading">O agente está puxando a gravação de ${esc(o.id)}…</p>`;
-  try {
-    const ev = o.evidencias || {};
-    const capIds = (ev.capturas || []).slice(-30), evIds = (ev.eventos || []).slice(-12);
-    const [caps, evs] = await Promise.all([
-      Promise.all(capIds.map(c => get('/capturas/' + encodeURIComponent(c)).catch(() => null))),
-      Promise.all(evIds.map(e => get('/eventos/' + encodeURIComponent(e)).catch(() => null))),
-    ]);
-    const capturas = caps.filter(Boolean).sort((a, b) => a.captura_datahora.localeCompare(b.captura_datahora));
-    const eventos = evs.filter(Boolean).sort((a, b) => a.evento_datahora.localeCompare(b.evento_datahora));
-    // "gravação dos últimos 15 s": a passagem mais recente com quadros; os quadros dela até 15 s antes do último
-    // prefere a passagem mais recente que tem quadro E evento de sinal (câmera e acelerômetro da mesma viagem)
-    const comEvento = new Set(eventos.map(e => e.id_viagem));
-    const ultima = [...capturas].reverse().find(c => comEvento.has(c.id_viagem)) || capturas[capturas.length - 1];
-    let trecho = [];
-    if (ultima) {
-      const fim = new Date(ultima.captura_datahora).getTime();
-      trecho = capturas.filter(c => c.id_viagem === ultima.id_viagem && fim - new Date(c.captura_datahora).getTime() <= 15000);
-      if (trecho.length < 2) trecho = capturas.slice(-6);
-    }
-    const evento = [...eventos].reverse().find(e => !ultima || e.id_viagem === ultima.id_viagem) || eventos[eventos.length - 1];
-    if (selId !== id) return;
-    render(o, trecho, evento, capturas.length, eventos.length);
-  } catch (e) {
-    console.error(e); parar();
-    p.innerHTML = `<p class="msg bad on">Não consegui puxar a evidência agora (${esc(e.message)}).</p>`;
-  }
+function pintarAnomalias() {
+  if (!map || !map.getSource('anom')) return;
+  map.getSource('anom').setData({type: 'FeatureCollection', features: anoms.map(a => ({type: 'Feature', geometry: {type: 'Point', coordinates: [a.lon, a.lat]},
+    properties: {id: a.id, cor: RES[a.res].cor, sel: selAn === a.id}}))});
 }
 
-function render(o, trecho, evento, nCaps, nEvs) {
-  frames = trecho; fi = 0;
-  const r = o.evidencias?.revisoes_humanas || [];
-  const travado = !!o.chamado_id;
-  $('painel').innerHTML = `
-    <div class="conf-h">
-      <div><h2>${esc(o.id)} · ${esc(o.subtipo)}</h2>
-        <div class="meta">${esc(o.logradouro || 'endereço não resolvido')}${o.bairro ? ', ' + esc(o.bairro) : ''} · órgão ${esc(o.orgao_sugerido || '—')}${o.chamado_id ? ` · chamado <b>${esc(o.chamado_id)}</b>` : ''}</div></div>
-      <span class="st" style="background:${COR[o.status] || COR.nova}">${esc(ROT_ST[o.status] || o.status)}</span>
-    </div>
-    ${frames.length ? `
-    <div class="cam" id="cam">
-      <img id="camImg" alt="Quadro da câmera frontal analisado pelo agente">
-      <span class="tag t">CÂMERA FRONTAL · gravação puxada pelo agente</span>
-      <span class="det" id="det"></span>
-      <span class="tag" id="camMeta"></span>
-      <span class="tag r">Imagem de banco simulado</span>
-    </div>
-    <div class="player">
-      <button class="btn sm" id="tocar" type="button">❚❚ Pausar</button>
-      <span id="pos"></span>
-    </div>
-    <div class="strip" id="strip" role="group" aria-label="Quadros da passagem">${frames.map((f, i) => `<button type="button" data-i="${i}" aria-label="Quadro ${i + 1}"><img src="../nascimento/quadros/${esc(arquivo(f.imagem_url))}" alt="" loading="lazy">${(f.deteccoes || []).length ? '<i></i>' : ''}</button>`).join('')}</div>`
-    : `<p class="loading">Esta ocorrência só tem sinal do acelerômetro: a câmera não confirmou nada no ponto.</p>`}
-    <div class="acc-l"><span>Acelerômetro na passagem${evento ? ` de ${hora(evento.evento_datahora)} · ${esc(evento.id_veiculo)}` : ''}</span>
-      <span>${evento ? `${TIPO[evento.evento_tipo] || esc(evento.evento_tipo)} ${fmtN(evento.intensidade_valor)}${evento.evento_tipo === 'lentidao_anomala' ? '' : ' g'}` : 'sem evento de sinal'}</span></div>
-    <svg id="acc" role="img" aria-label="Série do acelerômetro em volta do evento"></svg>
-    <div class="facts">
-      <div><b>${fmtN(o.score)}</b><span>score</span></div>
-      <div><b>${o.passagens_com_sinal}/${o.passagens_total}</b><span>passagens com sinal</span></div>
-      <div><b>${o.veiculos_distintos}</b><span>ônibus diferentes</span></div>
-      <div><b>${o.confianca_visao != null ? fmtN(o.confianca_visao) : '—'}</b><span>confiança da visão</span></div>
-    </div>
-    <p class="agent"><b>O agente concluiu</b><span class="who">regras no código, sem LLM</span><br>${esc(o.motivo)}</p>
-    <p class="hint" style="margin:6px 0 0">Evidência guardada: ${nCaps} quadros e ${nEvs} eventos de sinal recentes (de ${(o.evidencias?.capturas || []).length} quadros e ${(o.evidencias?.eventos || []).length} eventos no total).</p>
-    <div class="decide">
-      <h3>Sua conferência</h3>
-      <p>Olhando a gravação e o solavanco: o problema existe? Sua resposta fica registrada na ocorrência, com seu nome.</p>
-      <textarea id="nota" placeholder="Nota (opcional): por exemplo, é uma lombada, não um buraco" maxlength="500"></textarea>
-      <div class="row">
-        <button class="btn ok" id="bTem" type="button">✓ Tem o problema</button>
-        <button class="btn bad" id="bNao" type="button" ${travado ? 'disabled title="Já virou chamado: descarte pela tela Chamados"' : ''}>✕ Não tem: o agente errou</button>
-      </div>
-      ${travado ? '<p style="margin:8px 0 0">Esta ocorrência já virou chamado. Para desfazer, use a tela Chamados.</p>' : ''}
-      <p class="msg" id="msg" role="status"></p>
-      ${r.length ? `<ul class="hist">${r.slice().reverse().map(x => `<li>${x.veredito === 'tem_problema' ? '✓' : '✕'} <b>${esc(x.quem)}</b> · ${dataHora(x.revisao_datahora)} · ${x.veredito === 'tem_problema' ? 'confirmou' : 'disse que o agente errou'}${x.nota ? ': ' + esc(x.nota) : ''}</li>`).join('')}</ul>` : ''}
-    </div>`;
-  if (frames.length) {
-    $('strip').querySelectorAll('button').forEach(b => b.onclick = () => { parar(); mostrar(+b.dataset.i); });
-    $('tocar').onclick = () => (timer ? parar() : tocar());
-    mostrar(0); if (!REDUZ) tocar(); else $('tocar').textContent = '▶ Tocar';
-  }
-  grafico(evento);
-  $('bTem').onclick = () => enviar(o, 'tem_problema');
-  $('bNao').onclick = () => enviar(o, 'sem_problema');
-}
-
-function mostrar(i) {
-  fi = i; const f = frames[i]; if (!f || !$('camImg')) { if (!$('camImg')) parar(); return; }
-  const img = arquivo(f.imagem_url);
-  $('camImg').src = '../nascimento/quadros/' + img;
-  document.querySelectorAll('#cam .box').forEach(b => b.remove());
-  const d = (f.deteccoes || [])[0];
-  $('det').textContent = d ? `${d.rotulo.replace(/_/g, ' ')} ${fmtN(d.confianca_proporcao)} · ${d.modelo_nome}` : 'nada detectado';
-  $('det').className = 'det' + (d ? '' : ' nada');
-  const c = (window.CAIXAS || {})[img];
-  if (d && c && c.caixa && c.rotulo === d.rotulo) {
-    const [x0, y0, x1, y1] = c.caixa, b = document.createElement('div'); b.className = 'box';
-    Object.assign(b.style, {left: x0 * 100 + '%', top: y0 * 100 + '%', width: (x1 - x0) * 100 + '%', height: (y1 - y0) * 100 + '%'});
-    b.innerHTML = `<span>${esc(d.rotulo.replace(/_/g, ' '))}</span>`; $('cam').appendChild(b);
-  }
-  $('camMeta').textContent = `${f.id_veiculo} · ${hora(f.captura_datahora)} · metro ${fmtM(f.posicao_m)} · ${fmtN(f.velocidade_kmh || 0, 0)} km/h`;
-  $('pos').textContent = `quadro ${i + 1} de ${frames.length} · ${motivoQuadro(f.motivo_analise)}`;
-  $('strip').querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-current', k === i));
-}
-function motivoQuadro(m) {
-  if (!m || m === 'varredura') return 'varredura da câmera';
-  if (m.startsWith('evento ')) return 'o agente pediu este quadro por causa de um ' + (TIPO[m.slice(7)] || esc(m.slice(7)));
-  return esc(m);
-}
-function tocar() { parar(); $('tocar').textContent = '❚❚ Pausar'; timer = setInterval(() => mostrar((fi + 1) % frames.length), 900); }
-function parar() { if (timer) clearInterval(timer); timer = null; const t = $('tocar'); if (t) t.textContent = '▶ Tocar'; }
-
-function grafico(ev) {
-  const svg = $('acc'); if (!svg) return;
-  const w = svg.getBoundingClientRect().width || 440, h = 120, padL = 30, padB = 18;
+// ---------- gráfico ----------
+function grafico(i) {
+  const svg = $('acc'), r = svg.getBoundingClientRect(), w = Math.max(300, r.width), h = Math.max(140, r.height), pl = 34, pb = 20, pt = 10;
   svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
-  const s = ev?.janela_serie || [];
-  if (!s.length) { svg.innerHTML = `<text x="${w / 2}" y="${h / 2}" text-anchor="middle" font-size="12" fill="#5c6b7a">Sem trecho do acelerômetro para esta ocorrência.</text>`; return; }
-  const ini = s[0].posicao_m, fim = s[s.length - 1].posicao_m || ini + 1, gmax = Math.max(1.6, ...s.map(x => Math.max(x.pico_vertical_g, x.pico_lateral_g) * 1.1));
-  const X = m => padL + (m - ini) / ((fim - ini) || 1) * (w - padL - 8), Y = g => (h - padB) - g / gmax * (h - padB - 8);
-  let out = '';
-  for (const g of [0, .5, 1, 1.5]) if (g <= gmax) out += `<line x1="${padL}" x2="${w - 8}" y1="${Y(g)}" y2="${Y(g)}" stroke="#eef1f4"/><text x="${padL - 6}" y="${Y(g) + 4}" font-size="10" text-anchor="end" fill="#5c6b7a">${fmtN(g, 1)}</text>`;
-  const linha = k => s.map(x => `${X(x.posicao_m).toFixed(1)},${Y(x[k]).toFixed(1)}`).join(' ');
-  out += `<polyline points="${linha('pico_lateral_g')}" fill="none" stroke="#adb5bd" stroke-width="1.5" stroke-dasharray="4 3"/>`;
-  out += `<polyline points="${linha('pico_vertical_g')}" fill="none" stroke="#004a80" stroke-width="2" stroke-linejoin="round"/>`;
-  out += `<line x1="${X(ev.posicao_m)}" x2="${X(ev.posicao_m)}" y1="6" y2="${h - padB}" stroke="#e03131" stroke-dasharray="3 3"/>`;
-  out += `<text x="${Math.min(X(ev.posicao_m) + 4, w - 70)}" y="14" font-size="10" fill="#e03131">evento · metro ${fmtM(ev.posicao_m)}</text>`;
-  out += `<text x="${padL}" y="${h - 4}" font-size="10" fill="#5c6b7a">metro ${fmtM(ini)}</text><text x="${w - 8}" y="${h - 4}" font-size="10" text-anchor="end" fill="#5c6b7a">metro ${fmtM(fim)}</text>`;
-  out += `<text x="${w - 8}" y="${h - padB - 4}" font-size="10" text-anchor="end" fill="#5c6b7a">— vertical · - - lateral</text>`;
-  svg.innerHTML = out;
+  const L = R.meta.extensao_m, gmax = 1.6, X = m => pl + m / L * (w - pl - 8), Y = g => (h - pb) - Math.min(g, gmax) / gmax * (h - pb - pt);
+  let o = '';
+  for (const g of [0, .5, 1, 1.5]) o += `<line x1="${pl}" x2="${w - 8}" y1="${Y(g)}" y2="${Y(g)}" stroke="#222831"/><text x="${pl - 6}" y="${Y(g) + 4}" fill="#7d8794" font-size="10" text-anchor="end">${fN(g, 1)}</text>`;
+  for (const k of [0, 1000, 2000, 3000, 4000, 5000, 6000]) o += `<text x="${X(k)}" y="${h - 5}" fill="#7d8794" font-size="10" text-anchor="middle">${k ? fM(k) + ' m' : '0'}</text>`;
+  for (const l of lombadas) o += `<line x1="${X(l.m)}" x2="${X(l.m)}" y1="${pt}" y2="${h - pb}" stroke="#2b8a3e" stroke-dasharray="2 3"/><text x="${X(l.m) + 3}" y="${pt + 9}" fill="#69db7c" font-size="9">lombada</text>`;
+  const lim = R.normal.limite_vertical_g[0] ?? .45;
+  o += `<line x1="${pl}" x2="${w - 8}" y1="${Y(lim)}" y2="${Y(lim)}" stroke="#868e96" stroke-dasharray="5 4"/><text x="${w - 10}" y="${Y(lim) - 4}" fill="#adb5bd" font-size="10" text-anchor="end">limite do trecho ${fN(lim)} g</text>`;
+  const linha = arr => V.m.map((m, k) => `${X(m).toFixed(1)},${Y(arr[k]).toFixed(1)}`).join(' ');
+  o += `<polyline points="${linha(V.pl)}" fill="none" stroke="#ff922b" stroke-width="1.1" opacity=".85"/>`;
+  o += `<polyline points="${linha(V.pv)}" fill="none" stroke="#4dabf7" stroke-width="1.3"/>`;
+  for (const a of anoms) { const g = a.ev ? (a.ev.tipo === 'lentidao_anomala' ? .25 : a.ev.valor) : .2;
+    o += `<circle data-id="${a.id}" cx="${X(a.m)}" cy="${Y(g)}" r="${selAn === a.id ? 7 : 5}" fill="${RES[a.res].cor}" stroke="#0f1115" stroke-width="2" style="cursor:pointer"><title>${esc(a.titulo)} · metro ${fM(a.m)}</title></circle>`; }
+  o += `<line id="cursor" x1="0" x2="0" y1="${pt}" y2="${h - pb}" stroke="#e8ecf1" stroke-width="1.5"/>`;
+  svg.innerHTML = o;
+  svg._X = X; svg._w = w; svg._pl = pl; svg._L = L;
 }
+$('acc').addEventListener('click', e => {
+  const svg = $('acc'), id = e.target.getAttribute && e.target.getAttribute('data-id');
+  if (id) { const k = fila.findIndex(x => x.id === id); if (k >= 0) return abrir(k); }
+  const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * svg._w, m = (x - svg._pl) / (svg._w - svg._pl - 8) * svg._L;
+  let k = 0; for (let j = 0; j < V.m.length; j++) if (Math.abs(V.m[j] - m) < Math.abs(V.m[k] - m)) k = j;
+  clipFim = null; T = V.t[k]; logged.clear(); $('log').innerHTML = ''; desenhar(true);
+});
 
-async function enviar(o, veredito) {
-  const msg = $('msg'), bt = [$('bTem'), $('bNao')];
-  bt.forEach(b => b.disabled = true);
+// ---------- fila de conferência ----------
+// Ordem: primeiro o que o agente teve dúvida, depois o que ele descartou (pode ter deixado passar),
+// por último o que ele deu como certo (só por amostragem). Dentro de cada grupo, pela hora.
+const PRIO = [{txt:'dúvida do agente', cor:'#fab005'}, {txt:'descartado: o agente pode ter deixado passar', cor:'#fa5252'}, {txt:'agente seguro (amostragem)', cor:'#40c057'}];
+let fila = [], qi = 0, clipFim = null;
+const RESP = {sim:'✓ tem algo', nao:'✕ não tem nada', nsei:'? não dá para saber'};
+function prioDe(a) { if (a.res === 'oc') return (a.oc.score ?? 1) < 0.75 ? 0 : 2; return a.res === 'desc' ? 1 : 0; }
+function montarFila() {
+  anoms.forEach(a => { a.prio = prioDe(a); a.resp = localStorage.getItem('naRua:' + V.id + ':' + a.id) || null; });
+  fila = [...anoms].sort((x, y) => x.prio - y.prio || x.t - y.t);
+}
+function lista() {
+  const n = c => anoms.filter(a => a.res === c).length, feitas = anoms.filter(a => a.resp).length;
+  $('lista').innerHTML = anoms.length ? `<p style="margin:0;padding:8px 12px;color:var(--mute);font-size:11px;letter-spacing:.06em;text-transform:uppercase">Todas as anomalias da viagem, por hora</p>` + anoms.map(a => `<div class="an ${selAn === a.id ? 'sel' : ''}" data-id="${a.id}" tabindex="0" role="button">
+      <span class="dot" style="background:${RES[a.res].cor}"></span>
+      <div><b>${horaDe(a.t)} · ${esc(a.titulo)}</b><span class="chip" style="background:${RES[a.res].cor}22;color:${RES[a.res].cor}">${RES[a.res].txt}${a.oc ? ' ' + esc(a.oc.id) : ''}</span>${a.resp ? `<span class="chip" style="background:#4dabf722;color:#74c0fc">${RESP[a.resp]}</span>` : ''}
+      <span class="s">metro ${fM(a.m)} · ${esc(a.valor)} · fonte: ${a.fonte}</span></div></div>`).join('')
+    : '<p class="err" style="color:var(--mute)">Nenhuma anomalia nesta viagem.</p>';
+  $('lista').querySelectorAll('.an').forEach(el => { el.onclick = () => abrir(fila.findIndex(a => a.id === el.dataset.id));
+    el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } }; });
+  $('foot').innerHTML = `Conferidas <b>${feitas} de ${anoms.length}</b> · <b style="color:var(--ok)">${n('oc')}</b> viraram ocorrência · <b style="color:var(--bad)">${n('desc')}</b> descartadas · <b>${n('cand')}</b> candidatas. Dia inteiro: <b>${R.placar.encontrados.length} de ${R.placar.problemas_no_gabarito}</b> contra o gabarito.`;
+}
+function viva(L) {   // ocorrência equivalente no banco do Railway (mesmo tipo, a até 60 m)
+  let best = null, bd = 60;
+  for (const o of vivas) { if (o.subtipo_id !== L.subtipo_id) continue; const d = Math.hypot((o.lat - L.lat) * 111320, (o.lon - L.lon) * 111320 * Math.cos(L.lat * Math.PI / 180)); if (d < bd) { bd = d; best = o; } }
+  return best;
+}
+function quadroDoAgente(a) {   // o quadro analisado mais perto da anomalia, de preferência com detecção
+  const caps = R.capturas.filter(c => c.viagem === vi && Math.abs(c.m - a.m) < 80);
+  caps.sort((x, y) => (y.deteccoes.length - x.deteccoes.length) || Math.abs(x.m - a.m) - Math.abs(y.m - a.m));
+  return caps[0] || null;
+}
+function tocarTrecho(a) {      // chega 5 s antes do pico e anda devagar até 3 s depois
+  T = Math.max(0, a.t - 5); clipFim = Math.min(Tmax, a.t + 3); playing = true; $('play').textContent = '❚❚ Pausar';
+  logged.clear(); $('log').innerHTML = ''; desenhar(true);
+}
+function abrir(i) {
+  if (!fila.length || i < 0) return;
+  qi = Math.min(i, fila.length - 1); const a = fila[qi]; selAn = a.id;
+  const decs = decDeRef[a.id] || [], L = a.oc, live = L ? viva(L) : null, cap = quadroDoAgente(a);
+  const vaiBanco = !!(L && live && !live.chamado_id);
+  $('detalhe').innerHTML = `<div class="det">
+    <div class="row" style="margin:0 0 8px;align-items:center">
+      <button class="btn" id="bAnt" type="button" ${qi === 0 ? 'disabled' : ''} aria-label="Anomalia anterior">⏮</button>
+      <b style="font-size:14px">Anomalia ${qi + 1} de ${fila.length}</b>
+      <span class="chip" style="background:${PRIO[a.prio].cor}22;color:${PRIO[a.prio].cor}">${PRIO[a.prio].txt}</span>
+      <button class="btn" id="bProx" type="button" style="margin-left:auto" ${qi === fila.length - 1 ? 'disabled' : ''} aria-label="Próxima anomalia">⏭</button>
+    </div>
+    <h3>${horaDe(a.t)} · ${esc(a.titulo)} · metro ${fM(a.m)}</h3>
+    <p>${a.fonte === 'sinal' ? `O acelerômetro saiu do normal do trecho: <b>${esc(a.valor)}</b>.` : `A câmera viu algo: <b>${esc(a.valor)}</b>.`}
+      ${cap ? ` O agente analisou o quadro do metro ${fM(cap.m)}: <b>${cap.deteccoes[0] ? esc(cap.deteccoes[0].nome.replace(/_/g, ' ')) + ' ' + fN(cap.deteccoes[0].confianca) : 'nada'}</b>.` : ' Nenhum quadro analisado neste trecho.'}</p>
+    ${decs.map(d => `<p>🤖 <b>agente</b> · ${esc(d.mensagem)}</p>`).join('')}
+    <p><b style="color:${RES[a.res].cor}">O agente decidiu: ${RES[a.res].txt}${L ? ' ' + esc(L.id) : ''}.</b> ${L ? esc(L.motivo) : a.ds ? esc(a.ds.motivo) : 'Sem confirmação de outros ônibus ou da câmera.'}</p>
+    <button class="btn" id="bRever" type="button">▶ Rever o trecho (5 s antes → 3 s depois)</button>
+    <p style="margin-top:12px"><b>Tem algo aqui?</b> ${a.resp ? `<span class="chip" style="background:#4dabf722;color:#74c0fc">você respondeu: ${RESP[a.resp]}</span>` : ''}</p>
+    <textarea id="nota" placeholder="Nota (opcional): por exemplo, é sombra, é lombada, é tampão" maxlength="500"></textarea>
+    <div class="row">
+      <button class="btn ok" data-r="sim" type="button">✓ Sim, tem algo</button>
+      <button class="btn bad" data-r="nao" type="button">✕ Não tem nada</button>
+      <button class="btn" data-r="nsei" type="button">? Não dá para saber</button>
+    </div>
+    <p style="font-size:12px;color:var(--mute);margin:8px 0 0">${vaiBanco ? `Sua resposta vai para o banco, na ocorrência <b>${esc(live.id)}</b> (“não tem nada” descarta a ocorrência).`
+      : L && live && live.chamado_id ? `A ocorrência ${esc(live.id)} já virou o chamado ${esc(live.chamado_id)}: sua resposta fica só nesta tela; para desfazer, use Chamados.`
+      : 'Registro local (fica só nesta tela): ainda não há rota no backend para anomalias que não viraram ocorrência.'}</p>
+    <div class="msg" id="msg" role="status"></div>
+  </div>`;
+  $('bAnt').onclick = () => abrir(qi - 1); $('bProx').onclick = () => abrir(qi + 1);
+  $('bRever').onclick = () => tocarTrecho(a);
+  $('detalhe').querySelectorAll('[data-r]').forEach(b => b.onclick = () => responder(a, b.dataset.r, vaiBanco ? live : null));
+  lista(); pintarAnomalias(); grafico(vi);
+  if (map) map.easeTo({center: [a.lon, a.lat], zoom: Math.max(map.getZoom(), 16), duration: REDUZ ? 0 : 450});
+  $('paneA').scrollTop = 0;
+  tocarTrecho(a);
+}
+async function responder(a, r, live) {
+  const msg = $('msg'), botoes = $('detalhe').querySelectorAll('[data-r]'); botoes.forEach(b => b.disabled = true);
+  let foiBanco = false;
   try {
-    const r = await fetch(`${API}/ocorrencias/${encodeURIComponent(o.id)}/revisao`, {
-      method: 'POST', headers: {'Content-Type': 'application/json', Accept: 'application/json'},
-      body: JSON.stringify({veredito, quem: 'operador (Na rua)', nota: $('nota').value.trim()}),
-    });
-    const corpo = await r.json().catch(() => ({}));
-    if (!r.ok) {
-      const txt = r.status === 404 || r.status === 405 ? 'A rota de conferência ainda não está no ar no backend (falta o deploy no Railway).' : (corpo.detail || 'HTTP ' + r.status);
-      throw new Error(txt);
+    if (live && r !== 'nsei') {
+      const res = await fetch(`${API}/ocorrencias/${encodeURIComponent(live.id)}/revisao`, {method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({veredito: r === 'sim' ? 'tem_problema' : 'sem_problema', quem: 'operador (Na rua)', nota: ($('nota').value || '').trim()})});
+      const corpo = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(res.status === 404 || res.status === 405 ? 'a rota de conferência ainda não está no ar no backend (falta o deploy no Railway)' : (corpo.detail || 'HTTP ' + res.status));
+      const i = vivas.findIndex(o => o.id === live.id); if (i >= 0) vivas[i] = corpo.ocorrencia; foiBanco = true;
     }
-    const novo = corpo.ocorrencia; const i = ocs.findIndex(x => x.id === o.id); if (i >= 0) ocs[i] = {...novo};
-    tabela(); desenharPins();
-    msg.className = 'msg on ok';
-    msg.textContent = veredito === 'tem_problema' ? 'Registrado: você confirmou o problema. A ocorrência segue para o agente de julgamento.'
-      : 'Registrado: o agente errou. A ocorrência foi descartada e não vira chamado.';
-    setTimeout(() => { if (selId === o.id) selecionar(o.id); }, 1400);
+    msg.className = 'msg on ok'; msg.textContent = `Registrado: ${RESP[r]}. ${foiBanco ? 'Foi para o banco.' : 'Guardado nesta tela.'} Indo para a próxima…`;
   } catch (e) {
-    msg.className = 'msg on bad'; msg.textContent = 'Não registrei: ' + e.message;
-    bt.forEach(b => b.disabled = false); if (o.chamado_id) $('bNao').disabled = true;
+    msg.className = 'msg on bad'; msg.textContent = `Guardado só nesta tela: ${e.message}. Indo para a próxima…`;
   }
+  a.resp = r; localStorage.setItem('naRua:' + V.id + ':' + a.id, r);
+  lista();
+  const prox = fila.findIndex((x, k) => k > qi && !x.resp);
+  setTimeout(() => {
+    if (selAn !== a.id) return;
+    if (prox >= 0) abrir(prox);
+    else { msg.className = 'msg on ok'; msg.textContent = 'Fim da fila desta viagem. Escolha outro ônibus ou viagem no topo.'; botoes.forEach(b => b.disabled = false); }
+  }, 1600);
 }
 
-// ---------- carga ----------
-(async () => {
-  try {
-    const [m, o] = await Promise.all([get('/mundo'), get('/ocorrencias')]);
-    mundo = m;
-    const ordem = {nova: 0, persistente: 1, em_verificacao: 2, sumiu: 3, descartada: 4};
-    ocs = (o.ocorrencias || []).sort((a, b) => (ordem[a.status] ?? 9) - (ordem[b.status] ?? 9) || b.score - a.score);
-    tabela();
-    montarMapa().catch(e => { $('map').innerHTML = '<p class="loading" style="padding:16px">Não consegui carregar o mapa agora.</p>'; console.warn(e); });
-    const alvo = decodeURIComponent(location.hash.slice(1));
-    if (alvo && ocs.some(x => x.id === alvo)) selecionar(alvo);
-  } catch (e) {
-    const el = $('err'); el.style.display = 'block';
-    el.textContent = 'Não consegui ler os dados do backend agora (' + e.message + '). Tente recarregar em alguns segundos.';
-    $('ocBody').innerHTML = '<tr><td colspan="7" class="loading">Sem dados do backend.</td></tr>';
+// ---------- registro (log) ----------
+function registrar(t, html) { const li = document.createElement('li'); li.innerHTML = `<time>${horaDe(t)}</time>${html}`; $('log').prepend(li); while ($('log').children.length > 80) $('log').lastChild.remove(); }
+function verLog() {
+  for (const c of R.capturas) { if (c.viagem !== vi || c.t > T || logged.has(c.id)) continue; logged.add(c.id);
+    const d = c.deteccoes[0]; registrar(c.t, `<span class="k" style="color:#e64980">câmera</span>quadro do metro ${fM(c.m)} → ${d ? `<b>${esc(d.nome.replace(/_/g, ' '))} ${fN(d.confianca)}</b>` : 'nada'}`); }
+  for (const a of anoms) { if (a.t > T || logged.has('a' + a.id)) continue; logged.add('a' + a.id);
+    if (a.ev) registrar(a.t, `<span class="k" style="color:#ff922b">sinal</span>${esc(a.titulo)} de <b>${esc(a.valor)}</b> no metro ${fM(a.m)}: evento de sinal`);
+    for (const d of decDeRef[a.id] || []) registrar(a.t, `<span class="k" style="color:#e8ecf1">agente</span>${esc(d.mensagem)}`); }
+}
+
+// ---------- quadro a quadro ----------
+let ultimaImg = null;
+function desenhar(forcar) {
+  const k = idxEm(T), lat = V.lat[k], lon = V.lon[k];
+  $('clock').textContent = horaDe(T);
+  $('mapInfo').textContent = `${V.veiculo} · metro ${fM(V.m[k])} de ${fM(R.meta.extensao_m)} · ${fN(V.kmh[k], 0)} km/h`;
+  if (busMk) busMk.setLngLat([lon, lat]);
+  if (map && map.getSource('feito') && (forcar || k % 3 === 0)) map.getSource('feito').setData({type: 'Feature', geometry: {type: 'LineString', coordinates: V.lon.slice(0, k + 1).map((x, j) => [x, V.lat[j]])}});
+  const svg = $('acc'), cur = svg.querySelector('#cursor'); if (cur && svg._X) { const x = svg._X(V.m[k]); cur.setAttribute('x1', x); cur.setAttribute('x2', x); }
+  // câmera: último quadro gravado até T
+  let q = 0; for (let j = 0; j < V.q_t.length && V.q_t[j] <= T; j++) q = j;
+  const img = R.imagens[V.q_img[q]], capId = `CAP-${V.id}-Q${String(q).padStart(4, '0')}`, cap = capPorId[capId];
+  if (img !== ultimaImg || forcar) {
+    ultimaImg = img; $('camImg').src = '../nascimento/quadros/' + img;
+    document.querySelectorAll('#cam .box').forEach(b => b.remove());
+    const d = cap?.deteccoes?.[0], c = (window.CAIXAS || {})[img];
+    if (d && c && c.caixa) { const [x0, y0, x1, y1] = c.caixa, b = document.createElement('div'); b.className = 'box';
+      Object.assign(b.style, {left: x0 * 100 + '%', top: y0 * 100 + '%', width: (x1 - x0) * 100 + '%', height: (y1 - y0) * 100 + '%'});
+      b.innerHTML = `<span>${esc(d.nome.replace(/_/g, ' '))} ${fN(d.confianca)}</span>`; $('cam').appendChild(b); }
   }
-})();
+  $('cam').classList.toggle('analisado', !!cap);
+  $('camTop').textContent = `QUADRO ${q} · ${cap ? 'ANALISADO PELO AGENTE' : 'gravado, não analisado'}`;
+  $('camBot').textContent = `metro ${fM(V.q_m[q])} · ${cap ? (cap.deteccoes[0] ? cap.deteccoes[0].nome.replace(/_/g, ' ') + ' ' + fN(cap.deteccoes[0].confianca) : 'nada') : '—'}`;
+  verLog();
+}
+
+let last = 0;
+function loop(now) { const dt = last ? Math.min(.25, (now - last) / 1000) : 0; last = now;
+  if (playing) { T += dt * (clipFim != null ? 1.5 : speed);
+    if (clipFim != null && T >= clipFim) { playing = false; clipFim = null; $('play').textContent = '▶ Continuar';
+      const a = fila[qi], cap = a && quadroDoAgente(a); if (cap) T = cap.t + 0.01; desenhar(true); }
+    else if (T >= Tmax) { T = Tmax; playing = false; $('play').textContent = '↺ Ver de novo'; desenhar(); } else desenhar(); }
+  requestAnimationFrame(loop); }
+$('play').onclick = () => { clipFim = null; if (playing) { playing = false; $('play').textContent = '▶ Continuar'; return; }
+  if (T >= Tmax) { T = 0; logged.clear(); $('log').innerHTML = ''; } playing = true; $('play').textContent = '❚❚ Pausar'; };
+document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { speed = +b.dataset.v; document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+$('tabA').onclick = () => { $('tabA').setAttribute('aria-selected', true); $('tabL').setAttribute('aria-selected', false); $('paneA').hidden = false; $('paneL').hidden = true; };
+$('tabL').onclick = () => { $('tabL').setAttribute('aria-selected', true); $('tabA').setAttribute('aria-selected', false); $('paneL').hidden = false; $('paneA').hidden = true; };
+addEventListener('resize', () => grafico(vi));
+
+function escolher(i) {
+  vi = i; V = R.viagens[i]; T = 0; Tmax = V.t[V.t.length - 1]; selAn = null; logged.clear(); ultimaImg = null;
+  $('log').innerHTML = ''; $('detalhe').innerHTML = '';
+  anoms = anomaliasDa(i); montarFila(); lista(); grafico(i); pintarAnomalias();
+  if (busMk) busMk.setLngLat([V.lon[0], V.lat[0]]);
+  playing = false; clipFim = null; $('play').textContent = '▶ Tocar a viagem';
+  desenhar(true);
+  const primeira = fila.findIndex(a => !a.resp); if (fila.length) abrir(primeira >= 0 ? primeira : 0);
+}
+
+// ---------- início ----------
+opcoesViagem(); escolher(0);
+montarMapa().catch(() => { $('map').innerHTML = '<p class="err">Não consegui carregar o mapa.</p>'; });
+fetch(API + '/ocorrencias').then(r => r.ok ? r.json() : {ocorrencias: []}).then(j => { vivas = j.ocorrencias || []; }).catch(() => {});
+requestAnimationFrame(loop);
 })();
 </script>
 </body>
