@@ -17,11 +17,12 @@ reparo durou**, reabrindo o chamado com evidência quando não durou.
 
 | Critério | Evidência no repositório |
 |---|---|
-| **Impacto real** | Usuário: despachador das 23 Gerências de Conservação. Meta oficial de 90% de buracos no prazo, realizado 86,1%; 147 mil chamados/ano; 82,9% dos servidores aptos a se aposentar (seção Problema; fonte em `Olho na Pista/Pesquisa/Seconserva - Relatório de Gestão 2024.md`). Prioridade pelas **viagens de ônibus por dia útil no trecho** (GTFS real da SMTR) |
+| **Impacto real** | Usuário: despachador das 23 Gerências de Conservação. Meta oficial de 90% de buracos no prazo, realizado 86,1%; 147 mil chamados/ano; 82,9% dos servidores aptos a se aposentar (seção Problema; fonte em `Olho na Pista/Pesquisa/Seconserva - Relatório de Gestão 2024.md`). Prioridade pelas **viagens de ônibus por dia útil no trecho** (GTFS real da SMTR). **Demanda já declarada pela Prefeitura:** o edital IplanRio 03/2025 pede detecção de buracos por câmera em veículos, com backoffice de validação manual; o contrato do Sistema RIO exige câmera frontal nos ônibus novos com imagens entregues por API em formato para visão computacional (`Olho na Pista/Pesquisa/Contexto do Rio.md`, `Olho na Pista/Dados/Câmeras e sensores dos ônibus.md`) |
 | **Fluxo agêntico** | `backend/app/pos_dado/agente.py`: laço de ferramentas do LLM (`buscar_evidencia`, `chamados_proximos`, `verificar_jurisdicao`, `impacto_onibus`) que termina em `decidir`; travas no código (`aplicar_travas`); fila do operador; verificação do reparo pelos ônibus (`servico.py`). **Saída real em produção:** `docs/evidencias/decisoes-agente-producao.json` (10 decisões do `gpt-5.5`, com ferramentas e motivo) |
 | **Produto** | Central do operador (`/operador`): fila com Confirmar/Descartar, chamados com linha do tempo, baixa da equipe, painel com % no prazo × meta. Passo a passo em "Teste do jurado" |
 | **Engenharia** | 114 testes sem rede e sem chave (`cd backend && uv run pytest -q`), incluindo o ciclo completo e o laço do LLM roteirizado; Postgres + PostGIS testado de verdade; fallback sem chave; ponto único de LLM (`app/llm.py`); contrato entre as frentes (`Olho na Pista/Arquitetura/Tabela ocorrencias (contrato pré → pós).md`) |
-| **Honestidade** | Ônibus, câmera, acelerômetro e 1746 são SIMULADOS, com selo na tela e `simulado = true` em toda linha. Reais: trajeto e viagens/dia (GTFS SMTR), ruas oficiais, o LLM decidindo, o banco |
+| **Ideia** | Usar a frota que **já roda** como sensor (custo marginal quase zero) e priorizar a malha que o transporte público usa. O diferencial não é o sensor (acelerômetro que detecta buraco já existe), é o **ciclo fechado**: detecção → chamado → prazo → **os próximos ônibus conferem se o reparo durou** → fecha ou reabre com evidência. O edital 03/2025 da Prefeitura detecta, mas não verifica o reparo nem prioriza por impacto no ônibus (`Olho na Pista/02 - Visão do produto.md`) |
+| **Apresentação (honestidade)** | Ônibus, câmera, acelerômetro e 1746 são SIMULADOS, com selo na tela e `simulado = true` em toda linha. Reais: trajeto e viagens/dia (GTFS SMTR), ruas oficiais, o LLM decidindo, o banco. Pitch e roteiro: `docs/pitch.md`, `docs/roteiro-demo.md` |
 
 
 ## Problema
@@ -138,15 +139,21 @@ acelerômetro e chamados do 1746 são **SIMULADOS** (selo na tela).
    **Confira:** a faixa azul diz quantas decisões o agente tomou e quantos chamados abriu, e a **Fila do operador**
    mostra as ocorrências de evidência intermediária, com o motivo escrito pelo agente, as ferramentas que ele usou
    e as viagens de ônibus por dia no trecho (GTFS real).
+   → *Por que importa:* o buraco passa a existir para a Prefeitura sem ninguém ligar para o 1746, e a fila já vem
+   priorizada por quantas viagens de ônibus passam ali.
 3. Na fila, clique em **Confirmar e abrir chamado** em um item. **Confira:** o chamado aparece em "Chamados do
    1746" com protocolo `SIM-1746-…` e prazo.
+   → *Por que importa:* o agente não abre sozinho o que é duvidoso. Uma pessoa decide, e a decisão fica registrada.
 4. Em dois chamados de **buraco**, clique em **Equipe: reparo bem feito** num e **Equipe: reparo malfeito** no
    outro.
 5. Clique de novo em **▶ Rodar um dia de ônibus**. **Confira:** a faixa diz "1 fechados e 1 reabertos pelos
    ônibus". Abra a **Linha do tempo** do chamado reaberto: "Reaberto pelos ônibus: o sinal voltou depois do
    reparo".
+   → *Por que importa:* hoje ninguém confere de forma sistemática se o reparo durou, e o TCM cobra a qualidade do
+   asfalto. Aqui os próprios ônibus conferem e geram evidência para a fiscalização.
 6. Em **O que o agente decidiu**, cada decisão mostra quem decidiu (modelo ou operador), o motivo e as travas
    do código.
+   → *Por que importa:* toda decisão é auditável: ferramentas usadas, motivo e o que a regra do código mudou.
 
 Pela API (alternativa ao teste pela tela):
 
@@ -192,6 +199,7 @@ Deploy: o serviço usa `deploy/Dockerfile` (variável `RAILWAY_DOCKERFILE_PATH` 
 | `backend/scripts/` | `gtfs_impacto.py`: gera as viagens de ônibus por dia por trecho a partir do GTFS da SMTR |
 | `backend/data/` | Gabarito do mundo simulado, rota da linha 867, catálogo de subtipos, viagens/dia (GTFS) |
 | `V1_Site/site/` | Site do Vercel (mapa e chat) |
+| `V1_Site.zip`, `V2_Site.zip` | Pacotes do site gerados no dia, a cada versão publicada (o código legível é `V1_Site/`; o histórico está nos commits) |
 | `deploy/` | Dockerfile e configuração do Railway |
 | `docs/` | Contrato dos templates, roteiro da demo e pitch |
 | `Olho na Pista/` | Cofre do Obsidian: pesquisa, decisões, contratos entre as frentes e estado de cada parte |
