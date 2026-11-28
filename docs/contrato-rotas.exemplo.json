@@ -3,7 +3,11 @@
   "gerado_em": "2026-11-28T16:05:00",
   "decisor": "llm:gpt-5.5",
   "simulado": true,
-  "base": {"nome": "Terminal Campo Grande", "lat": -22.90155, "lon": -43.55537},
+  "base": {
+    "nome": "Terminal Campo Grande",
+    "lat": -22.90155,
+    "lon": -43.55537
+  },
   "resumo": "3 rotas, 6 paradas, 21,4 km; 1 chamado com prazo estourado",
   "rotas": [
     {
@@ -14,21 +18,61 @@
       "status": "proposta",
       "km": 7.9,
       "paradas": [
-        {"ordem": 1, "chamado_id": "CH-0007", "protocolo_1746": "SIM-1746-000007",
-         "servico": "Manutenção/Desobstrução de ramais de águas pluviais e ralos",
-         "logradouro": "Estrada do Monteiro", "bairro": "Campo Grande", "lat": -22.9068, "lon": -43.5712,
-         "prazo_em": "2026-11-27", "prazo_texto": "7 dias úteis", "prazo_estourado": true, "reaberto": false,
-         "viagens_dia": 1862,
-         "motivo": "Primeiro porque o prazo venceu em 27/11 e passam 1.862 viagens de ônibus por dia."},
-        {"ordem": 2, "chamado_id": "CH-0002", "protocolo_1746": "SIM-1746-000002",
-         "servico": "Reparo de buraco, deformação ou afundamento na pista",
-         "logradouro": "Avenida Maria Teresa", "bairro": "Campo Grande", "lat": -22.9031, "lon": -43.5651,
-         "prazo_em": "2026-12-07", "prazo_texto": "6 dias úteis", "prazo_estourado": false, "reaberto": true,
-         "viagens_dia": 1481,
-         "motivo": "Reaberto pelos ônibus depois de um reparo que não resolveu; fica no caminho de volta para a base."}
+        {
+          "ordem": 1,
+          "chamado_id": "CH-0007",
+          "protocolo_1746": "SIM-1746-000007",
+          "servico": "Manutenção/Desobstrução de ramais de águas pluviais e ralos",
+          "logradouro": "Estrada do Monteiro",
+          "bairro": "Campo Grande",
+          "lat": -22.9068,
+          "lon": -43.5712,
+          "prazo_em": "2026-11-27",
+          "prazo_texto": "7 dias úteis",
+          "prazo_estourado": true,
+          "reaberto": false,
+          "viagens_dia": 1862,
+          "motivo": "Primeiro porque o prazo venceu em 27/11 e passam 1.862 viagens de ônibus por dia."
+        },
+        {
+          "ordem": 2,
+          "chamado_id": "CH-0002",
+          "protocolo_1746": "SIM-1746-000002",
+          "servico": "Reparo de buraco, deformação ou afundamento na pista",
+          "logradouro": "Avenida Maria Teresa",
+          "bairro": "Campo Grande",
+          "lat": -22.9031,
+          "lon": -43.5651,
+          "prazo_em": "2026-12-07",
+          "prazo_texto": "6 dias úteis",
+          "prazo_estourado": false,
+          "reaberto": true,
+          "viagens_dia": 1481,
+          "motivo": "Reaberto pelos ônibus depois de um reparo que não resolveu; fica no caminho de volta para a base."
+        }
       ],
       "travas": [],
-      "aprovada_por": null
+      "aprovada_por": null,
+      "minutos": 19,
+      "trajeto": [
+        [
+          -43.55537,
+          -22.90155
+        ],
+        [
+          -43.5712,
+          -22.9068
+        ],
+        [
+          -43.5651,
+          -22.9031
+        ],
+        [
+          -43.55537,
+          -22.90155
+        ]
+      ],
+      "trajeto_fonte": "ruas (OSRM sobre OpenStreetMap, respeita a mão das vias)"
     },
     {
       "orgao": "COMLURB",
@@ -38,21 +82,63 @@
       "status": "proposta",
       "km": 9.8,
       "paradas": [
-        {"ordem": 1, "chamado_id": "CH-0005", "protocolo_1746": "SIM-1746-000005",
-         "servico": "Remoção de resíduos em vias públicas",
-         "logradouro": "Rua Candido Magalhães", "bairro": "Campo Grande", "lat": -22.9056, "lon": -43.5641,
-         "prazo_em": "2026-11-29", "prazo_texto": "24 horas", "prazo_estourado": false, "reaberto": false,
-         "viagens_dia": 800,
-         "motivo": "Prazo de 24 horas vence amanhã; passam 800 viagens de ônibus por dia."},
-        {"ordem": 2, "chamado_id": "CH-0006", "protocolo_1746": "SIM-1746-000006",
-         "servico": "Remoção de animais mortos em via pública",
-         "logradouro": "Estrada do Mendanha", "bairro": "Campo Grande", "lat": -22.8981, "lon": -43.5522,
-         "prazo_em": "2026-11-29", "prazo_texto": "24 horas", "prazo_estourado": false, "reaberto": false,
-         "viagens_dia": 311,
-         "motivo": "Mesmo prazo, menos ônibus: 311 viagens por dia."}
+        {
+          "ordem": 1,
+          "chamado_id": "CH-0005",
+          "protocolo_1746": "SIM-1746-000005",
+          "servico": "Remoção de resíduos em vias públicas",
+          "logradouro": "Rua Candido Magalhães",
+          "bairro": "Campo Grande",
+          "lat": -22.9056,
+          "lon": -43.5641,
+          "prazo_em": "2026-11-29",
+          "prazo_texto": "24 horas",
+          "prazo_estourado": false,
+          "reaberto": false,
+          "viagens_dia": 800,
+          "motivo": "Prazo de 24 horas vence amanhã; passam 800 viagens de ônibus por dia."
+        },
+        {
+          "ordem": 2,
+          "chamado_id": "CH-0006",
+          "protocolo_1746": "SIM-1746-000006",
+          "servico": "Remoção de animais mortos em via pública",
+          "logradouro": "Estrada do Mendanha",
+          "bairro": "Campo Grande",
+          "lat": -22.8981,
+          "lon": -43.5522,
+          "prazo_em": "2026-11-29",
+          "prazo_texto": "24 horas",
+          "prazo_estourado": false,
+          "reaberto": false,
+          "viagens_dia": 311,
+          "motivo": "Mesmo prazo, menos ônibus: 311 viagens por dia."
+        }
       ],
-      "travas": ["o agente pôs a CH-0006 antes da CH-0005; o código reordenou pelo prazo e viagens/dia empatados"],
-      "aprovada_por": null
+      "travas": [
+        "o agente pôs a CH-0006 antes da CH-0005; o código reordenou pelo prazo e viagens/dia empatados"
+      ],
+      "aprovada_por": null,
+      "minutos": 24,
+      "trajeto": [
+        [
+          -43.55537,
+          -22.90155
+        ],
+        [
+          -43.5641,
+          -22.9056
+        ],
+        [
+          -43.5522,
+          -22.8981
+        ],
+        [
+          -43.55537,
+          -22.90155
+        ]
+      ],
+      "trajeto_fonte": "ruas (OSRM sobre OpenStreetMap, respeita a mão das vias)"
     },
     {
       "orgao": "CET-RIO",
@@ -62,21 +148,55 @@
       "status": "aprovada",
       "km": 3.7,
       "paradas": [
-        {"ordem": 1, "chamado_id": "CH-0003", "protocolo_1746": "SIM-1746-000003",
-         "servico": "Reparo de sinal de trânsito apagado",
-         "logradouro": "Rua Doutor Raul Boaventura", "bairro": "Campo Grande", "lat": -22.9012, "lon": -43.5590,
-         "prazo_em": "2026-11-29", "prazo_texto": "24 horas", "prazo_estourado": false, "reaberto": false,
-         "viagens_dia": 740,
-         "motivo": "Semáforo apagado: prazo de 24 horas e risco de acidente; passam 740 viagens por dia."}
+        {
+          "ordem": 1,
+          "chamado_id": "CH-0003",
+          "protocolo_1746": "SIM-1746-000003",
+          "servico": "Reparo de sinal de trânsito apagado",
+          "logradouro": "Rua Doutor Raul Boaventura",
+          "bairro": "Campo Grande",
+          "lat": -22.9012,
+          "lon": -43.559,
+          "prazo_em": "2026-11-29",
+          "prazo_texto": "24 horas",
+          "prazo_estourado": false,
+          "reaberto": false,
+          "viagens_dia": 740,
+          "motivo": "Semáforo apagado: prazo de 24 horas e risco de acidente; passam 740 viagens por dia."
+        }
       ],
       "travas": [],
-      "aprovada_por": "gestor"
+      "aprovada_por": "gestor",
+      "minutos": 9,
+      "trajeto": [
+        [
+          -43.55537,
+          -22.90155
+        ],
+        [
+          -43.559,
+          -22.9012
+        ],
+        [
+          -43.55537,
+          -22.90155
+        ]
+      ],
+      "trajeto_fonte": "ruas (OSRM sobre OpenStreetMap, respeita a mão das vias)"
     }
   ],
   "adiadas": [
-    {"chamado_id": "CH-0004", "orgao": "SECONSERVA", "motivo": "passou do limite de paradas; prazo ainda dentro (01/12)"}
+    {
+      "chamado_id": "CH-0004",
+      "orgao": "SECONSERVA",
+      "motivo": "passou do limite de paradas; prazo ainda dentro (01/12)"
+    }
   ],
   "fora_da_prefeitura": [
-    {"chamado_id": "CH-0011", "responsavel": "COR", "motivo": "árvore caída: o COR mobiliza a equipe (sem prazo fixo)"}
+    {
+      "chamado_id": "CH-0011",
+      "responsavel": "COR",
+      "motivo": "árvore caída: o COR mobiliza a equipe (sem prazo fixo)"
+    }
   ]
 }

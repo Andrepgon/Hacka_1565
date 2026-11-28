@@ -24,6 +24,7 @@ from app.pos_dado.models import Chamado
 from app.pos_dado.store import MemoryPosDadoStore
 from app.pre_dado.db.store import PreDadoStore
 from app.pre_dado.geo import haversine_m
+from app.rotas.trajeto import completar as completar_trajetos
 from app.protocolos import Protocolo, ProtocoloDesconhecido, carregar, via_especial
 from app.protocolos import protocolo as protocolo_oficial
 
@@ -388,6 +389,7 @@ async def propor(pre: PreDadoStore, pos: MemoryPosDadoStore, estado: EstadoRotas
     plano = {"dia": hoje.isoformat(), "gerado_em": "", "decisor": "", "simulado": True, "base": dict(BASE),
              "resumo": "", "rotas": [montar_rota(o, r[0], r[1]) for o, r in zip(orgaos, resultados)],
              "adiadas": adiadas, "fora_da_prefeitura": fora}
+    await completar_trajetos(plano["rotas"], BASE)
     return _fechar(plano, estado)
 
 
@@ -407,6 +409,7 @@ async def refazer(estado: EstadoRotas, rota: dict, motivo: str, usar_llm: bool) 
     paradas, travas, decisor = await ordenar_equipe(rota["orgao"], [dict(p) for p in rota["paradas"]], usar_llm,
                                                     pedido=motivo)
     nova = montar_rota(rota["orgao"], paradas, travas, status="refeita")
+    await completar_trajetos([nova], BASE)
     estado.plano["rotas"] = [nova if r is rota else r for r in estado.plano["rotas"]]
     estado.decisores[rota["orgao"]] = decisor
     return _fechar(estado.plano, estado)

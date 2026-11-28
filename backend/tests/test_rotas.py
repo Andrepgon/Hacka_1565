@@ -182,3 +182,26 @@ def test_regra_ordena_por_prazo_antes_da_distancia():
 async def test_config_publica_entrega_a_chave_do_mapa(make_client):
     client, _ = make_client(maptiler_api_key="mt-publica")
     assert (await client.get("/api/config")).json() == {"maptiler_api_key": "mt-publica"}
+
+
+async def test_trajeto_sem_roteador_avisa_linha_reta():
+    from app.rotas.trajeto import FONTE_RETA, trajeto
+
+    r = await trajeto([(-22.90155, -43.55537), (-22.905, -43.56), (-22.90155, -43.55537)])  # offline in tests
+    assert r["trajeto_fonte"] == FONTE_RETA and r["km"] > 0 and len(r["trajeto"]) == 3
+
+
+async def test_trajeto_usa_a_geometria_do_roteador():
+    import httpx
+
+    from app.rotas.trajeto import FONTE_RUAS, trajeto
+
+    def responde(req):
+        assert "/route/v1/driving/" in str(req.url)
+        return httpx.Response(200, json={"code": "Ok", "routes": [{"distance": 5230.0, "duration": 900.0,
+                              "geometry": {"coordinates": [[-43.55, -22.90], [-43.56, -22.91], [-43.55, -22.90]]}}]})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(responde)) as http:
+        r = await trajeto([(-22.90, -43.55), (-22.911, -43.561), (-22.90, -43.55)], http=http)
+    assert r == {"km": 5.2, "minutos": 15, "trajeto": [[-43.55, -22.90], [-43.56, -22.91], [-43.55, -22.90]],
+                 "trajeto_fonte": FONTE_RUAS}

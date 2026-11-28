@@ -48,6 +48,9 @@ primeiro. Exemplo completo e válido em `docs/contrato-rotas.exemplo.json` (a p�
         }
       ],
       "travas": ["..."],                           // o que o código corrigiu na proposta do agente
+      "minutos": 18,                               // tempo de deslocamento pelo roteador (null em linha reta)
+      "trajeto": [[-43.555, -22.901], ...],        // [lon, lat] base → paradas → base, PELAS RUAS
+      "trajeto_fonte": "ruas (OSRM sobre OpenStreetMap, respeita a mão das vias)" | "linha reta (roteador indisponível agora)",
       "aprovada_por": null
     }
   ],
@@ -60,5 +63,6 @@ primeiro. Exemplo completo e válido em `docs/contrato-rotas.exemplo.json` (a p�
 - Cada chamado vai para a equipe do **órgão do protocolo** (`app.protocolos.protocolo(subtipo)`); o LLM não muda órgão.
 - Prazo estourado e reabertos vêm antes dos outros na mesma rota.
 - No máximo `max_paradas_por_equipe` por equipe por dia; o resto vai para `adiadas`, com motivo.
-- Distância: linha reta × 1,3 a partir da base e entre paradas (sem serviço externo de rotas).
+- Trajeto e km: roteador OSRM (ruas do OpenStreetMap, perfil carro: respeita mão única e conversões proibidas),
+  base → paradas na ordem → base. Sem roteador: linha reta × 1,3, e `trajeto_fonte` diz isso (a página avisa).
 - Tudo é SIMULADO (equipes, base, chamados).
