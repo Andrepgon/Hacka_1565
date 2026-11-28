@@ -216,3 +216,22 @@ async def test_raiz_leva_para_o_operador(make_client):
     client, _ = make_client()
     r = await client.get("/", follow_redirects=False)
     assert r.status_code == 307 and r.headers["location"] == "/operador"
+
+
+# ---------- connection test used by the Chamados page ----------
+
+
+async def test_teste_llm_sem_chave_explica_e_nao_chama_o_modelo(make_client):
+    client, script = make_client()  # llm_fake=True, no key
+    r = (await client.post("/api/pos-dado/teste-llm", json={"mensagem": "oi"})).json()
+    assert r["ok"] is False and r["llm_ativo"] is False and "regras fixas" in r["erro"]
+    assert script.calls == []
+
+
+async def test_teste_llm_com_chave_responde_e_nao_vaza_a_chave(make_client):
+    client, script = make_client(llm_fake=False, openai_api_key="sk-teste-123")
+    script.push("answer", "Conexão ok, agente de julgamento no ar.")
+    r = (await client.post("/api/pos-dado/teste-llm", json={"mensagem": "você está aí?"})).json()
+    assert r["ok"] is True and r["llm_ativo"] is True and "Conexão ok" in r["resposta"]
+    assert "sk-teste-123" not in str(r)
+    assert (await client.post("/api/pos-dado/teste-llm", json={"mensagem": "de novo"})).status_code == 429  # 2 s limit

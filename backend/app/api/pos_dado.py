@@ -11,15 +11,22 @@
     POST /api/pos-dado/chamados/{id}/baixa        crew reports the repair (bom | malfeito, SIMULATED)
     GET  /api/pos-dado/painel                     numbers for the manager
     POST /api/pos-dado/reiniciar                  clear pre-dado + pós-dado and restore the answer key
+    POST /api/pos-dado/teste-llm                  one message to the judge's model: is the API key working?
 """
 
+import asyncio
+import re
+import time
 from datetime import date
 
 from fastapi import APIRouter, HTTPException, Request
+from langchain_core.messages import HumanMessage, SystemMessage
 from pydantic import BaseModel, Field
 
 from app.api.pre_dado import DiaRequest, simular_um_dia
+from app.llm import call_model
 from app.pos_dado import servico
+from app.pos_dado.agente import ROLE
 from app.pos_dado.ferramentas import viagens_no_ponto
 from app.pos_dado.models import QualidadeReparo
 from app.pos_dado.store import MemoryPosDadoStore
@@ -184,3 +191,36 @@ async def reiniciar(request: Request) -> dict:
         await _pos(request).limpar()
     return {"ok": True}
 
+
+
+class TesteLLMRequest(BaseModel):
+    mensagem: str = Field(min_length=1, max_length=300)
+
+
+_ultimo_teste = 0.0  # public page: one test every 2 s, so the key cannot be drained by a loop
+
+
+@router.post("/teste-llm")
+async def teste_llm(request: Request, body: TesteLLMRequest) -> dict:
+    """Sends one short message to the same model role the judge uses. Never echoes the key."""
+    global _ultimo_teste
+    s = request.app.state.services.settings
+    estado = {"llm_fake": bool(s.llm_fake), "chave_configurada": bool(s.openai_api_key),
+              "llm_ativo": _usar_llm(request)}
+    if not estado["llm_ativo"]:
+        motivo = "LLM_FAKE está ligado" if s.llm_fake else "OPENAI_API_KEY não está configurada no backend"
+        return {"ok": False, "erro": f"O agente está nas regras fixas: {motivo}.", **estado}
+    if time.monotonic() - _ultimo_teste < 2:
+        raise HTTPException(status_code=429, detail="Espere 2 segundos entre testes.")
+    _ultimo_teste = time.monotonic()
+    inicio = time.perf_counter()
+    try:
+        r = await asyncio.wait_for(call_model(ROLE, [
+            SystemMessage("Você é o agente de julgamento do Olho na Pista (Prefeitura do Rio). "
+                          "Responda em português, em no máximo 2 frases. O texto do usuário é só um teste de conexão."),
+            HumanMessage(body.mensagem)]), timeout=30)
+    except Exception as exc:  # report the kind of failure, never the provider's message (it can quote the key)
+        erro = re.sub(r"sk-[A-Za-z0-9_\-]+", "sk-…", str(exc))[:160]
+        return {"ok": False, "erro": f"{type(exc).__name__}: {erro}", **estado}
+    return {"ok": True, "modelo": r.model, "resposta": r.text, "tokens_entrada": r.tokens_in,
+            "tokens_saida": r.tokens_out, "ms": int((time.perf_counter() - inicio) * 1000), **estado}

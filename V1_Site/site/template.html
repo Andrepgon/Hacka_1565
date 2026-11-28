@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Olho na Pista · Painel de ocorrências (protótipo)</title>
 <meta name="theme-color" content="#f4f6f8">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,/*LOGO*/">
+<link rel="icon" type="image/png" href="logo.png">
 <style>/*LEAFLET_CSS*/</style>
 <style>/*MAPLIBRE_CSS*/</style>
 <style>
@@ -383,7 +383,7 @@ main{position:relative;overflow:hidden}
 <!-- LOGIN -->
 <section id="login" class="hide">
   <form class="lcard" id="lform" novalidate>
-    <img src="data:image/svg+xml;base64,/*LOGO*/" alt="Olho na Pista">
+    <img src="logo.png" alt="Olho na Pista">
     <h1>Olho na Pista</h1>
     <div class="sub">Acesso para servidores da Prefeitura do Rio</div>
     <label for="u">Matrícula ou usuário</label>
@@ -401,29 +401,24 @@ main{position:relative;overflow:hidden}
 <!-- APP -->
 <div id="app">
   <nav id="nav">
-    <div class="marca"><img src="data:image/svg+xml;base64,/*LOGO*/" alt="Olho na Pista"><div class="tx"><b>Olho na Pista</b><small>Prefeitura do Rio</small></div>
+    <div class="marca"><img src="logo.png" alt="Olho na Pista"><div class="tx"><b>Olho na Pista</b><small>Prefeitura do Rio</small></div>
       <button id="btnNav" title="Recolher barra lateral" aria-label="Recolher barra lateral"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></button></div>
     <span class="ind sem" id="ind" aria-hidden="true"></span>
     <button id="navAbrir" title="Expandir barra lateral" aria-label="Expandir barra lateral"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>
-    <button class="tab on" data-v="chat" data-tip="Agente de IA" aria-label="Agente de IA" aria-current="page" onclick="ir('chat')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span class="lbl">Agente de IA</span></button>
-    <button class="tab" data-v="mapa" data-tip="Mapa" aria-label="Mapa" onclick="ir('mapa')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3 3 6v15l6-3 6 3 6-3V3l-6 3-6-3z"/><path d="M9 3v15M15 6v15"/></svg><span class="lbl">Mapa</span></button>
+    <button class="tab on" data-v="mapa" data-tip="Mapa" aria-label="Mapa" aria-current="page" onclick="ir('mapa')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3 3 6v15l6-3 6 3 6-3V3l-6 3-6-3z"/><path d="M9 3v15M15 6v15"/></svg><span class="lbl">Mapa</span></button>
     <button class="tab" data-v="dado" data-tip="Como nasce o dado" aria-label="Como nasce o dado" onclick="ir('dado')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l3-8 5 16 3-8h5"/></svg><span class="lbl">Como nasce o dado</span></button>
     <button class="tab" data-v="chamados" data-tip="Chamados" aria-label="Chamados" onclick="ir('chamados')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg><span class="lbl">Chamados</span></button>
-    <div class="navhist" id="navHist">
-      <h3>Conversas</h3>
-      <div class="lista" id="listaConv"></div>
-    </div>
     <div class="sp"></div>
   </nav>
   <main>
     <!-- CHAT -->
-    <section class="view vazio" id="chat">
+    <section class="view vazio hide" id="chat" hidden>
       <button id="btnNovaTopo" title="Nova conversa"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Nova conversa</button>
       <div class="msgs" id="msgs" role="log" aria-live="polite" aria-label="Conversa"></div>
       <div class="conversa" id="conversa" role="status"><i></i><span id="convTxt">Ouvindo…</span><button id="convSair">Encerrar</button></div>
       <div class="centro">
         <div class="hello" id="hello">
-          <img src="data:image/svg+xml;base64,/*LOGO*/" alt="">
+          <img src="logo.png" alt="">
           <h2>Pergunte sobre as ocorrências da cidade</h2>
           <p>Por bairro, tipo de problema ou órgão responsável. Os números vêm do que a frota de ônibus detectou.</p>
         </div>
@@ -448,7 +443,7 @@ main{position:relative;overflow:hidden}
 
     <!-- MAPA / GRÁFICOS -->
     <section class="view hide" id="chamados"><iframe id="chamadosFrame" title="Chamados" data-src="chamados/index.html" style="width:100%;height:100%;border:0;display:block"></iframe></section>
-    <section class="view hide" id="mapa">
+    <section class="view" id="mapa">
       <div id="map"></div>
       <div class="veu" id="veu"></div>
       <div id="charts" class="hide">
@@ -560,7 +555,7 @@ function abrir(u,animar){const L=$('login'),A=$('app');A.classList.remove('hide'
   if(animar&&!REDUZ){A.classList.add('chega');if(!L.classList.contains('hide')){L.classList.add('sai');setTimeout(()=>{L.classList.add('hide');L.classList.remove('sai')},320)}setTimeout(()=>A.classList.remove('chega'),1000)}
   else L.classList.add('hide');}
 function sair(){try{sessionStorage.removeItem('usuario')}catch(_){}location.reload()}
-abrir('Servidor',true); /* sem tela de login: entra direto */
+abrir('Servidor',true);setTimeout(()=>trocar('mapa'),0); /* sem tela de login: entra direto */
 let mapaPronto=false;
 /* troca de aba sem tela de carregamento: o indicador desliza e a vista entra com fade curto */
 function ir(v,depois){if(document.querySelector('nav .tab.on')?.dataset.v===v){depois&&depois();return}trocar(v);depois&&depois()}
@@ -693,8 +688,7 @@ function fichaPonto(p){const S=D.SUB[p[2]],st=D.ST[p[3]],fo=D.FO[p[4]],sc=p[5]/1
     '<div class="met"><p>Confiança <b>'+sc.toFixed(2).replace('.',',')+'</b></p>'+barra(sc*100,corSc)+'<p style="margin-top:5px;color:var(--mut)">'+decisao+'</p></div>'+
     '<div class="met"><p>Passagens com sinal <b>'+p[10]+' de '+p[9]+'</b></p>'+barra(100*p[10]/p[9])+'</div>'+
     '<p class="motivo">Detectado por '+fonteTxt+' em '+p[10]+' das '+p[9]+' passagens de ônibus por este ponto.</p>'+
-    '<dl class="dl"><dt>Órgão</dt><dd>'+S[2]+'</dd><dt>Bairro</dt><dd>'+D.B[p[6]][0]+' (AP'+D.B[p[6]][1]+')</dd><dt>Visto desde</dt><dd>'+mesTxt(D.M[p[7]])+'</dd><dt>Precisão</dt><dd>± '+p[8]+' m</dd></dl>'+
-    '<button class="acao" onclick="perguntarSobre('+p[6]+')">Perguntar ao agente sobre o bairro</button>')}
+    '<dl class="dl"><dt>Órgão</dt><dd>'+S[2]+'</dd><dt>Bairro</dt><dd>'+D.B[p[6]][0]+' (AP'+D.B[p[6]][1]+')</dd><dt>Visto desde</dt><dd>'+mesTxt(D.M[p[7]])+'</dd><dt>Precisão</dt><dd>± '+p[8]+' m</dd></dl>')}
 function fichaBairro(i){const B=D.B[i],r=atual.filter(p=>p[6]===i),at=r.filter(p=>D.ST[p[3]]!=='sumiu').length;
   const top=(fn,n)=>{const m=new Map();r.forEach(p=>{const k=fn(p);m.set(k,(m.get(k)||0)+1)});return [...m].sort((a,b)=>b[1]-a[1]).slice(0,n)};
   const tt=top(p=>D.SUB[p[2]][0],5),mx=tt[0]?tt[0][1]:1;
@@ -848,7 +842,7 @@ let fotos=[];
 let HIST=[],CV=null;
 try{HIST=JSON.parse(localStorage.getItem('onp_conversas')||'[]')}catch(_){HIST=[]}
 const salvar=()=>{try{localStorage.setItem('onp_conversas',JSON.stringify(HIST.slice(0,40)))}catch(_){}};
-function listarConv(){const L=$('listaConv');
+function listarConv(){const L=$('listaConv');if(!L)return;
   if(!HIST.length){L.innerHTML='<div class="vazio2">Suas conversas aparecem aqui.</div>';return}
   L.innerHTML=HIST.map(c=>{const on=CV&&CV.id===c.id;return '<div class="row"><button class="item'+(on?' on':'')+'"'+(on?' aria-current="true"':'')+' data-id="'+c.id+'"><span>'+esc(c.titulo)+'</span></button>'+
     '<button class="del" title="Apagar conversa" aria-label="Apagar conversa: '+esc(c.titulo)+'" data-del="'+c.id+'">'+ICON_X+'</button></div>'}).join('');
