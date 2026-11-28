@@ -1,0 +1,23 @@
+# Patterns are relative to the build context: the folder that has backend/ and front/
+# (the product root; templates/ when you build inside the knowledge base).
+# The **/ patterns match at any depth, so the same list works in both places.
+# Docker reads deploy/Dockerfile.dockerignore automatically (same content);
+# this copy is for builders that only read <context>/.dockerignore: copy it there.
+**/.env
+**/.env.*
+!**/.env.example
+**/node_modules
+**/dist
+**/.venv
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+**/.vite
+**/coverage
+**/*.sqlite
+**/*.sqlite3
+**/.DS_Store
+**/.git
+canais

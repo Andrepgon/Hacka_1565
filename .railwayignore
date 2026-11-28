@@ -1,0 +1,9 @@
+# not needed to build the app image
+Olho na Pista/
+dados_SINTETICOS/
+mapa/
+apresentacao/
+.obsidian/
+Sem título/
+*.md
+!backend/**/*.md
