@@ -18,6 +18,7 @@ Voltar para [[00 - Nascimento do dado]].
 | Q5 | Na vida real: vídeo do ônibus vai para a garagem no fim do dia e é lido por API (lote) |
 | Q6 | Demo com **replay de viagem** simulado |
 | Q7 | Agente com ferramentas e decisões explicadas |
+| Repositório | O código fica **no mesmo repositório** (Hacka_1565), ao lado do cofre, criado a partir dos templates da base ([[Fluxo de trabalho com worktrees]]) |
 
 ## Em aberto (rodada 2) — com a recomendação
 
