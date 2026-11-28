@@ -59,7 +59,7 @@ original é privado: só abre para o resto do time se quem criou compartilhar pe
 | Tela | HTML no repositório | Canvas original |
 |---|---|---|
 | Na rua (estado principal, descarte de um sinal, placar do fim do dia) | `design/claude-design/na-rua.html` | https://claude.ai/artifact/FBXb9YkqeFfPohwkGgv7FG |
-| Hoje, Chamados e Rotas | em produção; entra aqui quando ficar pronto | — |
+| Hoje, Chamados e Rotas (uma prancha por tela) | `design/claude-design/gestao.html` | https://claude.ai/artifact/Wwj7R5n3F4wXcLWhAxAPsT |
 | Mapa do que existe hoje (fluxo, agentes, telas, duplicações) | — | https://claude.ai/artifact/F3hEAWgazBWHebPySgM9pe |
 
 ## Recomendações ainda não confirmadas pelo time

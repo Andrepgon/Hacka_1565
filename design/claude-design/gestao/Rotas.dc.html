@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Olho na Pista · Rotas</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+a{color:#004a80}a:hover{color:#003a66}
+</style>
+</helmet>
+<div style="width:100%; min-height:1700px; display:flex; flex-wrap:wrap; background:#f4f6f8; color:#1b2430; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI Variable Text','Segoe UI',system-ui,Roboto,sans-serif; font-size:14px; line-height:1.47">
+
+<nav aria-label="Telas" style="flex:0 0 232px; background:#ffffff; border-right:1px solid #e3e8ee; padding:18px 14px; display:flex; flex-direction:column; gap:4px">
+  <div style="display:flex; align-items:center; gap:11px; padding:2px 6px 16px">
+    <img src="/_blob/de86281e5e594930ef55ed2927cebb95" alt="" style="width:40px; height:40px; border-radius:11px; border:1px solid #e3e8ee">
+    <div style="display:flex; flex-direction:column; line-height:1.2"><b style="font-size:15.5px; letter-spacing:-.01em">Olho na Pista</b><span style="font-size:12px; color:#5c6b7a">Prefeitura do Rio</span></div>
+  </div>
+  <a href="Main.dc.html" style="height:46px; border-radius:13px; color:#5c6b7a; display:flex; align-items:center; gap:14px; padding:0 12px; font-size:14.5px; font-weight:600; text-decoration:none"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg><span style="flex-grow:1">Hoje</span></a>
+  <a href="#" style="height:46px; border-radius:13px; color:#5c6b7a; display:flex; align-items:center; gap:14px; padding:0 12px; font-size:14.5px; font-weight:600; text-decoration:none"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="14" rx="2.5"></rect><path d="M5 11h14M8 17v3M16 17v3"></path></svg><span style="flex-grow:1">Na rua</span></a>
+  <a href="Chamados.dc.html" style="height:46px; border-radius:13px; color:#5c6b7a; display:flex; align-items:center; gap:14px; padding:0 12px; font-size:14.5px; font-weight:600; text-decoration:none"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg><span style="flex-grow:1">Chamados</span><span style="min-width:24px; height:22px; padding:0 7px; border-radius:11px; background:#fff4d6; color:#4a3600; font-size:12px; font-weight:700; display:inline-flex; align-items:center; justify-content:center">3</span></a>
+  <a href="Rotas.dc.html" aria-current="page" style="height:46px; border-radius:13px; background:#004a80; color:#ffffff; box-shadow:0 4px 12px rgba(0,74,128,.26); display:flex; align-items:center; gap:14px; padding:0 12px; font-size:14.5px; font-weight:600; text-decoration:none"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2.5"></circle><circle cx="18" cy="5" r="2.5"></circle><path d="M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"></path></svg><span style="flex-grow:1">Rotas</span><span style="min-width:24px; height:22px; padding:0 7px; border-radius:11px; background:#fff4d6; color:#4a3600; font-size:12px; font-weight:700; display:inline-flex; align-items:center; justify-content:center">3</span></a>
+  <div style="margin-top:auto; padding:12px; border-radius:12px; background:#f4f6f8; font-size:12px; line-height:1.45; color:#5c6b7a"><b style="color:#1b2430">Linha 867</b><br>Barra de Guaratiba – Terminal Campo Grande. Trajeto real (GTFS da SMTR). Ônibus, câmeras e chamados são simulados.</div>
+</nav>
+
+<main style="flex:999 1 560px; min-width:0; padding:24px 28px 32px">
+
+  <header style="display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px 20px; margin-bottom:20px">
+    <div style="flex:1 1 320px; min-width:0">
+      <h1 style="margin:0; font-size:28px; line-height:1.15; font-weight:650; letter-spacing:-.02em">Rotas</h1>
+      <p style="margin:4px 0 0; font-size:15px; color:#5c6b7a">Quem vai onde nos próximos 5 dias?</p>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px">
+      <span style="display:inline-flex; align-items:center; height:32px; padding:0 12px; border-radius:8px; background:#ffffff; border:1px solid #e3e8ee; font-size:13px; color:#5c6b7a">Cenário:&nbsp;<b style="color:#1b2430">Madrugada de chuva forte</b>&nbsp;· Dia 3 · seg, 30/11</span>
+      <span style="display:inline-flex; align-items:center; gap:6px; height:32px; padding:0 12px; border-radius:8px; background:#fff4d6; border:1px solid #e9a820; color:#4a3600; font-size:12px; font-weight:700; letter-spacing:.08em"><svg aria-hidden="true" width="10" height="9" viewBox="0 0 10 9"><path d="M5 0l5 9H0z" fill="#c98500"></path></svg>SIMULADO</span>
+    </div>
+  </header>
+
+  <div style="display:flex; flex-wrap:wrap; gap:20px; align-items:flex-start">
+
+    <div style="flex:999 1 520px; min-width:0; display:flex; flex-direction:column; gap:16px">
+
+      <section aria-label="Replanejamento" style="background:#1b2430; color:#f4f6f8; border-radius:14px; padding:18px 20px; display:flex; flex-wrap:wrap; gap:14px 24px; align-items:center">
+        <div style="flex:1 1 420px; min-width:0">
+          <div style="font-size:11.5px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:#fab219">Replanejamento · depois da madrugada de chuva</div>
+          <h2 style="margin:4px 0 4px; font-size:20px; line-height:1.25; font-weight:650; letter-spacing:-.01em; color:#ffffff">A chuva derrubou árvores e alagou a pista. O agente refez as rotas.</h2>
+          <p style="margin:0 0 12px; font-size:13.5px; color:#c9d3dd">Entraram 5 chamados: 4 novos e 1 reaberto. A rota anterior era de sexta, 27/11.</p>
+          <div style="display:flex; flex-wrap:wrap; gap:6px">
+            <span style="font-size:12.5px; font-weight:600; padding:3px 10px; border-radius:99px; background:#2b3644; color:#ffffff">+4 paradas hoje</span>
+            <span style="font-size:12.5px; font-weight:600; padding:3px 10px; border-radius:99px; background:#2b3644; color:#ffffff">1 rota nova: Comlurb</span>
+            <span style="font-size:12.5px; font-weight:600; padding:3px 10px; border-radius:99px; background:#2b3644; color:#ffffff">2 paradas adiadas</span>
+            <span style="font-size:12.5px; font-weight:600; padding:3px 10px; border-radius:99px; background:#2b3644; color:#ffffff">prazo estourado em 1º lugar</span>
+          </div>
+        </div>
+        <label style="flex:0 1 220px; display:flex; align-items:center; gap:10px; min-height:44px; font-size:13.5px; color:#ffffff; cursor:pointer"><input type="checkbox" checked style="width:20px; height:20px; accent-color:#00a0dc; flex:none">Mostrar a rota anterior no mapa</label>
+      </section>
+
+      <div role="group" aria-label="Dias" style="display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:8px">
+        <button type="button" aria-pressed="true" style="text-align:left; min-height:92px; padding:10px 12px; border-radius:12px; border:2px solid #004a80; background:#ffffff; color:#1b2430; font:inherit; cursor:pointer; display:flex; flex-direction:column; gap:2px"><b style="font-size:14.5px">Seg, 30/11 <span style="font-weight:600; color:#004a80">· hoje</span></b><span style="font-size:12.5px; color:#5c6b7a">3 rotas · 6 paradas</span><span style="display:flex; gap:4px; margin-top:4px"><span style="width:18px; height:6px; border-radius:3px; background:#3987e5"></span><span style="width:18px; height:6px; border-radius:3px; background:#199e70"></span><span style="width:18px; height:6px; border-radius:3px; background:#d95926"></span></span><span style="margin-top:auto; font-size:11.5px; font-weight:700; color:#4a3600; background:#fff4d6; padding:1px 8px; border-radius:99px; align-self:flex-start">esperando aprovação</span></button>
+        <button type="button" aria-pressed="false" style="text-align:left; min-height:92px; padding:10px 12px; border-radius:12px; border:1px solid #d5dce4; background:#ffffff; color:#1b2430; font:inherit; cursor:pointer; display:flex; flex-direction:column; gap:2px"><b style="font-size:14.5px">Ter, 01/12</b><span style="font-size:12.5px; color:#5c6b7a">1 rota · 2 paradas</span><span style="display:flex; gap:4px; margin-top:4px"><span style="width:18px; height:6px; border-radius:3px; background:#3987e5"></span></span><span style="margin-top:auto; font-size:11.5px; color:#5c6b7a">rascunho do agente</span></button>
+        <button type="button" aria-pressed="false" style="text-align:left; min-height:92px; padding:10px 12px; border-radius:12px; border:1px solid #d5dce4; background:#ffffff; color:#1b2430; font:inherit; cursor:pointer; display:flex; flex-direction:column; gap:2px"><b style="font-size:14.5px">Qua, 02/12</b><span style="font-size:12.5px; color:#5c6b7a">1 rota · 1 parada</span><span style="display:flex; gap:4px; margin-top:4px"><span style="width:18px; height:6px; border-radius:3px; background:#d95926"></span></span><span style="margin-top:auto; font-size:11.5px; color:#5c6b7a">rascunho do agente</span></button>
+        <button type="button" aria-pressed="false" style="text-align:left; min-height:92px; padding:10px 12px; border-radius:12px; border:1px dashed #c3ccd6; background:#f9fafb; color:#1b2430; font:inherit; cursor:pointer; display:flex; flex-direction:column; gap:2px"><b style="font-size:14.5px">Qui, 03/12</b><span style="font-size:12.5px; color:#5c6b7a">sem paradas</span><span style="margin-top:auto; font-size:11.5px; color:#5c6b7a">livre para o que surgir</span></button>
+        <button type="button" aria-pressed="false" style="text-align:left; min-height:92px; padding:10px 12px; border-radius:12px; border:1px dashed #c3ccd6; background:#f9fafb; color:#1b2430; font:inherit; cursor:pointer; display:flex; flex-direction:column; gap:2px"><b style="font-size:14.5px">Sex, 04/12</b><span style="font-size:12.5px; color:#5c6b7a">sem paradas</span><span style="margin-top:auto; font-size:11.5px; color:#5c6b7a">livre para o que surgir</span></button>
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:16px; align-items:flex-start">
+
+        <div style="flex:0 1 330px; min-width:0; display:flex; flex-direction:column; gap:16px">
+
+          <section aria-label="Mapa das rotas" style="background:#ffffff; border:1px solid #e3e8ee; border-radius:14px; box-shadow:0 1px 2px rgba(16,40,70,.05); padding:16px">
+            <h2 style="margin:0; font-size:15px; font-weight:650">Rotas de seg, 30/11</h2>
+            <p style="margin:2px 0 10px; font-size:12.5px; color:#5c6b7a">Todas as equipes no mesmo mapa. A cor é o órgão.</p>
+            <svg role="img" aria-label="Mapa com três rotas saindo do Terminal Campo Grande: Rio-Águas em azul, Comlurb em verde e Seconserva em laranja, com duas paradas cada; a rota anterior aparece tracejada" viewBox="0 0 400 600" style="display:block; width:100%; height:auto; border-radius:10px; background:#141413">
+              <g stroke="#222220" stroke-width="5" fill="none" stroke-linecap="round">
+                <path d="M0 150L400 112M0 330L400 296M0 486L400 524M62 0L122 600M300 0L332 600M258 0L64 600"></path>
+              </g>
+              <polyline fill="none" stroke="#3a3a37" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="186,434 181,438 161,446 154,447 136,452 130,455 123,459 105,470 90,480 80,490 60,522 52,530 44,538"></polyline>
+              <polyline fill="none" stroke="#d95926" stroke-width="2.5" stroke-dasharray="5 6" stroke-linecap="round" stroke-linejoin="round" points="157,104 150,104 137,107 135,127 133,155 132,163 153,168 152,178 151,196 160,196 167,200 166,214 168,222 180,238 200,267 204,274 210,283 211,291 210,297"></polyline>
+              <g transform="translate(5 2)"><polyline fill="none" stroke="#199e70" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" points="339,65 353,62 356,70 326,82 323,74 317,68 310,70 285,75 278,81 267,83 255,83 234,86 226,88 209,103 201,110 198,144 197,160 196,169 177,168 175,158 174,146 173,137 170,124 168,114 169,105 160,104 150,104 137,107 135,127 133,155 132,163 153,168 152,178 151,196 160,196 167,200 166,214 168,222 180,238 200,267 204,274 210,283 211,291 210,303 208,313 207,336 208,348 209,359 211,370 213,381 214,391 213,402 210,410 198,421 188,432 186,434"></polyline></g>
+              <g transform="translate(-5 -2)"><polyline fill="none" stroke="#3987e5" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" points="339,65 353,62 356,70 326,82 323,74 317,68 310,70 285,75 278,81 267,83 255,83 234,86 226,88 209,103 201,110 198,144 197,160 196,169 177,168 175,158 174,146 173,137 170,124 168,114 169,105 160,104 150,104 137,107 135,127 133,155 132,163 153,168 152,178 151,196 160,196 167,200 166,214 168,222 180,238 200,267 204,274 210,283 211,291 210,303 208,313 207,336 208,348 209,359 210,367"></polyline></g>
+              <polyline fill="none" stroke="#d95926" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" points="339,65 353,62 356,70 326,82 323,74 317,68 310,70 285,75 278,81 267,83 255,83 234,86 226,88 209,103 201,110 198,144 197,160 196,169 177,168 175,158 174,146 173,137 170,124 168,114 169,105 160,104 157,104"></polyline>
+              <g font-family="system-ui,sans-serif" font-size="11.5" fill="#c3c2b7">
+                <rect x="332" y="58" width="14" height="14" rx="2" fill="#f0efec"></rect>
+                <text x="392" y="36" text-anchor="end">Base das equipes · Terminal Campo Grande</text>
+                <path d="M300 574h78" stroke="#c3c2b7" stroke-width="2"></path>
+                <text x="339" y="566" text-anchor="middle">500 m</text>
+                <text x="14" y="582" fill="#fab219" font-weight="700" font-size="11">SIMULADO · traçado real da 867</text>
+                <text x="228" y="301">CH-0003: quarta</text>
+                <text x="200" y="245">CH-0004: terça</text>
+              </g>
+              <g fill="#141413" stroke-width="2.5">
+                <circle cx="210" cy="297" r="9" stroke="#d95926" stroke-dasharray="3 3"></circle>
+                <circle cx="182" cy="241" r="9" stroke="#3987e5" stroke-dasharray="3 3"></circle>
+              </g>
+              <g fill="none" stroke="#f0efec" stroke-width="2">
+                <circle cx="203" cy="101" r="16"></circle><circle cx="191" cy="436" r="16"></circle><circle cx="177" cy="135" r="16"></circle><circle cx="269" cy="82" r="16"></circle>
+              </g>
+              <g stroke="#141413" stroke-width="2">
+                <circle cx="205" cy="365" r="12" fill="#3987e5"></circle>
+                <circle cx="203" cy="101" r="12" fill="#3987e5"></circle>
+                <circle cx="191" cy="436" r="12" fill="#199e70"></circle>
+                <circle cx="177" cy="135" r="12" fill="#199e70"></circle>
+                <circle cx="269" cy="82" r="12" fill="#d95926"></circle>
+                <circle cx="157" cy="104" r="12" fill="#d95926"></circle>
+              </g>
+              <g font-family="system-ui,sans-serif" font-size="12" font-weight="700" text-anchor="middle" fill="#0d0d0d">
+                <text x="205" y="369">1</text><text x="203" y="105">2</text><text x="191" y="440">1</text><text x="177" y="139">2</text><text x="269" y="86">1</text><text x="157" y="108">2</text>
+              </g>
+            </svg>
+            <ul style="list-style:none; margin:12px 0 0; padding:0; font-size:12.5px; color:#1b2430; display:flex; flex-direction:column; gap:4px">
+              <li style="display:flex; align-items:center; gap:8px"><span style="flex:none; width:20px; height:4px; border-radius:2px; background:#3987e5"></span>Equipe Rio-Águas · 8,8 km</li>
+              <li style="display:flex; align-items:center; gap:8px"><span style="flex:none; width:20px; height:4px; border-radius:2px; background:#199e70"></span>Equipe Comlurb · 9,8 km</li>
+              <li style="display:flex; align-items:center; gap:8px"><span style="flex:none; width:20px; height:4px; border-radius:2px; background:#d95926"></span>Equipe Seconserva · 4,6 km</li>
+              <li style="display:flex; align-items:center; gap:8px; color:#5c6b7a"><span style="flex:none; width:14px; height:14px; border-radius:50%; border:2px solid #1b2430"></span>Anel branco: parada nova nesta rota</li>
+              <li style="display:flex; align-items:center; gap:8px; color:#5c6b7a"><span style="flex:none; width:20px; height:0; border-top:2px dashed #5c6b7a"></span>Tracejado: rota anterior (sex, 27/11)</li>
+            </ul>
+          </section>
+
+          <section aria-label="O que mudou" style="background:#ffffff; border:1px solid #e3e8ee; border-radius:14px; box-shadow:0 1px 2px rgba(16,40,70,.05); padding:16px">
+            <h2 style="margin:0; font-size:15px; font-weight:650">O que mudou na rota de hoje</h2>
+            <p style="margin:2px 0 8px; font-size:12.5px; color:#5c6b7a">Em relação à rota anterior, de sex, 27/11.</p>
+            <ul style="list-style:none; margin:0; padding:0; font-size:13px">
+              <sc-for list="{{ mudancas }}" as="m" hint-placeholder-count="7">
+                <li style="display:flex; gap:10px; padding:8px 0; border-top:1px solid #edf0f4">
+                  <span style="flex:none; width:64px; height:22px; border-radius:6px; font-size:11.5px; font-weight:700; display:inline-flex; align-items:center; justify-content:center; background:{{ m.bg }}; color:{{ m.tx }}">{{ m.tag }}</span>
+                  <span style="min-width:0"><b>{{ m.oque }}</b><span style="display:block; font-size:12.5px; color:#5c6b7a">{{ m.detalhe }}</span></span>
+                </li>
+              </sc-for>
+            </ul>
+            <div style="margin-top:6px; padding:10px 12px; border-radius:10px; background:#f4f6f8; font-size:12.5px; display:grid; grid-template-columns:auto minmax(0,1fr); gap:2px 10px">
+              <span style="color:#5c6b7a">Antes</span><span>2 rotas · 4 paradas · 16,7 km</span>
+              <b>Agora</b><b>3 rotas · 6 paradas · 23,2 km</b>
+            </div>
+          </section>
+
+        </div>
+
+        <div style="flex:1 1 400px; min-width:0; display:flex; flex-direction:column; gap:12px">
+
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px">
+            <div style="flex:1 1 220px; min-width:0"><b style="font-size:16px">Seg, 30/11</b><div style="font-size:13px; color:#5c6b7a">3 rotas · 6 paradas · 23,2 km · <b style="color:#b42318">1 chamado com prazo estourado</b></div></div>
+            <button type="button" style="height:44px; padding:0 16px; border:0; border-radius:10px; background:#004a80; color:#ffffff; font:inherit; font-weight:600; cursor:pointer">Aprovar as 3 rotas</button>
+          </div>
+
+          <article style="background:#ffffff; border:1px solid #e3e8ee; border-radius:14px; box-shadow:0 1px 2px rgba(16,40,70,.05); padding:16px 18px">
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px">
+              <span style="flex:none; width:14px; height:14px; border-radius:4px; background:#3987e5"></span>
+              <h3 style="margin:0; font-size:16px; font-weight:650">Equipe Rio-Águas</h3>
+              <span style="font-size:12px; font-weight:600; color:#5c6b7a">RIO-AGUAS</span>
+              <span style="margin-left:auto; font-size:11.5px; font-weight:700; color:#4a3600; background:#fff4d6; padding:2px 9px; border-radius:99px">esperando aprovação</span>
+            </div>
+            <div style="margin:6px 0 8px; font-size:13px; color:#5c6b7a"><b style="color:#1b2430">2 paradas · 8,8 km</b> · <b style="color:#b42318">1 com prazo estourado</b></div>
+            <ol style="list-style:none; margin:0; padding:0">
+              <li style="display:flex; gap:10px; padding:10px 0; border-top:1px solid #edf0f4">
+                <span style="flex:none; width:26px; height:26px; border-radius:50%; background:#3987e5; color:#0d0d0d; font-weight:700; font-size:13px; display:inline-flex; align-items:center; justify-content:center">1</span>
+                <div style="flex:1; min-width:0"><div style="display:flex; flex-wrap:wrap; align-items:baseline; gap:3px 8px"><b>Alagamento · Estrada do Monteiro</b><span style="font-family:ui-monospace,'Cascadia Mono',Consolas,monospace; font-size:12px; color:#5c6b7a">CH-0007</span><span style="font-size:11.5px; font-weight:700; padding:1px 8px; border-radius:99px; background:#fde7e5; color:#b42318">prazo estourado</span></div><div style="font-size:13px; color:#5c6b7a">Primeiro porque o prazo venceu em 27/11 e passam 1.862 viagens de ônibus por dia.</div></div>
+              </li>
+              <li style="display:flex; gap:10px; padding:10px 0; border-top:1px solid #edf0f4">
+                <span style="flex:none; width:26px; height:26px; border-radius:50%; background:#3987e5; color:#0d0d0d; font-weight:700; font-size:13px; display:inline-flex; align-items:center; justify-content:center">2</span>
+                <div style="flex:1; min-width:0"><div style="display:flex; flex-wrap:wrap; align-items:baseline; gap:3px 8px"><b>Alagamento · Av. Cesário de Melo</b><span style="font-family:ui-monospace,'Cascadia Mono',Consolas,monospace; font-size:12px; color:#5c6b7a">CH-0008</span><span style="font-size:11.5px; font-weight:700; padding:1px 8px; border-radius:99px; background:#e0f2fb; color:#0b5f85">nova</span></div><div style="font-size:13px; color:#5c6b7a">Depois porque o prazo vence amanhã e passam 1.256 viagens de ônibus por dia. Entrou com a chuva.</div></div>
+              </li>
+            </ol>
+            <p style="margin:0 0 12px; padding:8px 10px; border-radius:8px; background:#f4f6f8; font-size:12.5px; color:#5c6b7a">Saiu de hoje: tampão de bueiro CH-0004 (731 viagens por dia). Vai na terça, ainda dentro do prazo de 01/12.</p>
+            <div style="display:flex; flex-wrap:wrap; gap:8px">
+              <button type="button" style="height:44px; padding:0 16px; border:0; border-radius:10px; background:#004a80; color:#ffffff; font:inherit; font-weight:600; cursor:pointer">Aprovar rota</button>
+              <button type="button" style="height:44px; padding:0 16px; border:1px solid #d5dce4; border-radius:10px; background:#ffffff; color:#1b2430; font:inherit; font-weight:600; cursor:pointer">Pedir outra rota</button>
+            </div>
+          </article>
+
+          <article style="background:#ffffff; border:1px solid #e3e8ee; border-radius:14px; box-shadow:0 1px 2px rgba(16,40,70,.05); padding:16px 18px">
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px">
+              <span style="flex:none; width:14px; height:14px; border-radius:4px; background:#199e70"></span>
+              <h3 style="margin:0; font-size:16px; font-weight:650">Equipe Comlurb</h3>
+              <span style="font-size:12px; font-weight:600; color:#5c6b7a">COMLURB</span>
+              <span style="font-size:11.5px; font-weight:700; padding:1px 8px; border-radius:99px; background:#e0f2fb; color:#0b5f85">rota nova</span>
+              <span style="margin-left:auto; font-size:11.5px; font-weight:700; color:#4a3600; background:#fff4d6; padding:2px 9px; border-radius:99px">esperando aprovação</span>
+            </div>
+            <div style="margin:6px 0 8px; font-size:13px; color:#5c6b7a"><b style="color:#1b2430">2 paradas · 9,8 km</b> · nenhuma com prazo estourado</div>
+            <ol style="list-style:none; margin:0; padding:0">
+              <li style="display:flex; gap:10px; padding:10px 0; border-top:1px solid #edf0f4">
+                <span style="flex:none; width:26px; height:26px; border-radius:50%; background:#199e70; color:#0d0d0d; font-weight:700; font-size:13px; display:inline-flex; align-items:center; justify-content:center">1</span>
+                <div style="flex:1; min-width:0"><div style="display:flex; flex-wrap:wrap; align-items:baseline; gap:3px 8px"><b>Árvore caída · Estrada do Monteiro</b><span style="font-family:ui-monospace,'Cascadia Mono',Consolas,monospace; font-size:12px; color:#5c6b7a">CH-0010</span><span style="font-size:11.5px; font-weight:700; padding:1px 8px; border-radius:99px; background:#e0f2fb; color:#0b5f85">nova</span></div><div style="font-size:13px; color:#5c6b7a">Primeiro porque o prazo vence amanhã e passam 1.912 viagens de ônibus por dia.</div></div>
+              </li>
+              <li style="display:flex; gap:10px; padding:10px 0; border-top:1px solid #edf0f4">
+                <span style="flex:none; width:26px; height:26px; border-radius:50%; background:#199e70; color:#0d0d0d; font-weight:700; font-size:13px; display:inline-flex; align-items:center; justify-content:center">2</span>
+                <div style="flex:1; min-width:0"><div style="display:flex; flex-wrap:wrap; align-items:baseline; gap:3px 8px"><b>Árvore caída · Estrada do Monteiro</b><span style="font-family:ui-monospace,'Cascadia Mono',Consolas,monospace; font-size:12px; color:#5c6b7a">CH-0009</span><span style="font-size:11.5px; font-weight:700; padding:1px 8px; border-radius:99px; background:#e0f2fb; color:#0b5f85">nova</span></div><div style="font-size:13px; color:#5c6b7a">Mesmo prazo, menos ônibus: 1.251 viagens por dia. Fica no caminho de volta para a base.</div></div>
+              </li>
+            </ol>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:4px">
+              <button type="button" style="height:44px; padding:0 16px; border:0; border-radius:10px; background:#004a80; color:#ffffff; font:inherit; font-weight:600; cursor:pointer">Aprovar rota</button>
+              <button type="button" style="height:44px; padding:0 16px; border:1px solid #d5dce4; border-radius:10px; background:#ffffff; color:#1b2430; font:inherit; font-weight:600; cursor:pointer">Pedir outra rota</button>
+            </div>
+          </article>
+
+          <article style="background:#ffffff; border:1px solid #e3e8ee; border-radius:14px; box-shadow:0 1px 2px rgba(16,40,70,.05); padding:16px 18px">
+            <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px">
+              <span style="flex:none; width:14px; height:14px; border-radius:4px; background:#d95926"></span>
+              <h3 style="margin:0; font-size:16px; font-weight:650">Equipe Seconserva</h3>
+              <span style="font-size:12px; font-weight:600; color:#5c6b7a">SECONSERVA</span>
+              <span style="margin-left:auto; font-size:11.5px; font-weight:700; color:#4a3600; background:#fff4d6; padding:2px 9px; border-radius:99px">esperando aprovação</span>
+            </div>
+            <div style="margin:6px 0 8px; font-size:13px; color:#5c6b7a"><b style="color:#1b2430">2 paradas · 4,6 km</b> · nenhuma com prazo estourado</div>
+            <ol style="list-style:none; margin:0; padding:0">
+              <li style="display:flex; gap:10px; padding:10px 0; border-top:1px solid #edf0f4">
+                <span style="flex:none; width:26px; height:26px; border-radius:50%; background:#d95926; color:#0d0d0d; font-weight:700; font-size:13px; display:inline-flex; align-items:center; justify-content:center">1</span>
+                <div style="flex:1; min-width:0"><div style="display:flex; flex-wrap:wrap; align-items:baseline; gap:3px 8px"><b>Buraco · Rua Campo Grande</b><span style="font-family:ui-monospace,'Cascadia Mono',Consolas,monospace; font-size:12px; color:#5c6b7a">CH-0002</span><span style="font-size:11.5px; font-weight:700; padding:1px 8px; border-radius:99px; background:#fde7e5; color:#b42318">reaberto</span><span style="font-size:11.5px; font-weight:700; padding:1px 8px; border-radius:99px; background:#e0f2fb; color:#0b5f85">nova</span></div><div style="font-size:13px; color:#5c6b7a">Primeiro porque o reparo anterior não durou (os ônibus reabriram) e passam 1.481 viagens de ônibus por dia.</div></div>
+              </li>
+              <li style="display:flex; gap:10px; padding:10px 0; border-top:1px solid #edf0f4">
+                <span style="flex:none; width:26px; height:26px; border-radius:50%; background:#d95926; color:#0d0d0d; font-weight:700; font-size:13px; display:inline-flex; align-items:center; justify-content:center">2</span>
+                <div style="flex:1; min-width:0"><div style="display:flex; flex-wrap:wrap; align-items:baseline; gap:3px 8px"><b>Buraco · Estrada do Monteiro</b><span style="font-family:ui-monospace,'Cascadia Mono',Consolas,monospace; font-size:12px; color:#5c6b7a">CH-0001</span></div><div style="font-size:13px; color:#5c6b7a">Depois porque o prazo é o mesmo (04/12) e passam menos ônibus: 965 viagens por dia.</div></div>
+              </li>
+            </ol>
+            <p style="margin:0 0 12px; padding:8px 10px; border-radius:8px; background:#f4f6f8; font-size:12.5px; color:#5c6b7a">Saiu de hoje: obra de concessionária CH-0003. Vai na quarta: o prazo é 17/12.</p>
+            <div style="display:flex; flex-wrap:wrap; gap:8px">
+              <button type="button" style="height:44px; padding:0 16px; border:0; border-radius:10px; background:#004a80; color:#ffffff; font:inherit; font-weight:600; cursor:pointer">Aprovar rota</button>
+              <button type="button" style="height:44px; padding:0 16px; border:1px solid #d5dce4; border-radius:10px; background:#ffffff; color:#1b2430; font:inherit; font-weight:600; cursor:pointer">Pedir outra rota</button>
+            </div>
+          </article>
+
+          <p style="margin:0; font-size:12.5px; color:#5c6b7a">Neste corredor a ida e a volta passam pela mesma rua, então a ordem das paradas não muda os quilômetros. Quem decide a ordem é a urgência.</p>
+        </div>
+
+      </div>
+    </div>
+
+    <aside aria-label="O que o agente está fazendo" style="flex:1 1 332px; min-width:0; background:#ffffff; border:1px solid #e3e8ee; border-radius:14px; box-shadow:0 1px 2px rgba(16,40,70,.05); padding:18px 18px 20px">
+      <h2 style="margin:0; font-size:17px; font-weight:650; letter-spacing:-.01em">O que o agente está fazendo</h2>
+      <p style="margin:4px 0 14px; font-size:13px; color:#5c6b7a">Agente de roteirização: como montou as rotas dos próximos 5 dias.</p>
+
+      <ol style="list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:12px">
+        <sc-for list="{{ passos }}" as="p" hint-placeholder-count="7">
+          <li style="display:flex; gap:12px">
+            <span style="flex:none; width:26px; height:26px; border-radius:50%; background:#1b2430; color:#ffffff; font-weight:700; font-size:13px; display:inline-flex; align-items:center; justify-content:center">{{ p.n }}</span>
+            <div style="flex:1; min-width:0">
+              <div style="font-size:13.5px; font-weight:600">{{ p.oque }}</div>
+              <span style="display:inline-block; margin:3px 0 4px; font-family:ui-monospace,'Cascadia Mono',Consolas,monospace; font-size:11.5px; padding:2px 7px; border-radius:6px; background:#eef2f6; color:#1b2430">{{ p.ferramenta }}</span>
+              <div style="font-size:13px; color:#5c6b7a">{{ p.achou }}</div>
+            </div>
+          </li>
+        </sc-for>
+      </ol>
+
+      <h3 style="margin:18px 0 8px; font-size:11.5px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:#5c6b7a">O agente conferiu a própria rota</h3>
+      <ul style="list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:5px; font-size:13px">
+        <sc-for list="{{ conferencias }}" as="c" hint-placeholder-count="5">
+          <li style="display:flex; gap:8px; padding:7px 10px; border-radius:8px; border:1px solid #0f7a3d; background:#e3f4ea; color:#1b2430"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#0f6b36" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex:none; margin-top:3px"><path d="M2 7.5l3.2 3.2L12 3.5"></path></svg><span>{{ c.texto }}</span></li>
+        </sc-for>
+        <li style="display:flex; gap:8px; padding:7px 10px; border-radius:8px; border:1px solid #e9a820; background:#fff4d6; color:#1b2430"><svg aria-hidden="true" width="14" height="13" viewBox="0 0 10 9" style="flex:none; margin-top:3px"><path d="M5 0l5 9H0z" fill="#c98500"></path></svg><span><b>Aviso:</b> o CH-0007 será atendido 1 dia útil depois do prazo, que venceu em 27/11. Por isso é a 1ª parada.</span></li>
+      </ul>
+
+      <h3 style="margin:18px 0 8px; font-size:11.5px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:#5c6b7a">Travas do código</h3>
+      <p style="margin:0; font-size:13px; color:#1b2430">O código refaz essas conferências por conta própria. Rota que falha em alguma delas não pode ser aprovada, e nenhuma rota vai para a equipe sem a aprovação de uma pessoa.</p>
+
+      <h3 style="margin:18px 0 8px; font-size:11.5px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:#5c6b7a">Se você pedir outra rota</h3>
+      <p style="margin:0; font-size:13px; color:#1b2430">O agente pergunta o motivo (por exemplo, "a equipe só tem meio turno"), refaz a rota daquela equipe e mostra de novo o que mudou.</p>
+
+      <p style="margin:14px 0 0; padding-top:12px; border-top:1px solid #edf0f4; font-size:12.5px; line-height:1.5; color:#5c6b7a">Equipes, base e capacidade são simuladas. As viagens de ônibus por dia vêm do GTFS real da SMTR. O agente refaz os 5 dias depois de cada dia de ônibus.</p>
+    </aside>
+
+  </div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1700}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var NOVO = { tag: 'entrou', bg: '#e0f2fb', tx: '#0b5f85' };
+    var ADIA = { tag: 'adiado', bg: '#fff4d6', tx: '#4a3600' };
+    var IGUAL = { tag: 'igual', bg: '#eef2f6', tx: '#1b2430' };
+    function item(base, oque, detalhe) { return { tag: base.tag, bg: base.bg, tx: base.tx, oque: oque, detalhe: detalhe }; }
+    return {
+      mudancas: [
+        item(NOVO, 'CH-0008 · alagamento', 'Rio-Águas, 2ª parada. Novo desta madrugada.'),
+        item(NOVO, 'CH-0010 · árvore caída', 'Comlurb, 1ª parada. Novo desta madrugada.'),
+        item(NOVO, 'CH-0009 · árvore caída', 'Comlurb, 2ª parada. Novo desta madrugada.'),
+        item(NOVO, 'CH-0002 · buraco reaberto', 'Seconserva, 1ª parada. O reparo não durou.'),
+        item(ADIA, 'CH-0004 · tampão de bueiro', 'De segunda para terça. Prazo de 01/12 mantido.'),
+        item(ADIA, 'CH-0003 · obra de concessionária', 'De segunda para quarta. Prazo em 17/12.'),
+        item(IGUAL, 'CH-0007 e CH-0001', 'Continuam na rota de hoje.')
+      ],
+      passos: [
+        { n: 1, oque: 'Leu os chamados abertos', ferramenta: 'chamados_abertos', achou: '9 chamados abertos ou reabertos no 1746 SIMULADO.' },
+        { n: 2, oque: 'Separou por órgão', ferramenta: 'equipes_do_dia', achou: 'Cada equipe só recebe o que é do seu órgão: Rio-Águas 4, Seconserva 3, Comlurb 2.' },
+        { n: 3, oque: 'Ordenou pela urgência', ferramenta: 'impacto_onibus', achou: 'Prazo estourado e reabertura primeiro, depois prazo mais curto, depois mais viagens de ônibus por dia.' },
+        { n: 4, oque: 'Distribuiu nos 5 dias', ferramenta: 'distancia_no_trajeto', achou: 'Até 2 paradas por equipe por dia. O que tem prazo folgado vai para os dias seguintes.' },
+        { n: 5, oque: 'Conferiu a própria rota', ferramenta: 'conferir_rota', achou: '5 conferências passaram, com 1 aviso.' },
+        { n: 6, oque: 'Comparou com a rota anterior', ferramenta: 'comparar_rotas', achou: '4 paradas novas hoje, 2 adiadas e 1 rota nova.' },
+        { n: 7, oque: 'Parou e espera você', ferramenta: 'propor_rotas', achou: '3 rotas de hoje esperando aprovação.' }
+      ],
+      conferencias: [
+        { texto: 'Todo chamado aberto está em alguma rota dos 5 dias (9 de 9).' },
+        { texto: 'Nenhum chamado aparece em duas rotas.' },
+        { texto: 'Cada parada é do órgão da equipe.' },
+        { texto: 'Nenhuma equipe passa de 2 paradas por dia.' },
+        { texto: 'Nenhum prazo novo estoura por causa da ordem.' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
