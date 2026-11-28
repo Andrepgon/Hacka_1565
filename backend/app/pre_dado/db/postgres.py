@@ -108,6 +108,11 @@ class PostgresPreDadoStore:
             (*(_valor(c, oc) for c in COLUNAS), oc.lon, oc.lat),
         )
 
+    async def vincular_chamado(self, id_ocorrencia: str, chamado_id: str, protocolo_1746: str) -> None:
+        """Written by the pos-dado only: salvar_ocorrencia never overwrites these two columns."""
+        await self._run("UPDATE ocorrencias SET chamado_id = %s, protocolo_1746 = %s WHERE id = %s",
+                        (chamado_id, protocolo_1746, id_ocorrencia))
+
     async def salvar_historico(self, oc: Ocorrencia, data_referencia: date) -> None:
         await self._run(
             "INSERT INTO ocorrencias_historico (ocorrencia_id, data_referencia, status, passagens_total, "

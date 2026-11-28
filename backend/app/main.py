@@ -20,11 +20,13 @@ from app.agent.graph import build_graph
 from app.api.chat import router as chat_router
 from app.api.pre_dado import iniciar_pre_dado, montar_pre_dado
 from app.api.pre_dado import router as pre_dado_router
+from app.api.pos_dado import router as pos_dado_router
 from app.cost import Prices
 from app.fake_llm import FakeScript
 from app.llm import ModelConfigError, make_llm, parse_cascade, set_llm
 from app.services import Services
 from app.settings import Settings, get_settings
+from app.pos_dado.store import MemoryPosDadoStore
 from app.pre_dado.db.store import PreDadoStore
 from app.store import ChatStore, MemoryStore, make_store
 from app.tools import builtin as _builtin_tools  # noqa: F401  (registers the built-in tools)
@@ -73,8 +75,10 @@ def create_app(
     app = FastAPI(title="Olho na Pista", lifespan=lifespan)
     app.state.services = services
     app.state.pre_dado = pre_dado
+    app.state.pos_dado = MemoryPosDadoStore()
     app.include_router(chat_router, prefix="/api")
     app.include_router(pre_dado_router, prefix="/api")
+    app.include_router(pos_dado_router, prefix="/api")
 
     @app.get("/health")
     async def health():

@@ -33,6 +33,9 @@ Nome provisório. Usuário principal: **a Prefeitura do Rio** (Secretaria Munici
 - [[Decisões em aberto do pré-dado]]
 - [[Fluxo de trabalho com worktrees]]
 
+**Pós-dado**
+- [[Estado do código do pós-dado]]
+
 **Produto**
 - [[01 - Problema e usuário]]
 - [[02 - Visão do produto]]
