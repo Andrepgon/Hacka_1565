@@ -1,6 +1,6 @@
 # site: o site do Vercel
 
-Fonte única do site https://olho-na-pista.vercel.app/ (não regenere a partir de zips). O Vercel publica esta pasta a
+Fonte única do site https://hacka1565-site.vercel.app/ (não regenere a partir de zips). O Vercel publica esta pasta a
 partir da `main`. As telas do pré-dado (Na rua) e do pós-dado (Chamados) moram aqui; Boas-vindas, Hoje e Rotas são
 páginas do backend no Railway que o site abre em iframe.
 

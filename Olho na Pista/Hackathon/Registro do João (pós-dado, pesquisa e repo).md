@@ -24,7 +24,7 @@ pós-dado em [[Estado do código do pós-dado]].
 - **Railway** (`https://app-production-58520846.up.railway.app`): backend + Central do operador (`/operador`; `/`
   redireciona para ela). Publica a partir da `main` sozinho. Tem `OPENAI_API_KEY` (LLM real, `gpt-5.5`) e
   `DATABASE_URL` (Postgres). A visão ainda roda `simulado-v1` porque as imagens do banco não estão no deploy.
-- **Vercel** (`https://olho-na-pista.vercel.app/`): site com mapa e chat, publicado da pasta `V1_Site/site/`
+- **Vercel** (`https://hacka1565-site.vercel.app/`): site com mapa e chat, publicado da pasta `V1_Site/site/`
   (`vercel.json`). Lê o pré-dado do Railway por rewrite `/api/ao-vivo/*`. **Não mostra o pós-dado.** Sem tela de
   login desde ~14h10.
 - **Cada push na `main` vai para produção.** Rodar `cd backend && uv run pytest -q && uv run ruff check .` antes.
