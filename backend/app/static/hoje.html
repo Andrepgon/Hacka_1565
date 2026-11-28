@@ -221,10 +221,12 @@ async function carregar(){
   const novos = ativas.filter(o => dia(o.primeira_vez_em) === ref);
 
   // O que precisa de você: fila do operador, chamados reabertos pelos ônibus, prazo vencido.
-  const itens = fila.itens.map(({decisao:d, ocorrencia:o}) => ({sub: o?.subtipo_id, bairro: o?.bairro || o?.logradouro, tag: "confirmar", ruim: false}));
+  const itens = fila.itens.map(({decisao:d, ocorrencia:o}) => ({sub: o?.subtipo_id, bairro: o?.bairro || o?.logradouro, tag: "confirmar", ruim: false,
+    href: `/chamados#t-${d.id}`, rotulo: d.id}));
   ch.filter(c => c.status === "reaberto" || ((c.status === "aberto") && c.prazo_em && c.prazo_em < hojeISO)).forEach(c => {
     const o = porId[c.ocorrencia_id];
-    itens.push({sub: o?.subtipo_id, bairro: c.bairro || c.logradouro, tag: c.status === "reaberto" ? "reaberto" : "prazo vencido", ruim: true});
+    itens.push({sub: o?.subtipo_id, bairro: c.bairro || c.logradouro, tag: c.status === "reaberto" ? "reaberto" : "prazo vencido", ruim: true,
+      href: `/chamados#${c.id}`, rotulo: c.id});
   });
 
   // Dia N da simulação: do primeiro dia em que os ônibus viram algo até o último dia rodado.
@@ -258,7 +260,7 @@ async function carregar(){
 
   // Lista curta, sem números: ícone, tipo e bairro.
   $("#lista").innerHTML = itens.length ? itens.slice(0, 7).map(it => `
-    <li><a href="/chamados">${ico(it.sub)}<span class="txt"><b>${esc(tipo(it.sub)[0])}</b> <span>· ${esc(it.bairro || "sem endereço")}</span></span>
+    <li><a href="${esc(it.href)}" title="Abrir ${esc(it.rotulo)} em Chamados">${ico(it.sub)}<span class="txt"><b>${esc(tipo(it.sub)[0])}</b> <span>· ${esc(it.bairro || "sem endereço")}</span></span>
       <span class="tag${it.ruim ? " ruim" : ""}"><span class="ponto"></span>${esc(it.tag)}</span></a></li>`).join("")
     + (itens.length > 7 ? `<li><a class="mais" href="/chamados">e mais ${itens.length - 7} em Chamados</a></li>` : "")
     : `<li class="vazio">${ref ? "Nada esperando você." : "Rode um dia para começar."}</li>`;
