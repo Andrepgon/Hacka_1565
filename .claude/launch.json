@@ -14,13 +14,6 @@
       "port": 8766
     },
     {
-      "name": "backend-hoje",
-      "runtimeExecutable": "uv",
-      "runtimeArgs": ["run", "--directory", "backend", "python", "-m", "uvicorn", "app.main:app", "--port", "8011"],
-      "env": {"LLM_FAKE": "1", "DATABASE_URL": ""},
-      "port": 8011
-    },
-    {
       "name": "desenhos",
       "runtimeExecutable": "python",
       "runtimeArgs": ["-m", "http.server", "8767", "--bind", "127.0.0.1", "--directory", "design/claude-design"],

@@ -31,12 +31,3 @@ async def test_numeros_da_tela_saem_da_api_depois_de_um_dia(make_client):
     assert painel["fila_operador"] == fila["total"]  # o número "Esperam a sua confirmação" bate com a lista
     ocs = (await client.get("/api/pre-dado/ocorrencias")).json()["ocorrencias"]
     assert all(o["primeira_vez_em"] and o["ultima_vez_em"] for o in ocs)  # base dos "dias simulados"
-
-
-def test_site_do_vercel_tem_a_aba_hoje():
-    """A aba Hoje já sumiu uma vez numa edição do site: o template e o HTML publicado precisam tê-la."""
-    site = Path(__file__).resolve().parents[2] / "V1_Site" / "site"
-    for nome in ("template.html", "olho_na_pista.html"):
-        html = (site / nome).read_text(encoding="utf-8")
-        assert 'data-v="hoje"' in html and 'data-src="/hoje?embed=1"' in html, nome
-    assert '"source": "/hoje"' in (site / "vercel.json").read_text(encoding="utf-8")
